@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3 uid="uid://7nd2ognfgeji"]
+
+[ext_resource type="PackedScene" uid="uid://dxf8vc4s5feva" path="res://scenes/enemy.tscn" id="1_lljgh"]
+[ext_resource type="Script" uid="uid://cnpme67p7gjsn" path="res://scripts/rimuru.gd" id="2_8irsu"]
+
+[node name="Rimuru" type="Node2D"]
+
+[node name="Rimuru" parent="." instance=ExtResource("1_lljgh")]
+script = ExtResource("2_8irsu")
+speed = 180.0
+max_health = 1200
+attack_damage = 60
+rage_threshold = 300

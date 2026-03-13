@@ -1,0 +1,48 @@
+[gd_scene load_steps=3 format=3 uid="uid://cs1cxd2k3hsjt"]
+
+[ext_resource type="Script" uid="uid://cmugmhclr52f2" path="res://scripts/enemy_spawner.gd" id="1_ewhtn"]
+[ext_resource type="PackedScene" uid="uid://dxf8vc4s5feva" path="res://scenes/enemy.tscn" id="2_devoi"]
+
+[node name="EnemySpawner" type="Node2D"]
+light_mask = 3
+position = Vector2(0, 12)
+script = ExtResource("1_ewhtn")
+enemy_scene = ExtResource("2_devoi")
+
+[node name="SpawnPoint1" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(521, -629)
+
+[node name="SpawnPoint2" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(-426, -402)
+
+[node name="SpawnPoint3" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(-261, 210)
+
+[node name="SpawnPoint4" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(146, 144)
+
+[node name="SpawnPoint5" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(-10, -214)
+
+[node name="SpawnPoint6" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(-313, 401)
+
+[node name="SpawnPoint7" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(124, -376)
+
+[node name="SpawnPoint8" type="Marker2D" parent="."]
+light_mask = 3
+position = Vector2(937, -610)
+
+[node name="SpawnPoint9" type="Marker2D" parent="."]
+position = Vector2(-14, -569)
+
+[node name="SpawnPoint10" type="Marker2D" parent="."]
+position = Vector2(1234, -599)
