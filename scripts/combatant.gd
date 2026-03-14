@@ -1,0 +1,227 @@
+extends CharacterBody2D
+class_name Combatant
+
+signal health_changed(current: int, max_value: int)
+signal xp_changed(current_xp: int, xp_required: int, level_value: int)
+signal leveled_up(level_value: int)
+signal damage_taken(attacker: Node, amount: int, is_crit: bool)
+signal damage_dealt(target: Node, amount: int, is_crit: bool)
+signal died(victim: Node, killer: Node)
+
+@export var team_tag: StringName = &"neutral"
+
+@export_group("Base Stats")
+@export var base_max_health: int = 100
+@export var base_attack: int = 12
+@export var base_defense: int = 4
+@export var base_speed: float = 120.0
+@export_range(0.0, 1.0, 0.01) var base_crit_chance: float = 0.1
+
+@export_group("Growth Per Level")
+@export var health_growth: int = 15
+@export var attack_growth: int = 3
+@export var defense_growth: int = 2
+@export var speed_growth: float = 2.0
+@export_range(0.0, 0.2, 0.005) var crit_growth: float = 0.01
+
+@export_group("Progression")
+@export var level: int = 1
+@export var base_xp_to_next_level: int = 40
+@export var xp_curve_multiplier: float = 1.35
+@export var xp_reward: int = 0
+
+@export_group("Combat")
+@export var invulnerability_duration: float = 0.35
+@export_range(0.5, 3.0, 0.1) var crit_bonus_multiplier: float = 1.5
+@export var knockback_resistance: float = 0.0
+@export var floating_text_enabled: bool = true
+
+var current_health: int = 1
+var current_max_health: int = 1
+var current_attack: int = 1
+var current_defense: int = 0
+var current_speed: float = 0.0
+var current_crit_chance: float = 0.0
+
+var current_xp: int = 0
+var xp_to_next_level: int = 40
+var can_take_damage: bool = true
+var alive: bool = true
+
+var _rng := RandomNumberGenerator.new()
+var _invuln_timer: Timer
+var _sprite: AnimatedSprite2D = null
+var _healthbar: ProgressBar = null
+
+func _ready() -> void:
+	_rng.randomize()
+	if has_node("AnimatedSprite2D"):
+		_sprite = $AnimatedSprite2D
+	if has_node("healthbar"):
+		_healthbar = $healthbar
+
+	_invuln_timer = Timer.new()
+	_invuln_timer.one_shot = true
+	_invuln_timer.wait_time = invulnerability_duration
+	add_child(_invuln_timer)
+	_invuln_timer.timeout.connect(_on_invulnerability_timeout)
+
+	_recalculate_stats(true)
+	_update_healthbar(false)
+	emit_signal("xp_changed", current_xp, xp_to_next_level, level)
+
+func get_team() -> StringName:
+	return team_tag
+
+func is_alive() -> bool:
+	return alive
+
+func heal(amount: int) -> void:
+	if not alive:
+		return
+	current_health = mini(current_max_health, current_health + maxi(0, amount))
+	_update_healthbar(true)
+	emit_signal("health_changed", current_health, current_max_health)
+
+func add_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	current_xp += amount
+	while current_xp >= xp_to_next_level:
+		current_xp -= xp_to_next_level
+		level += 1
+		xp_to_next_level = maxi(1, int(round(float(xp_to_next_level) * xp_curve_multiplier)))
+		_recalculate_stats(true)
+		current_health = current_max_health
+		emit_signal("leveled_up", level)
+		emit_signal("health_changed", current_health, current_max_health)
+	emit_signal("xp_changed", current_xp, xp_to_next_level, level)
+
+func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_strength: float = 26.0, forced_crit: bool = false) -> Dictionary:
+	var crit_roll := _rng.randf() < clampf(current_crit_chance, 0.0, 1.0)
+	var is_crit := forced_crit or crit_roll
+	var payload := {
+		"source": self,
+		"base_damage": maxi(1, current_attack + bonus_damage),
+		"crit_bonus": crit_bonus_multiplier,
+		"is_crit": is_crit,
+		"knockback": knockback_strength,
+		"team_tag": team_tag,
+	}
+	if target != null:
+		payload["target"] = target
+	return payload
+
+func take_damage(damage_info: Dictionary) -> int:
+	if not alive or not can_take_damage:
+		return 0
+
+	var source: Node = damage_info.get("source", null)
+	var source_team: StringName = damage_info.get("team_tag", &"neutral")
+	if source_team == team_tag and source_team != &"neutral":
+		return 0
+
+	var base_damage := int(damage_info.get("base_damage", 1))
+	var is_crit := bool(damage_info.get("is_crit", false))
+	var crit_bonus := float(damage_info.get("crit_bonus", 1.5))
+	var knockback_strength := float(damage_info.get("knockback", 0.0))
+
+	var mitigated := maxi(1, base_damage - current_defense)
+	if is_crit:
+		mitigated = maxi(1, int(round(mitigated * crit_bonus)))
+
+	current_health = maxi(0, current_health - mitigated)
+	can_take_damage = false
+	_invuln_timer.wait_time = invulnerability_duration
+	_invuln_timer.start()
+
+	_apply_knockback(source, knockback_strength)
+	_flash_sprite()
+	_spawn_damage_text(mitigated, is_crit)
+
+	emit_signal("damage_taken", source, mitigated, is_crit)
+	emit_signal("health_changed", current_health, current_max_health)
+	_update_healthbar(true)
+
+	if source != null and source.has_signal("damage_dealt"):
+		source.emit_signal("damage_dealt", self, mitigated, is_crit)
+
+	if current_health <= 0:
+		_die(source)
+
+	return mitigated
+
+func _die(killer: Node) -> void:
+	if not alive:
+		return
+	alive = false
+	current_health = 0
+	if killer != null and xp_reward > 0 and killer.has_method("add_xp"):
+		killer.add_xp(xp_reward)
+	emit_signal("died", self, killer)
+	_on_died(killer)
+
+func _on_died(_killer: Node) -> void:
+	queue_free()
+
+func _on_invulnerability_timeout() -> void:
+	can_take_damage = true
+
+func _recalculate_stats(reset_xp_threshold: bool = false) -> void:
+	var level_offset := maxi(0, level - 1)
+	current_max_health = maxi(1, base_max_health + (health_growth * level_offset))
+	current_attack = maxi(1, base_attack + (attack_growth * level_offset))
+	current_defense = maxi(0, base_defense + (defense_growth * level_offset))
+	current_speed = base_speed + (speed_growth * float(level_offset))
+	current_crit_chance = clampf(base_crit_chance + (crit_growth * float(level_offset)), 0.0, 1.0)
+	current_health = clampi(current_health, 0, current_max_health)
+	if reset_xp_threshold:
+		xp_to_next_level = maxi(1, base_xp_to_next_level)
+	emit_signal("health_changed", current_health, current_max_health)
+
+func _apply_knockback(source: Node, knockback_strength: float) -> void:
+	if source == null:
+		return
+	if not (source is Node2D):
+		return
+	if knockback_strength <= 0.0:
+		return
+	var source_2d: Node2D = source as Node2D
+	if source_2d == null:
+		return
+	var from_vector: Vector2 = global_position - source_2d.global_position
+	if from_vector.length() <= 0.001:
+		return
+	var scaled_vector: Vector2 = from_vector.normalized() * knockback_strength * (1.0 - clampf(knockback_resistance, 0.0, 0.95))
+	global_position += scaled_vector
+
+func _flash_sprite() -> void:
+	if _sprite == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(_sprite, "modulate", Color(1.0, 0.45, 0.45), 0.06)
+	tween.tween_property(_sprite, "modulate", Color(1, 1, 1), 0.12)
+
+func _spawn_damage_text(amount: int, is_crit: bool) -> void:
+	if not floating_text_enabled:
+		return
+	var label := Label.new()
+	label.text = ("CRIT " if is_crit else "") + str(amount)
+	label.z_index = 200
+	label.position = Vector2(-14, -24)
+	add_child(label)
+
+	var tween := create_tween()
+	tween.tween_property(label, "position", label.position + Vector2(0, -22), 0.5)
+	tween.parallel().tween_property(label, "modulate", Color(1, 1, 1, 0), 0.5)
+	tween.finished.connect(func():
+		if is_instance_valid(label):
+			label.queue_free()
+	)
+
+func _update_healthbar(in_combat: bool) -> void:
+	if _healthbar == null:
+		return
+	_healthbar.max_value = current_max_health
+	_healthbar.value = current_health
+	_healthbar.visible = in_combat and alive and current_health < current_max_health

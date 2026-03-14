@@ -2,6 +2,7 @@ extends Node
 
 
 var player_current_attack = false
+var player_state: Dictionary = {}
 
 
 enum SceneType {
@@ -29,3 +30,9 @@ func finish_changescenes() -> void:
 				current_scene = SceneType.PATH_1
 			SceneType.PATH_1:
 				current_scene = SceneType.FORREST
+
+func save_player_state(state: Dictionary) -> void:
+	player_state = state.duplicate(true)
+
+func load_player_state() -> Dictionary:
+	return player_state.duplicate(true)
