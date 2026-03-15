@@ -69,6 +69,11 @@ var _drag_last_mouse: Vector2 = Vector2.ZERO
 var _skill_tree_zoom: float = 1.0
 var _death_cutscene_active: bool = false
 var _death_cutscene: CanvasLayer
+var _tutorial_prompt_layer: CanvasLayer
+var _tutorial_prompt_panel: PanelContainer
+var _tutorial_prompt_label: Label
+var _tutorial_prompt_active: bool = false
+var _tutorial_prompt_callback: Callable = Callable()
 var _last_combat_timestamp: float = -1000.0
 var _rimuru_trial_potions: int = 0
 
@@ -168,13 +173,19 @@ func _ready() -> void:
 	if has_node("AnimatedSprite2D"):
 		$AnimatedSprite2D.play("front_idle")
 	_setup_hud()
+	_setup_tutorial_prompt_ui()
+	_queue_initial_tutorial_messages()
 	_update_hud_stats()
 	_update_cooldown_ui()
+	call_deferred("_consume_queued_tutorial_prompt")
 
 func _exit_tree() -> void:
 	_save_persistent_state()
 
 func _physics_process(_delta: float) -> void:
+	_check_level4_tutorial_unlock()
+	if not _tutorial_prompt_active and not _death_cutscene_active:
+		_consume_queued_tutorial_prompt()
 	if not alive:
 		return
 	if _skill_tree_open:
@@ -316,6 +327,19 @@ func _try_apply_hit_to_target(target: Node) -> void:
 	_attacked_in_swing[target_id] = true
 
 func _input(event: InputEvent) -> void:
+	if _tutorial_prompt_active:
+		var dismiss := false
+		if event is InputEventKey:
+			var key_event := event as InputEventKey
+			dismiss = key_event.pressed and not key_event.echo
+		elif event is InputEventMouseButton:
+			var mouse_event := event as InputEventMouseButton
+			dismiss = mouse_event.pressed
+		if dismiss:
+			_dismiss_tutorial_prompt()
+			get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
 		if key_event.keycode == KEY_H:
@@ -430,6 +454,10 @@ func _on_death_cutscene_finished() -> void:
 	current_health = current_max_health
 	_last_combat_timestamp = -1000.0
 	_save_persistent_state()
+	_show_tutorial_prompt("oh you did, but if your dead how can you read this?", Callable(self, "_reload_scene_after_death_prompt"))
+
+func _reload_scene_after_death_prompt() -> void:
+	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 func _update_healthbar(_in_combat: bool) -> void:
@@ -535,6 +563,7 @@ func _on_xp_changed(current_value: int, required_value: int, level_value: int) -
 func _on_leveled_up(level_value: int) -> void:
 	_refresh_skill_derived_stats()
 	_feedback_label.text = "Level Up! Now Level %d" % level_value
+	_check_level4_tutorial_unlock()
 
 func _on_damage_taken(_attacker: Node, amount: int, is_crit: bool) -> void:
 	_last_combat_timestamp = Time.get_ticks_msec() / 1000.0
@@ -580,6 +609,104 @@ func _try_use_trial_potion() -> void:
 	heal(heal_amount)
 	_rimuru_trial_potions -= 1
 	_update_cooldown_ui()
+
+func _queue_initial_tutorial_messages() -> void:
+	if not global.tutorial_intro_shown:
+		global.tutorial_intro_shown = true
+		global.queue_tutorial_text("Kill a slime")
+	_check_level4_tutorial_unlock()
+
+func _check_level4_tutorial_unlock() -> void:
+	if global.tutorial_level4_shown:
+		return
+	if not global.tutorial_slime_killed:
+		return
+	if level < 4:
+		return
+	global.tutorial_level4_shown = true
+	global.queue_tutorial_text("go to the point where both path's end")
+
+func _setup_tutorial_prompt_ui() -> void:
+	_tutorial_prompt_layer = CanvasLayer.new()
+	_tutorial_prompt_layer.layer = 300
+	add_child(_tutorial_prompt_layer)
+
+	var shade := ColorRect.new()
+	shade.anchor_left = 0.0
+	shade.anchor_right = 1.0
+	shade.anchor_top = 0.0
+	shade.anchor_bottom = 1.0
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.color = Color(0.02, 0.04, 0.08, 0.70)
+	_tutorial_prompt_layer.add_child(shade)
+
+	_tutorial_prompt_panel = PanelContainer.new()
+	_tutorial_prompt_panel.anchor_left = 0.5
+	_tutorial_prompt_panel.anchor_right = 0.5
+	_tutorial_prompt_panel.anchor_top = 1.0
+	_tutorial_prompt_panel.anchor_bottom = 1.0
+	_tutorial_prompt_panel.offset_left = -350
+	_tutorial_prompt_panel.offset_right = 350
+	_tutorial_prompt_panel.offset_top = -190
+	_tutorial_prompt_panel.offset_bottom = -44
+	_tutorial_prompt_layer.add_child(_tutorial_prompt_panel)
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.90, 0.94, 1.0, 0.96)
+	panel_style.border_color = Color(0.58, 0.76, 0.92, 1.0)
+	panel_style.set_border_width_all(4)
+	panel_style.set_corner_radius_all(18)
+	_tutorial_prompt_panel.add_theme_stylebox_override("panel", panel_style)
+
+	var prompt_margin := MarginContainer.new()
+	prompt_margin.add_theme_constant_override("margin_left", 28)
+	prompt_margin.add_theme_constant_override("margin_right", 28)
+	prompt_margin.add_theme_constant_override("margin_top", 20)
+	prompt_margin.add_theme_constant_override("margin_bottom", 20)
+	_tutorial_prompt_panel.add_child(prompt_margin)
+
+	_tutorial_prompt_label = Label.new()
+	_tutorial_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_tutorial_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tutorial_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_prompt_label.add_theme_font_size_override("font_size", 34)
+	_tutorial_prompt_label.add_theme_color_override("font_color", Color(0.13, 0.24, 0.58, 1.0))
+	prompt_margin.add_child(_tutorial_prompt_label)
+
+	_tutorial_prompt_layer.visible = false
+
+func _consume_queued_tutorial_prompt() -> void:
+	if _tutorial_prompt_active or _death_cutscene_active:
+		return
+	var text := global.pop_tutorial_text()
+	if text.is_empty():
+		return
+	_show_tutorial_prompt(text)
+
+func _show_tutorial_prompt(text: String, on_close: Callable = Callable()) -> void:
+	if _tutorial_prompt_layer == null or _tutorial_prompt_label == null:
+		return
+	if _skill_tree_open:
+		_close_skill_tree()
+	_tutorial_prompt_callback = on_close
+	_tutorial_prompt_label.text = text + "\n\nPress any key..."
+	_tutorial_prompt_layer.visible = true
+	_tutorial_prompt_active = true
+	get_tree().paused = true
+
+func _dismiss_tutorial_prompt() -> void:
+	if not _tutorial_prompt_active:
+		return
+	_tutorial_prompt_active = false
+	if _tutorial_prompt_layer != null:
+		_tutorial_prompt_layer.visible = false
+	var on_close := _tutorial_prompt_callback
+	_tutorial_prompt_callback = Callable()
+	if on_close.is_valid():
+		on_close.call_deferred()
+		return
+	get_tree().paused = false
+	call_deferred("_consume_queued_tutorial_prompt")
 
 func _restore_persistent_state() -> void:
 	var state: Dictionary = global.load_player_state()

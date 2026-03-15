@@ -6,6 +6,12 @@ var player_state: Dictionary = {}
 var rimuru_phase3_defeated: bool = false
 var rimuru_trial_completed: bool = false
 var in_rimuru_trial: bool = false
+var tutorial_intro_shown: bool = false
+var tutorial_level4_shown: bool = false
+var tutorial_rimuru_shown: bool = false
+var tutorial_path1_shown: bool = false
+var tutorial_slime_killed: bool = false
+var tutorial_queue: Array[String] = []
 
 
 enum SceneType {
@@ -39,3 +45,14 @@ func save_player_state(state: Dictionary) -> void:
 
 func load_player_state() -> Dictionary:
 	return player_state.duplicate(true)
+
+func queue_tutorial_text(text: String) -> void:
+	var trimmed := text.strip_edges()
+	if trimmed.is_empty():
+		return
+	tutorial_queue.append(trimmed)
+
+func pop_tutorial_text() -> String:
+	if tutorial_queue.is_empty():
+		return ""
+	return tutorial_queue.pop_front()

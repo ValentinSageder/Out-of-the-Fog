@@ -251,7 +251,9 @@ func _play_walk_animation(direction: Vector2) -> void:
 func enemy() -> void:
 	pass
 
-func _on_died(_killer: Node) -> void:
+func _on_died(killer: Node) -> void:
+	if team_tag == &"enemy" and killer != null and killer.has_method("get_team") and killer.get_team() == &"player":
+		global.tutorial_slime_killed = true
 	velocity = Vector2.ZERO
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):
 		$AnimatedSprite2D.play("death")

@@ -1,6 +1,7 @@
 extends "res://scripts/enemy.gd"
 
 const BLUE_CORE_SCRIPT := preload("res://scripts/rimuru_blue_core.gd")
+const SCENE_TRANSITION_SCRIPT := preload("res://scripts/scene_transition.gd")
 
 @export_group("Phases")
 @export var phase2_attack_bonus: int = 10
@@ -152,8 +153,19 @@ func _on_died(_killer: Node) -> void:
 	_set_guidance_visible(false)
 	if global.in_rimuru_trial:
 		global.in_rimuru_trial = false
-		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
+		_run_transition_to_path_1()
 	super._on_died(_killer)
+
+func _run_transition_to_path_1() -> void:
+	if get_tree() == null or get_tree().root == null:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
+		return
+	var transition := SCENE_TRANSITION_SCRIPT.new()
+	get_tree().root.add_child(transition)
+	if transition.has_method("start"):
+		transition.start("res://scenes/World/path_1.tscn")
+	else:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
 
 func _fully_heal_player() -> void:
 	if player == null or not is_instance_valid(player):

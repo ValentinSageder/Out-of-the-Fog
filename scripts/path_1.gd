@@ -1,5 +1,10 @@
 extends Node2D
 
+func _ready() -> void:
+	if not global.tutorial_path1_shown:
+		global.tutorial_path1_shown = true
+		global.queue_tutorial_text("Your adventure start's here")
+
 func _on_forrest_transition_point_body_entered(body: Node2D) -> void:
 	if body.name == "player":
 		global.in_rimuru_trial = false

@@ -4,6 +4,9 @@ var _hint_label: Label
 
 func _ready() -> void:
 	global.in_rimuru_trial = true
+	if not global.tutorial_rimuru_shown:
+		global.tutorial_rimuru_shown = true
+		global.queue_tutorial_text("look at the map too see the attacks")
 	_setup_hint()
 
 func _setup_hint() -> void:
