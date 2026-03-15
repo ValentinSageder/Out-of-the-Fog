@@ -3,6 +3,8 @@ extends "res://scripts/combatant.gd"
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 1.2
 const ATTACK_BONUS_DAMAGE := 0
+const REGEN_INTERVAL := 1.0
+const REGEN_AMOUNT := 8
 
 var current_dir: String = "down"
 var attack_in_progress: bool = false
@@ -20,6 +22,7 @@ var _player_hitbox: Area2D
 var _attacked_in_swing: Dictionary = {}
 
 var _hud_root: CanvasLayer
+var _hud_panel: PanelContainer
 var _hp_bar: ProgressBar
 var _xp_bar: ProgressBar
 var _level_label: Label
@@ -29,7 +32,45 @@ var _feedback_label: Label
 var _space_was_down: bool = false
 var _shift_was_down: bool = false
 
+const SKILL_MAX_LEVEL := 20
+const CORE_UNLOCK_COST := 10
+const PATH_STEP_COST := 20
+const SKILL_IDS := ["HEALTH", "ATTACK", "DEFENSE", "SPEED", "CRIT"]
+
+var skill_xp: int = 0
+var health_skill_level: int = 0
+var attack_skill_level: int = 0
+var defense_skill_level: int = 0
+var speed_skill_level: int = 0
+var crit_skill_level: int = 0
+var core_skill_unlocked: bool = false
+var speed_ult_unlocked: bool = false
+var crit_ult_unlocked: bool = false
+var _speed_dash_buffs_expiry: Array[float] = []
+var _crit_dash_buffs_expiry: Array[float] = []
+var _skill_tree_open: bool = false
+
+var _skill_tree_panel: PanelContainer
+var _skill_tree_overlay: ColorRect
+var _skill_tree_scroll: ScrollContainer
+var _skill_tree_graph: Control
+var _center_node_button: Button
+var _skill_nodes_by_id: Dictionary = {}
+var _skill_lines_by_id: Dictionary = {}
+var _core_center: Vector2 = Vector2.ZERO
+var _skill_tree_stats_panel: PanelContainer
+var _skill_tree_stats_label: Label
+var _skill_tree_show_stats: bool = false
+var _dragging_tree: bool = false
+var _drag_last_mouse: Vector2 = Vector2.ZERO
+var _skill_tree_zoom: float = 1.0
+
+const SKILL_TREE_ZOOM_MIN := 0.45
+const SKILL_TREE_ZOOM_MAX := 1.8
+const SKILL_TREE_ZOOM_STEP := 0.08
+
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	team_tag = &"player"
 	base_max_health = 140
 	base_attack = 18
@@ -70,9 +111,16 @@ func _ready() -> void:
 
 	if has_node("regen"):
 		_regen_timer = $regen
-		var regen_call := Callable(self, "_on_regen_timeout")
-		if not _regen_timer.timeout.is_connected(regen_call):
-			_regen_timer.timeout.connect(regen_call)
+	else:
+		_regen_timer = Timer.new()
+		_regen_timer.name = "regen"
+		add_child(_regen_timer)
+	_regen_timer.one_shot = false
+	_regen_timer.wait_time = REGEN_INTERVAL
+	var regen_call := Callable(self, "_on_regen_timeout")
+	if not _regen_timer.timeout.is_connected(regen_call):
+		_regen_timer.timeout.connect(regen_call)
+	_regen_timer.start()
 
 	if has_node("player_hitbox"):
 		_player_hitbox = $player_hitbox
@@ -119,6 +167,11 @@ func _exit_tree() -> void:
 func _physics_process(_delta: float) -> void:
 	if not alive:
 		return
+	if _skill_tree_open:
+		velocity = Vector2.ZERO
+		return
+
+	_update_ult_buffs()
 
 	_handle_dash_input()
 	if is_dashing:
@@ -153,7 +206,7 @@ func _handle_player_movement() -> void:
 	else:
 		current_dir = "down" if direction.y > 0 else "up"
 
-	velocity = direction.normalized() * current_speed
+	velocity = direction.normalized() * _get_effective_speed()
 	_play_anim(1)
 
 func _handle_dash_input() -> void:
@@ -177,9 +230,10 @@ func _handle_dash_input() -> void:
 
 	is_dashing = true
 	can_dash = false
-	dash_velocity = direction.normalized() * (current_speed * 2.35)
+	dash_velocity = direction.normalized() * (_get_effective_speed() * 2.35)
 	_dash_duration_timer.start()
 	_dash_cooldown_timer.start()
+	_apply_dash_ult_buffs()
 
 func _handle_attack_input() -> void:
 	if attack_in_progress or is_dashing:
@@ -251,6 +305,21 @@ func _try_apply_hit_to_target(target: Node) -> void:
 	target.take_damage(payload)
 	_attacked_in_swing[target_id] = true
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key_event := event as InputEventKey
+		if key_event.keycode == KEY_E:
+			if _skill_tree_open:
+				_close_skill_tree()
+			else:
+				_open_skill_tree()
+			get_viewport().set_input_as_handled()
+			return
+		if _skill_tree_open and key_event.keycode == KEY_T:
+			_skill_tree_show_stats = not _skill_tree_show_stats
+			_update_skill_tree_ui()
+			get_viewport().set_input_as_handled()
+
 func _play_anim(movement: int) -> void:
 	if not has_node("AnimatedSprite2D"):
 		return
@@ -312,9 +381,11 @@ func _on_player_hitbox_body_exited(_body: Node2D) -> void:
 
 func _on_regen_timeout() -> void:
 	if alive and current_health > 0 and current_health < current_max_health:
-		heal(12)
+		heal(REGEN_AMOUNT)
 
 func _on_died(_killer: Node) -> void:
+	if _skill_tree_open:
+		_close_skill_tree()
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):
 		$AnimatedSprite2D.play("death")
 	_save_persistent_state()
@@ -334,15 +405,15 @@ func _setup_hud() -> void:
 	_hud_root.name = "HUD"
 	add_child(_hud_root)
 
-	var panel := PanelContainer.new()
-	panel.position = Vector2(12, 12)
-	panel.custom_minimum_size = Vector2(280, 170)
-	_hud_root.add_child(panel)
+	_hud_panel = PanelContainer.new()
+	_hud_panel.position = Vector2(12, 12)
+	_hud_panel.custom_minimum_size = Vector2(280, 170)
+	_hud_root.add_child(_hud_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_child(vbox)
+	_hud_panel.add_child(vbox)
 
 	_level_label = Label.new()
 	vbox.add_child(_level_label)
@@ -367,8 +438,11 @@ func _setup_hud() -> void:
 	_feedback_label.text = "Combat: Ready"
 	vbox.add_child(_feedback_label)
 
+	_setup_skill_tree_ui()
+
 	_on_health_changed(current_health, current_max_health)
 	_on_xp_changed(current_xp, xp_to_next_level, level)
+	_update_skill_tree_ui()
 
 func _on_health_changed(current_value: int, max_value: int) -> void:
 	if _hp_bar == null:
@@ -386,6 +460,7 @@ func _on_xp_changed(current_value: int, required_value: int, level_value: int) -
 	_update_hud_stats()
 
 func _on_leveled_up(level_value: int) -> void:
+	_refresh_skill_derived_stats()
 	_feedback_label.text = "Level Up! Now Level %d" % level_value
 
 func _on_damage_taken(_attacker: Node, amount: int, is_crit: bool) -> void:
@@ -400,8 +475,8 @@ func _update_hud_stats() -> void:
 	_stats_label.text = "ATK %d  DEF %d  SPD %.0f  CRIT %.0f%%" % [
 		current_attack,
 		current_defense,
-		current_speed,
-		current_crit_chance * 100.0
+		_get_effective_speed(),
+		_get_effective_crit_chance() * 100.0
 	]
 
 func _update_cooldown_ui() -> void:
@@ -423,7 +498,20 @@ func _restore_persistent_state() -> void:
 	level = int(state.get("level", level))
 	current_xp = int(state.get("current_xp", 0))
 	xp_to_next_level = int(state.get("xp_to_next_level", base_xp_to_next_level))
+	skill_xp = int(state.get("skill_xp", 0))
+	health_skill_level = int(state.get("health_skill_level", 0))
+	attack_skill_level = int(state.get("attack_skill_level", 0))
+	defense_skill_level = int(state.get("defense_skill_level", 0))
+	speed_skill_level = int(state.get("speed_skill_level", 0))
+	crit_skill_level = int(state.get("crit_skill_level", 0))
+	core_skill_unlocked = bool(state.get(
+		"core_skill_unlocked",
+		health_skill_level > 0 or attack_skill_level > 0 or defense_skill_level > 0 or speed_skill_level > 0 or crit_skill_level > 0
+	))
+	speed_ult_unlocked = bool(state.get("speed_ult_unlocked", speed_skill_level >= SKILL_MAX_LEVEL))
+	crit_ult_unlocked = bool(state.get("crit_ult_unlocked", crit_skill_level >= SKILL_MAX_LEVEL))
 	_recalculate_stats(false)
+	_refresh_skill_derived_stats()
 	current_health = clampi(int(state.get("current_health", current_max_health)), 1, current_max_health)
 
 func _save_persistent_state() -> void:
@@ -432,4 +520,452 @@ func _save_persistent_state() -> void:
 		"current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level,
 		"current_health": current_health,
+		"skill_xp": skill_xp,
+		"health_skill_level": health_skill_level,
+		"attack_skill_level": attack_skill_level,
+		"defense_skill_level": defense_skill_level,
+		"speed_skill_level": speed_skill_level,
+		"crit_skill_level": crit_skill_level,
+		"core_skill_unlocked": core_skill_unlocked,
+		"speed_ult_unlocked": speed_ult_unlocked,
+		"crit_ult_unlocked": crit_ult_unlocked,
 	})
+
+func add_xp(amount: int) -> void:
+	if amount <= 0:
+		return
+	super.add_xp(amount)
+	skill_xp += amount
+	_update_skill_tree_ui()
+
+func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_strength: float = 0.0, forced_crit: bool = false) -> Dictionary:
+	var crit_roll := _rng.randf() < clampf(_get_effective_crit_chance(), 0.0, 1.0)
+	var is_crit := forced_crit or crit_roll
+	var payload := {
+		"source": self,
+		"base_damage": maxi(1, current_attack + bonus_damage),
+		"crit_bonus": crit_bonus_multiplier,
+		"is_crit": is_crit,
+		"knockback": knockback_strength,
+		"team_tag": team_tag,
+	}
+	if target != null:
+		payload["target"] = target
+	return payload
+
+func _get_speed_upgrade_cost() -> int:
+	return PATH_STEP_COST
+
+func _get_crit_upgrade_cost() -> int:
+	return PATH_STEP_COST
+
+func _get_skill_level(skill_id: String) -> int:
+	match skill_id:
+		"HEALTH":
+			return health_skill_level
+		"ATTACK":
+			return attack_skill_level
+		"DEFENSE":
+			return defense_skill_level
+		"SPEED":
+			return speed_skill_level
+		"CRIT":
+			return crit_skill_level
+		_:
+			return 0
+
+func _set_skill_level(skill_id: String, value: int) -> void:
+	var level_value := clampi(value, 0, SKILL_MAX_LEVEL)
+	match skill_id:
+		"HEALTH":
+			health_skill_level = level_value
+		"ATTACK":
+			attack_skill_level = level_value
+		"DEFENSE":
+			defense_skill_level = level_value
+		"SPEED":
+			speed_skill_level = level_value
+		"CRIT":
+			crit_skill_level = level_value
+
+func _refresh_skill_derived_stats() -> void:
+	var previous_max := maxi(1, current_max_health)
+	var previous_health := current_health
+	var level_offset := maxi(0, level - 1)
+	var base_health := maxi(1, base_max_health + (health_growth * level_offset))
+	var base_attack_value := maxi(1, base_attack + (attack_growth * level_offset))
+	var base_defense_value := maxi(0, base_defense + (defense_growth * level_offset))
+
+	var health_bonus := 1.0 + (float(health_skill_level) * 0.01)
+	var attack_bonus := 1.0 + (float(attack_skill_level) * 0.01)
+	var defense_bonus := 1.0 + (float(defense_skill_level) * 0.01)
+
+	current_max_health = maxi(1, int(round(float(base_health) * health_bonus)))
+	current_attack = maxi(1, int(round(float(base_attack_value) * attack_bonus)))
+	current_defense = maxi(0, int(round(float(base_defense_value) * defense_bonus)))
+
+	var hp_ratio := clampf(float(previous_health) / float(previous_max), 0.0, 1.0)
+	current_health = clampi(int(round(float(current_max_health) * hp_ratio)), 1, current_max_health)
+	emit_signal("health_changed", current_health, current_max_health)
+
+func _get_speed_dash_bonus() -> float:
+	return min(2.0, float(_speed_dash_buffs_expiry.size()) * 0.5)
+
+func _get_crit_dash_bonus() -> float:
+	return min(0.8, float(_crit_dash_buffs_expiry.size()) * 0.25)
+
+func _get_effective_speed() -> float:
+	var skill_bonus := float(speed_skill_level) * 0.01
+	return current_speed * (1.0 + skill_bonus + _get_speed_dash_bonus())
+
+func _get_effective_crit_chance() -> float:
+	var skill_bonus := float(crit_skill_level) * 0.01
+	return clampf(current_crit_chance + skill_bonus + _get_crit_dash_bonus(), 0.0, 1.0)
+
+func _apply_dash_ult_buffs() -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if speed_ult_unlocked and _speed_dash_buffs_expiry.size() < 4:
+		_speed_dash_buffs_expiry.append(now + 20.0)
+	if crit_ult_unlocked and _crit_dash_buffs_expiry.size() < 4:
+		_crit_dash_buffs_expiry.append(now + 20.0)
+	_update_hud_stats()
+
+func _update_ult_buffs() -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var speed_before := _speed_dash_buffs_expiry.size()
+	var crit_before := _crit_dash_buffs_expiry.size()
+	_speed_dash_buffs_expiry = _speed_dash_buffs_expiry.filter(func(expire_at: float): return expire_at > now)
+	_crit_dash_buffs_expiry = _crit_dash_buffs_expiry.filter(func(expire_at: float): return expire_at > now)
+	if speed_before != _speed_dash_buffs_expiry.size() or crit_before != _crit_dash_buffs_expiry.size():
+		_update_hud_stats()
+
+func _setup_skill_tree_ui() -> void:
+	_skill_tree_overlay = ColorRect.new()
+	_skill_tree_overlay.visible = false
+	_skill_tree_overlay.color = Color(0.01, 0.03, 0.08, 0.99)
+	_skill_tree_overlay.anchor_left = 0.0
+	_skill_tree_overlay.anchor_top = 0.0
+	_skill_tree_overlay.anchor_right = 1.0
+	_skill_tree_overlay.anchor_bottom = 1.0
+	_skill_tree_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_root.add_child(_skill_tree_overlay)
+
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.02, 0.06, 0.16, 0.52)
+	backdrop.anchor_left = 0.0
+	backdrop.anchor_top = 0.0
+	backdrop.anchor_right = 1.0
+	backdrop.anchor_bottom = 1.0
+	_skill_tree_overlay.add_child(backdrop)
+
+	var margins := MarginContainer.new()
+	margins.anchor_left = 0.0
+	margins.anchor_top = 0.0
+	margins.anchor_right = 1.0
+	margins.anchor_bottom = 1.0
+	margins.add_theme_constant_override("margin_left", 24)
+	margins.add_theme_constant_override("margin_top", 18)
+	margins.add_theme_constant_override("margin_right", 24)
+	margins.add_theme_constant_override("margin_bottom", 18)
+	_skill_tree_overlay.add_child(margins)
+
+	_skill_tree_panel = PanelContainer.new()
+	margins.add_child(_skill_tree_panel)
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.01, 0.05, 0.14, 0.86)
+	panel_style.border_color = Color(0.24, 0.30, 0.42, 0.65)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(10)
+	_skill_tree_panel.add_theme_stylebox_override("panel", panel_style)
+
+	var root := VBoxContainer.new()
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_theme_constant_override("separation", 8)
+	_skill_tree_panel.add_child(root)
+
+	var header_box := HBoxContainer.new()
+	header_box.custom_minimum_size = Vector2(0, 36)
+	header_box.add_theme_constant_override("separation", 12)
+	root.add_child(header_box)
+
+	var title := Label.new()
+	title.text = "SKILL TREE"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.modulate = Color(0.92, 0.95, 1.0, 0.95)
+	header_box.add_child(title)
+
+	_skill_tree_scroll = ScrollContainer.new()
+	_skill_tree_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_skill_tree_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(_skill_tree_scroll)
+
+	_skill_tree_graph = Control.new()
+	_skill_tree_graph.custom_minimum_size = Vector2(2800, 1800)
+	_skill_tree_graph.scale = Vector2.ONE * _skill_tree_zoom
+	_skill_tree_graph.mouse_filter = Control.MOUSE_FILTER_PASS
+	_skill_tree_graph.gui_input.connect(_on_skill_tree_graph_gui_input)
+	_skill_tree_scroll.add_child(_skill_tree_graph)
+
+	var graph_bg := ColorRect.new()
+	graph_bg.position = Vector2.ZERO
+	graph_bg.size = _skill_tree_graph.custom_minimum_size
+	graph_bg.color = Color(0.01, 0.04, 0.11, 0.55)
+	_skill_tree_graph.add_child(graph_bg)
+
+	_core_center = Vector2(1400, 980)
+	var node_step := 98.0
+	var skill_styles := {
+		"HEALTH": {"dir": Vector2(-0.82, -0.58), "color": Color(0.24, 0.93, 0.48, 1.0)},
+		"ATTACK": {"dir": Vector2(0.82, -0.58), "color": Color(0.98, 0.54, 0.20, 1.0)},
+		"DEFENSE": {"dir": Vector2(-0.88, 0.46), "color": Color(0.38, 0.72, 1.0, 1.0)},
+		"SPEED": {"dir": Vector2(0.0, -1.0), "color": Color(1.0, 0.90, 0.22, 1.0)},
+		"CRIT": {"dir": Vector2(0.90, 0.42), "color": Color(0.95, 0.25, 0.30, 1.0)}
+	}
+
+	_center_node_button = _make_skill_node_button(Color(0.95, 0.90, 0.22, 1.0), "CORE")
+	_center_node_button.position = _node_top_left(_core_center, 64.0)
+	_center_node_button.pressed.connect(_on_core_upgrade_pressed)
+	_skill_tree_graph.add_child(_center_node_button)
+
+	_skill_nodes_by_id.clear()
+	_skill_lines_by_id.clear()
+
+	for skill_id in SKILL_IDS:
+		_skill_nodes_by_id[skill_id] = []
+		_skill_lines_by_id[skill_id] = []
+		var style: Dictionary = skill_styles[skill_id]
+		var direction: Vector2 = (style["dir"] as Vector2).normalized()
+		var color: Color = style["color"] as Color
+
+		for i in range(SKILL_MAX_LEVEL):
+			var distance := node_step * float(i + 1)
+			var skill_center := _core_center + (direction * distance)
+
+			var line := _make_connector_line(_core_center, skill_center, Color(color.r, color.g, color.b, 0.82))
+			line.visible = false
+			_skill_tree_graph.add_child(line)
+			(_skill_lines_by_id[skill_id] as Array).append(line)
+
+			var skill_node := _make_path_node_button(skill_id, color)
+			skill_node.position = _node_top_left(skill_center, 52.0)
+			skill_node.pressed.connect(_on_skill_upgrade_pressed.bind(skill_id))
+			skill_node.visible = false
+			_skill_tree_graph.add_child(skill_node)
+			(_skill_nodes_by_id[skill_id] as Array).append(skill_node)
+
+	_skill_tree_stats_panel = PanelContainer.new()
+	_skill_tree_stats_panel.visible = false
+	_skill_tree_stats_panel.position = Vector2(20, 60)
+	_skill_tree_stats_panel.custom_minimum_size = Vector2(280, 120)
+	_skill_tree_overlay.add_child(_skill_tree_stats_panel)
+
+	var stats_style := StyleBoxFlat.new()
+	stats_style.bg_color = Color(0.02, 0.07, 0.16, 0.92)
+	stats_style.border_color = Color(0.35, 0.42, 0.58, 0.9)
+	stats_style.set_border_width_all(1)
+	stats_style.set_corner_radius_all(8)
+	_skill_tree_stats_panel.add_theme_stylebox_override("panel", stats_style)
+
+	_skill_tree_stats_label = Label.new()
+	_skill_tree_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_skill_tree_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill_tree_stats_panel.add_child(_skill_tree_stats_label)
+
+func _on_core_upgrade_pressed() -> void:
+	if core_skill_unlocked:
+		return
+	if skill_xp < CORE_UNLOCK_COST:
+		return
+	skill_xp -= CORE_UNLOCK_COST
+	core_skill_unlocked = true
+	_update_skill_tree_ui()
+
+func _open_skill_tree() -> void:
+	if _skill_tree_panel == null or _skill_tree_overlay == null or _skill_tree_scroll == null:
+		return
+	_skill_tree_open = true
+	_skill_tree_show_stats = false
+	_skill_tree_overlay.visible = true
+	_hud_panel.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+	_center_skill_tree_view()
+	_update_skill_tree_ui()
+
+func _close_skill_tree() -> void:
+	if _skill_tree_panel == null or _skill_tree_overlay == null:
+		return
+	_skill_tree_open = false
+	_skill_tree_show_stats = false
+	_skill_tree_overlay.visible = false
+	_hud_panel.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	get_tree().paused = false
+	_dragging_tree = false
+
+func _on_skill_upgrade_pressed(skill_id: String) -> void:
+	if not core_skill_unlocked:
+		return
+	var level_value := _get_skill_level(skill_id)
+	if level_value >= SKILL_MAX_LEVEL:
+		return
+	var cost := PATH_STEP_COST
+	if skill_xp < cost:
+		return
+	skill_xp -= cost
+	_set_skill_level(skill_id, level_value + 1)
+	if skill_id == "SPEED" and speed_skill_level >= SKILL_MAX_LEVEL:
+		speed_ult_unlocked = true
+	if skill_id == "CRIT" and crit_skill_level >= SKILL_MAX_LEVEL:
+		crit_ult_unlocked = true
+	_refresh_skill_derived_stats()
+	_update_skill_tree_ui()
+	_update_hud_stats()
+
+func _update_skill_tree_ui() -> void:
+	if _center_node_button == null:
+		return
+	if core_skill_unlocked:
+		_center_node_button.text = "CORE"
+		_center_node_button.disabled = true
+	else:
+		_center_node_button.text = "CORE"
+		_center_node_button.disabled = skill_xp < CORE_UNLOCK_COST
+
+	for skill_id in SKILL_IDS:
+		var nodes_variant: Variant = _skill_nodes_by_id.get(skill_id, [])
+		var lines_variant: Variant = _skill_lines_by_id.get(skill_id, [])
+		var nodes: Array = nodes_variant as Array
+		var lines: Array = lines_variant as Array
+		var level_value := _get_skill_level(skill_id)
+		for i in range(nodes.size()):
+			var is_purchased := core_skill_unlocked and i < level_value
+			var is_next := core_skill_unlocked and i == level_value and level_value < SKILL_MAX_LEVEL
+			var is_first_locked := not core_skill_unlocked and i == 0
+			var node: Button = nodes[i] as Button
+			var line: ColorRect = lines[i] as ColorRect
+			if line != null:
+				line.visible = is_purchased
+			if node == null:
+				continue
+			node.visible = is_purchased or is_next or is_first_locked
+			node.disabled = not is_next or skill_xp < PATH_STEP_COST
+			node.modulate = Color(1.0, 1.0, 1.0, 1.0) if (is_purchased or is_next) else Color(1.0, 1.0, 1.0, 0.55)
+
+	if _skill_tree_stats_panel != null:
+		_skill_tree_stats_panel.visible = _skill_tree_show_stats
+	if _skill_tree_stats_label != null:
+		_skill_tree_stats_label.text = "XP %d\nHP %d/%d\nATK Lv %d  DEF Lv %d\nSPD Lv %d  CRIT Lv %d\nHP Lv %d" % [
+			skill_xp,
+			current_health,
+			current_max_health,
+			attack_skill_level,
+			defense_skill_level,
+			speed_skill_level,
+			crit_skill_level,
+			health_skill_level
+		]
+
+func _center_skill_tree_view() -> void:
+	if _skill_tree_scroll == null or _skill_tree_graph == null:
+		return
+	var view_size := _skill_tree_scroll.size
+	var scaled_core := _core_center * _skill_tree_zoom
+	_skill_tree_scroll.scroll_horizontal = maxi(0, int(scaled_core.x - (view_size.x * 0.5)))
+	_skill_tree_scroll.scroll_vertical = maxi(0, int(scaled_core.y - (view_size.y * 0.5)))
+
+func _set_skill_tree_zoom(new_zoom: float) -> void:
+	if _skill_tree_scroll == null or _skill_tree_graph == null:
+		return
+	var old_zoom := _skill_tree_zoom
+	_skill_tree_zoom = clampf(new_zoom, SKILL_TREE_ZOOM_MIN, SKILL_TREE_ZOOM_MAX)
+	if is_equal_approx(old_zoom, _skill_tree_zoom):
+		return
+
+	var view_size := _skill_tree_scroll.size
+	var old_center := Vector2(
+		float(_skill_tree_scroll.scroll_horizontal),
+		float(_skill_tree_scroll.scroll_vertical)
+	) + (view_size * 0.5)
+	var scale_ratio := _skill_tree_zoom / old_zoom
+
+	_skill_tree_graph.scale = Vector2.ONE * _skill_tree_zoom
+
+	var new_center := old_center * scale_ratio
+	_skill_tree_scroll.scroll_horizontal = maxi(0, int(new_center.x - (view_size.x * 0.5)))
+	_skill_tree_scroll.scroll_vertical = maxi(0, int(new_center.y - (view_size.y * 0.5)))
+
+func _on_skill_tree_graph_gui_input(event: InputEvent) -> void:
+	if not _skill_tree_open or _skill_tree_scroll == null:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging_tree = mb.pressed
+			_drag_last_mouse = mb.position
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_set_skill_tree_zoom(_skill_tree_zoom + SKILL_TREE_ZOOM_STEP)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_set_skill_tree_zoom(_skill_tree_zoom - SKILL_TREE_ZOOM_STEP)
+	if event is InputEventMouseMotion and _dragging_tree:
+		var mm := event as InputEventMouseMotion
+		_skill_tree_scroll.scroll_horizontal -= int(mm.relative.x)
+		_skill_tree_scroll.scroll_vertical -= int(mm.relative.y)
+
+func _make_connector_line(from_pos: Vector2, to_pos: Vector2, color: Color) -> ColorRect:
+	var line := ColorRect.new()
+	var delta := to_pos - from_pos
+	line.color = color
+	line.position = from_pos
+	line.size = Vector2(delta.length(), 4)
+	line.rotation = delta.angle()
+	return line
+
+func _node_top_left(center_pos: Vector2, half_size: float) -> Vector2:
+	return center_pos - Vector2(half_size, half_size)
+
+func _make_path_node_button(caption: String, color: Color) -> Button:
+	var btn := Button.new()
+	btn.text = caption
+	btn.custom_minimum_size = Vector2(104, 104)
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_size_override("font_size", 13)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.03, 0.06, 0.12, 0.95)
+	normal.border_color = color
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(52)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.12, 0.15, 0.24, 1.0)
+	var disabled := normal.duplicate()
+	disabled.bg_color = Color(0.02, 0.05, 0.11, 0.9)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("disabled", disabled)
+	return btn
+
+func _make_skill_node_button(border_color: Color, caption: String) -> Button:
+	var btn := Button.new()
+	btn.text = caption
+	btn.custom_minimum_size = Vector2(128, 128)
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.03, 0.06, 0.12, 0.97)
+	normal.border_color = border_color
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(64)
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.10, 0.15, 0.24, 1.0)
+	var disabled := normal.duplicate()
+	disabled.bg_color = Color(0.02, 0.05, 0.11, 0.92)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("disabled", disabled)
+	return btn
