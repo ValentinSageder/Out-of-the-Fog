@@ -25,7 +25,6 @@ var _stuck_frames: int = 0
 
 var _safe_sector_center: float = 0.0
 var _safe_hit_consumed: bool = false
-var _retaliation_unlocked: bool = false
 var _zone_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:

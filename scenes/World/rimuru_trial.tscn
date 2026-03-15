@@ -1,0 +1,44 @@
+[gd_scene load_steps=4 format=3 uid="uid://bjv1fxker3th2"]
+
+[ext_resource type="Script" uid="uid://cklniq3y7i3v8" path="res://scripts/rimuru_trial.gd" id="1_trial"]
+[ext_resource type="PackedScene" uid="uid://clffy0bmpakpl" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://7nd2ognfgeji" path="res://scenes/World/rimuru.tscn" id="3_rimuru"]
+
+[node name="rimuru_trial" type="Node2D"]
+script = ExtResource("1_trial")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_left = -1600.0
+offset_top = -943.0
+offset_right = 3193.0
+offset_bottom = 1814.0
+color = Color(0.03, 0.07, 0.11, 1)
+
+[node name="player" parent="Backdrop" instance=ExtResource("2_player")]
+position = Vector2(2191, 1299)
+collision_layer = 3
+
+[node name="Camera_trial" type="Camera2D" parent="Backdrop/player"]
+position = Vector2(236, 52)
+limit_left = -1554
+limit_top = -902
+limit_right = 3169
+limit_bottom = 1788
+
+[node name="Rimuru" parent="Backdrop" instance=ExtResource("3_rimuru")]
+position = Vector2(2427, 1351)
+
+[node name="Collisions" type="StaticBody2D" parent="."]
+position = Vector2(-1599, -923)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(4743, 7, 4738, 131, 35, 154, 40, 7)
+
+[node name="CollisionPolygon2D2" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(4596, 7, 4610, 2717, 4798, 2717, 4780, -16)
+
+[node name="CollisionPolygon2D3" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(4771, 2575, 8, 2584, 8, 2722, 4794, 2722)
+
+[node name="CollisionPolygon2D4" type="CollisionPolygon2D" parent="Collisions"]
+polygon = PackedVector2Array(12, 34, 3, 2722, 114, 2708, 123, 2)

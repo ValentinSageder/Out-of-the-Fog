@@ -3,8 +3,12 @@ extends "res://scripts/combatant.gd"
 const DASH_DURATION := 0.18
 const DASH_COOLDOWN := 1.2
 const ATTACK_BONUS_DAMAGE := 0
-const REGEN_INTERVAL := 1.0
-const REGEN_AMOUNT := 8
+const REGEN_INTERVAL := 1.25
+const REGEN_AMOUNT := 3
+const REGEN_COMBAT_LOCKOUT := 4.0
+const DEATH_CUTSCENE_SCRIPT := preload("res://scripts/death_cutscene.gd")
+const TRIAL_POTION_COUNT := 8
+const TRIAL_POTION_HEAL_RATIO := 0.35
 
 var current_dir: String = "down"
 var attack_in_progress: bool = false
@@ -63,6 +67,10 @@ var _skill_tree_show_stats: bool = false
 var _dragging_tree: bool = false
 var _drag_last_mouse: Vector2 = Vector2.ZERO
 var _skill_tree_zoom: float = 1.0
+var _death_cutscene_active: bool = false
+var _death_cutscene: CanvasLayer
+var _last_combat_timestamp: float = -1000.0
+var _rimuru_trial_potions: int = 0
 
 const SKILL_TREE_ZOOM_MIN := 0.45
 const SKILL_TREE_ZOOM_MAX := 1.8
@@ -70,6 +78,8 @@ const SKILL_TREE_ZOOM_STEP := 0.08
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not is_in_group("player"):
+		add_to_group("player")
 	team_tag = &"player"
 	base_max_health = 140
 	base_attack = 18
@@ -85,6 +95,7 @@ func _ready() -> void:
 	xp_curve_multiplier = 1.28
 	super._ready()
 	_restore_persistent_state()
+	_rimuru_trial_potions = TRIAL_POTION_COUNT if global.in_rimuru_trial else 0
 	if current_health <= 0:
 		current_health = current_max_health
 
@@ -285,8 +296,8 @@ func _apply_attack_hits() -> void:
 		# Avoid huge accidental range from detection_area overlaps.
 		if area.name != "enemy_hitbox":
 			continue
-		var owner := area.get_parent()
-		_try_apply_hit_to_target(owner)
+		var target_owner := area.get_parent()
+		_try_apply_hit_to_target(target_owner)
 
 func _try_apply_hit_to_target(target: Node) -> void:
 	if target == null or target == self:
@@ -307,6 +318,10 @@ func _try_apply_hit_to_target(target: Node) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
+		if key_event.keycode == KEY_H:
+			_try_use_trial_potion()
+			get_viewport().set_input_as_handled()
+			return
 		if key_event.keycode == KEY_E:
 			if _skill_tree_open:
 				_close_skill_tree()
@@ -379,16 +394,43 @@ func _on_player_hitbox_body_exited(_body: Node2D) -> void:
 	pass
 
 func _on_regen_timeout() -> void:
-	if alive and current_health > 0 and current_health < current_max_health:
+	var now := Time.get_ticks_msec() / 1000.0
+	var out_of_combat := (now - _last_combat_timestamp) >= REGEN_COMBAT_LOCKOUT
+	if alive and out_of_combat and current_health > 0 and current_health < current_max_health:
 		heal(REGEN_AMOUNT)
 
 func _on_died(_killer: Node) -> void:
+	if _death_cutscene_active:
+		return
+	_death_cutscene_active = true
 	if _skill_tree_open:
 		_close_skill_tree()
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):
 		$AnimatedSprite2D.play("death")
+	velocity = Vector2.ZERO
+	if has_node("CollisionShape2D"):
+		$CollisionShape2D.set_deferred("disabled", true)
+	if _player_hitbox != null:
+		_player_hitbox.monitoring = false
+	visible = false
 	_save_persistent_state()
-	queue_free()
+	get_tree().paused = true
+	var cutscene := DEATH_CUTSCENE_SCRIPT.new()
+	_death_cutscene = cutscene
+	if cutscene.has_signal("finished"):
+		cutscene.finished.connect(_on_death_cutscene_finished)
+	get_tree().root.add_child(cutscene)
+
+func _on_death_cutscene_finished() -> void:
+	get_tree().paused = false
+	if _death_cutscene != null and is_instance_valid(_death_cutscene):
+		_death_cutscene.queue_free()
+	_death_cutscene = null
+	_death_cutscene_active = false
+	current_health = current_max_health
+	_last_combat_timestamp = -1000.0
+	_save_persistent_state()
+	get_tree().reload_current_scene()
 
 func _update_healthbar(_in_combat: bool) -> void:
 	if has_node("healthbar"):
@@ -405,13 +447,18 @@ func _setup_hud() -> void:
 	add_child(_hud_root)
 
 	_hud_panel = PanelContainer.new()
-	_hud_panel.position = Vector2(12, 12)
-	_hud_panel.custom_minimum_size = Vector2(280, 170)
 	_hud_root.add_child(_hud_panel)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color(0.02, 0.05, 0.11, 0.74)
+	hud_style.border_color = Color(0.42, 0.52, 0.70, 0.56)
+	hud_style.set_corner_radius_all(10)
+	hud_style.set_border_width_all(1)
+	_hud_panel.add_theme_stylebox_override("panel", hud_style)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 4)
 	_hud_panel.add_child(vbox)
 
 	_level_label = Label.new()
@@ -437,11 +484,38 @@ func _setup_hud() -> void:
 	_feedback_label.text = "Combat: Ready"
 	vbox.add_child(_feedback_label)
 
+	if global.in_rimuru_trial:
+		_hud_panel.custom_minimum_size = Vector2(260, 84)
+		_stats_label.visible = false
+		_feedback_label.visible = false
+		_level_label.add_theme_font_size_override("font_size", 24)
+		_cooldowns_label.add_theme_font_size_override("font_size", 16)
+		_hp_bar.custom_minimum_size = Vector2(232, 14)
+		_xp_bar.custom_minimum_size = Vector2(232, 12)
+	else:
+		_hud_panel.custom_minimum_size = Vector2(280, 170)
+
+	var viewport := get_viewport()
+	if viewport != null:
+		var resize_call := Callable(self, "_on_viewport_resized")
+		if not viewport.size_changed.is_connected(resize_call):
+			viewport.size_changed.connect(resize_call)
+	_on_viewport_resized()
+
 	_setup_skill_tree_ui()
 
 	_on_health_changed(current_health, current_max_health)
 	_on_xp_changed(current_xp, xp_to_next_level, level)
 	_update_skill_tree_ui()
+
+func _on_viewport_resized() -> void:
+	if _hud_panel == null:
+		return
+	if global.in_rimuru_trial:
+		var vp_size := get_viewport().get_visible_rect().size
+		_hud_panel.position = Vector2(16, vp_size.y - _hud_panel.custom_minimum_size.y - 16)
+	else:
+		_hud_panel.position = Vector2(12, 12)
 
 func _on_health_changed(current_value: int, max_value: int) -> void:
 	if _hp_bar == null:
@@ -463,9 +537,11 @@ func _on_leveled_up(level_value: int) -> void:
 	_feedback_label.text = "Level Up! Now Level %d" % level_value
 
 func _on_damage_taken(_attacker: Node, amount: int, is_crit: bool) -> void:
+	_last_combat_timestamp = Time.get_ticks_msec() / 1000.0
 	_feedback_label.text = "Took %d%s" % [amount, " (CRIT)" if is_crit else ""]
 
 func _on_damage_dealt(_target: Node, amount: int, is_crit: bool) -> void:
+	_last_combat_timestamp = Time.get_ticks_msec() / 1000.0
 	_feedback_label.text = "Hit %d%s" % [amount, " (CRIT)" if is_crit else ""]
 
 func _update_hud_stats() -> void:
@@ -483,10 +559,27 @@ func _update_cooldown_ui() -> void:
 		return
 	var attack_ready := _attack_cooldown != null and _attack_cooldown.is_stopped() and not attack_in_progress
 	var dash_ready := can_dash and not is_dashing
-	_cooldowns_label.text = "Attack: %s | Dash: %s" % [
+	var text := "Attack: %s | Dash: %s" % [
 		"Ready" if attack_ready else "Cooldown",
 		"Ready" if dash_ready else "Cooldown"
 	]
+	if global.in_rimuru_trial:
+		text += " | Potions (H): %d" % _rimuru_trial_potions
+	_cooldowns_label.text = text
+
+func _try_use_trial_potion() -> void:
+	if not global.in_rimuru_trial:
+		return
+	if _death_cutscene_active or not alive or _skill_tree_open:
+		return
+	if _rimuru_trial_potions <= 0:
+		return
+	if current_health >= current_max_health:
+		return
+	var heal_amount := maxi(1, int(round(float(current_max_health) * TRIAL_POTION_HEAL_RATIO)))
+	heal(heal_amount)
+	_rimuru_trial_potions -= 1
+	_update_cooldown_ui()
 
 func _restore_persistent_state() -> void:
 	var state: Dictionary = global.load_player_state()
@@ -511,10 +604,17 @@ func _restore_persistent_state() -> void:
 	crit_ult_unlocked = bool(state.get("crit_ult_unlocked", crit_skill_level >= SKILL_MAX_LEVEL))
 	_recalculate_stats(false)
 	_refresh_skill_derived_stats()
+	if global.in_rimuru_trial:
+		# Trial ignores normal level progression, but keeps skill-tree investments.
+		level = 1
+		current_xp = 0
+		xp_to_next_level = base_xp_to_next_level
+		_recalculate_stats(false)
+		_refresh_skill_derived_stats()
 	current_health = clampi(int(state.get("current_health", current_max_health)), 1, current_max_health)
 
 func _save_persistent_state() -> void:
-	global.save_player_state({
+	var state_to_save := {
 		"level": level,
 		"current_xp": current_xp,
 		"xp_to_next_level": xp_to_next_level,
@@ -528,9 +628,20 @@ func _save_persistent_state() -> void:
 		"core_skill_unlocked": core_skill_unlocked,
 		"speed_ult_unlocked": speed_ult_unlocked,
 		"crit_ult_unlocked": crit_ult_unlocked,
-	})
+	}
+	if global.in_rimuru_trial:
+		# Trial should not overwrite normal level/xp/hp progress, only keep skill tree persisted.
+		var persisted: Dictionary = global.load_player_state()
+		if not persisted.is_empty():
+			state_to_save["level"] = int(persisted.get("level", level))
+			state_to_save["current_xp"] = int(persisted.get("current_xp", current_xp))
+			state_to_save["xp_to_next_level"] = int(persisted.get("xp_to_next_level", xp_to_next_level))
+			state_to_save["current_health"] = int(persisted.get("current_health", current_health))
+	global.save_player_state(state_to_save)
 
 func add_xp(amount: int) -> void:
+	if global.in_rimuru_trial:
+		return
 	if amount <= 0:
 		return
 	super.add_xp(amount)
@@ -767,12 +878,12 @@ func _setup_skill_tree_ui() -> void:
 	_skill_tree_stats_panel = PanelContainer.new()
 	_skill_tree_stats_panel.visible = false
 	_skill_tree_stats_panel.position = Vector2(20, 60)
-	_skill_tree_stats_panel.custom_minimum_size = Vector2(280, 120)
+	_skill_tree_stats_panel.custom_minimum_size = Vector2(180, 90)
 	_skill_tree_overlay.add_child(_skill_tree_stats_panel)
 
 	var stats_style := StyleBoxFlat.new()
-	stats_style.bg_color = Color(0.02, 0.07, 0.16, 0.92)
-	stats_style.border_color = Color(0.35, 0.42, 0.58, 0.9)
+	stats_style.bg_color = Color(0.02, 0.07, 0.16, 0.72)
+	stats_style.border_color = Color(0.35, 0.42, 0.58, 0.70)
 	stats_style.set_border_width_all(1)
 	stats_style.set_corner_radius_all(8)
 	_skill_tree_stats_panel.add_theme_stylebox_override("panel", stats_style)
@@ -780,6 +891,7 @@ func _setup_skill_tree_ui() -> void:
 	_skill_tree_stats_label = Label.new()
 	_skill_tree_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_skill_tree_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_skill_tree_stats_label.add_theme_font_size_override("font_size", 12)
 	_skill_tree_stats_panel.add_child(_skill_tree_stats_label)
 
 func _on_core_upgrade_pressed() -> void:

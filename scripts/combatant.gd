@@ -143,7 +143,11 @@ func take_damage(damage_info: Dictionary) -> int:
 	emit_signal("health_changed", current_health, current_max_health)
 	_update_healthbar(true)
 
-	if source != null and source.has_signal("damage_dealt"):
+	if source is Combatant:
+		var combat_source: Combatant = source as Combatant
+		if combat_source != null:
+			combat_source._emit_damage_dealt(self, mitigated, is_crit)
+	elif source != null and source.has_signal("damage_dealt"):
 		source.emit_signal("damage_dealt", self, mitigated, is_crit)
 
 	if current_health <= 0:
@@ -163,6 +167,9 @@ func _die(killer: Node) -> void:
 
 func _on_died(_killer: Node) -> void:
 	queue_free()
+
+func _emit_damage_dealt(target: Node, amount: int, is_crit: bool) -> void:
+	damage_dealt.emit(target, amount, is_crit)
 
 func _on_invulnerability_timeout() -> void:
 	can_take_damage = true

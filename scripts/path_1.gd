@@ -2,9 +2,10 @@ extends Node2D
 
 func _on_forrest_transition_point_body_entered(body: Node2D) -> void:
 	if body.name == "player":
+		global.in_rimuru_trial = false
 		print("Transition wird ausgeführt")
 		global.transition_scene = true
-		get_tree().change_scene_to_file("res://scenes/World/forrest.tscn")
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/World/forrest.tscn")
 		global.finish_changescenes()
 		print("result")
 

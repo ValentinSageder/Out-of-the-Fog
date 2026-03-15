@@ -3,6 +3,9 @@ extends Node
 
 var player_current_attack = false
 var player_state: Dictionary = {}
+var rimuru_phase3_defeated: bool = false
+var rimuru_trial_completed: bool = false
+var in_rimuru_trial: bool = false
 
 
 enum SceneType {
