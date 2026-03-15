@@ -34,7 +34,6 @@ var _shift_was_down: bool = false
 
 const SKILL_MAX_LEVEL := 20
 const CORE_UNLOCK_COST := 10
-const PATH_STEP_COST := 20
 const SKILL_IDS := ["HEALTH", "ATTACK", "DEFENSE", "SPEED", "CRIT"]
 
 var skill_xp: int = 0
@@ -554,10 +553,19 @@ func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_s
 	return payload
 
 func _get_speed_upgrade_cost() -> int:
-	return PATH_STEP_COST
+	return _get_next_upgrade_cost()
 
 func _get_crit_upgrade_cost() -> int:
-	return PATH_STEP_COST
+	return _get_next_upgrade_cost()
+
+func _get_total_purchased_nodes() -> int:
+	var total := health_skill_level + attack_skill_level + defense_skill_level + speed_skill_level + crit_skill_level
+	if core_skill_unlocked:
+		total += 1
+	return total
+
+func _get_next_upgrade_cost() -> int:
+	return CORE_UNLOCK_COST + (_get_total_purchased_nodes() * 10)
 
 func _get_skill_level(skill_id: String) -> int:
 	match skill_id:
@@ -703,7 +711,7 @@ func _setup_skill_tree_ui() -> void:
 	root.add_child(_skill_tree_scroll)
 
 	_skill_tree_graph = Control.new()
-	_skill_tree_graph.custom_minimum_size = Vector2(2800, 1800)
+	_skill_tree_graph.custom_minimum_size = Vector2(4200, 4200)
 	_skill_tree_graph.scale = Vector2.ONE * _skill_tree_zoom
 	_skill_tree_graph.mouse_filter = Control.MOUSE_FILTER_PASS
 	_skill_tree_graph.gui_input.connect(_on_skill_tree_graph_gui_input)
@@ -715,7 +723,7 @@ func _setup_skill_tree_ui() -> void:
 	graph_bg.color = Color(0.01, 0.04, 0.11, 0.55)
 	_skill_tree_graph.add_child(graph_bg)
 
-	_core_center = Vector2(1400, 980)
+	_core_center = Vector2(2100, 2100)
 	var node_step := 98.0
 	var skill_styles := {
 		"HEALTH": {"dir": Vector2(-0.82, -0.58), "color": Color(0.24, 0.93, 0.48, 1.0)},
@@ -777,9 +785,10 @@ func _setup_skill_tree_ui() -> void:
 func _on_core_upgrade_pressed() -> void:
 	if core_skill_unlocked:
 		return
-	if skill_xp < CORE_UNLOCK_COST:
+	var cost := _get_next_upgrade_cost()
+	if skill_xp < cost:
 		return
-	skill_xp -= CORE_UNLOCK_COST
+	skill_xp -= cost
 	core_skill_unlocked = true
 	_update_skill_tree_ui()
 
@@ -812,7 +821,7 @@ func _on_skill_upgrade_pressed(skill_id: String) -> void:
 	var level_value := _get_skill_level(skill_id)
 	if level_value >= SKILL_MAX_LEVEL:
 		return
-	var cost := PATH_STEP_COST
+	var cost := _get_next_upgrade_cost()
 	if skill_xp < cost:
 		return
 	skill_xp -= cost
@@ -833,7 +842,7 @@ func _update_skill_tree_ui() -> void:
 		_center_node_button.disabled = true
 	else:
 		_center_node_button.text = "CORE"
-		_center_node_button.disabled = skill_xp < CORE_UNLOCK_COST
+		_center_node_button.disabled = skill_xp < _get_next_upgrade_cost()
 
 	for skill_id in SKILL_IDS:
 		var nodes_variant: Variant = _skill_nodes_by_id.get(skill_id, [])
@@ -852,7 +861,7 @@ func _update_skill_tree_ui() -> void:
 			if node == null:
 				continue
 			node.visible = is_purchased or is_next or is_first_locked
-			node.disabled = not is_next or skill_xp < PATH_STEP_COST
+			node.disabled = not is_next or skill_xp < _get_next_upgrade_cost()
 			node.modulate = Color(1.0, 1.0, 1.0, 1.0) if (is_purchased or is_next) else Color(1.0, 1.0, 1.0, 0.55)
 
 	if _skill_tree_stats_panel != null:
