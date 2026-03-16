@@ -38,6 +38,7 @@ var _cooldowns_label: Label
 var _feedback_label: Label
 var _space_was_down: bool = false
 var _shift_was_down: bool = false
+var coins: int = 0
 
 const SKILL_MAX_LEVEL := 20
 const CORE_UNLOCK_COST := 10
@@ -70,6 +71,12 @@ var _skill_tree_show_stats: bool = false
 var _dragging_tree: bool = false
 var _drag_last_mouse: Vector2 = Vector2.ZERO
 var _skill_tree_zoom: float = 1.0
+var _slayer_menu_open: bool = false
+var _slayer_menu_overlay: ColorRect
+var _slayer_menu_panel: PanelContainer
+var _slayer_menu_title: Label
+var _slayer_menu_info: Label
+var _slayer_menu_buttons: Array[Button] = []
 var _death_cutscene_active: bool = false
 var _death_cutscene: CanvasLayer
 var _tutorial_prompt_layer: CanvasLayer
@@ -86,6 +93,8 @@ var _rimuru_trial_potions: int = 0
 const SKILL_TREE_ZOOM_MIN := 0.45
 const SKILL_TREE_ZOOM_MAX := 1.8
 const SKILL_TREE_ZOOM_STEP := 0.08
+const SLAYER_LEVEL_MAX := 5
+const SLAYER_COIN_START_COST := 30
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -198,7 +207,7 @@ func _physics_process(_delta: float) -> void:
 		_consume_queued_tutorial_prompt()
 	if not alive:
 		return
-	if _skill_tree_open:
+	if _skill_tree_open or _slayer_menu_open:
 		velocity = Vector2.ZERO
 		return
 
@@ -357,10 +366,23 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_E:
+			if _slayer_menu_open:
+				_close_slayer_menu()
+				get_viewport().set_input_as_handled()
+				return
 			if _skill_tree_open:
 				_close_skill_tree()
 			else:
 				_open_skill_tree()
+			get_viewport().set_input_as_handled()
+			return
+		if key_event.keycode == KEY_U:
+			if _skill_tree_open:
+				_close_skill_tree()
+			if _slayer_menu_open:
+				_close_slayer_menu()
+			else:
+				_open_slayer_menu()
 			get_viewport().set_input_as_handled()
 			return
 		if _skill_tree_open and key_event.keycode == KEY_T:
@@ -439,6 +461,8 @@ func _on_died(_killer: Node) -> void:
 	_death_cutscene_active = true
 	if _skill_tree_open:
 		_close_skill_tree()
+	if _slayer_menu_open:
+		_close_slayer_menu()
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):
 		$AnimatedSprite2D.play("death")
 	velocity = Vector2.ZERO
@@ -575,10 +599,12 @@ func _setup_hud() -> void:
 	_on_viewport_resized()
 
 	_setup_skill_tree_ui()
+	_setup_slayer_menu_ui()
 
 	_on_health_changed(current_health, current_max_health)
 	_on_xp_changed(current_xp, xp_to_next_level, level)
 	_update_skill_tree_ui()
+	_update_slayer_menu_ui()
 
 func _on_viewport_resized() -> void:
 	if _hud_panel == null:
@@ -656,6 +682,148 @@ func _try_use_trial_potion() -> void:
 	_rimuru_trial_potions -= 1
 	_update_cooldown_ui()
 
+func get_coins() -> int:
+	return coins
+
+func add_coins(amount: int) -> void:
+	if amount <= 0:
+		return
+	coins += amount
+	global.coins = coins
+	_update_slayer_menu_ui()
+	_save_persistent_state()
+
+func spend_coins(amount: int) -> bool:
+	if amount <= 0:
+		return true
+	if coins < amount:
+		return false
+	coins -= amount
+	global.coins = coins
+	_update_slayer_menu_ui()
+	_save_persistent_state()
+	return true
+
+func _setup_slayer_menu_ui() -> void:
+	if _hud_root == null:
+		return
+	_slayer_menu_overlay = ColorRect.new()
+	_slayer_menu_overlay.visible = false
+	_slayer_menu_overlay.color = Color(0.01, 0.03, 0.09, 0.92)
+	_slayer_menu_overlay.anchor_left = 0.0
+	_slayer_menu_overlay.anchor_top = 0.0
+	_slayer_menu_overlay.anchor_right = 1.0
+	_slayer_menu_overlay.anchor_bottom = 1.0
+	_slayer_menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_root.add_child(_slayer_menu_overlay)
+
+	_slayer_menu_panel = PanelContainer.new()
+	_slayer_menu_panel.anchor_left = 0.5
+	_slayer_menu_panel.anchor_right = 0.5
+	_slayer_menu_panel.anchor_top = 0.5
+	_slayer_menu_panel.anchor_bottom = 0.5
+	_slayer_menu_panel.offset_left = -210
+	_slayer_menu_panel.offset_right = 210
+	_slayer_menu_panel.offset_top = -150
+	_slayer_menu_panel.offset_bottom = 150
+	_slayer_menu_overlay.add_child(_slayer_menu_panel)
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.03, 0.07, 0.14, 0.96)
+	panel_style.border_color = Color(0.72, 0.83, 1.0, 0.65)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(10)
+	_slayer_menu_panel.add_theme_stylebox_override("panel", panel_style)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 10)
+	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	_slayer_menu_panel.add_child(margin)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 6)
+	margin.add_child(root)
+
+	_slayer_menu_title = Label.new()
+	_slayer_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slayer_menu_title.add_theme_font_size_override("font_size", 18)
+	root.add_child(_slayer_menu_title)
+
+	_slayer_menu_info = Label.new()
+	_slayer_menu_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_slayer_menu_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_slayer_menu_info.add_theme_font_size_override("font_size", 12)
+	root.add_child(_slayer_menu_info)
+
+	var grid := GridContainer.new()
+	grid.columns = 1
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	root.add_child(grid)
+
+	_slayer_menu_buttons.clear()
+	for level_value in range(1, SLAYER_LEVEL_MAX + 1):
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(0, 28)
+		btn.pressed.connect(_on_slayer_level_button_pressed.bind(level_value))
+		grid.add_child(btn)
+		_slayer_menu_buttons.append(btn)
+
+	var hint := Label.new()
+	hint.text = "U: Close   |   Start cost: 30 coins"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.modulate = Color(0.82, 0.88, 0.98, 0.8)
+	hint.add_theme_font_size_override("font_size", 11)
+	root.add_child(hint)
+
+func _open_slayer_menu() -> void:
+	if _slayer_menu_overlay == null:
+		return
+	_slayer_menu_open = true
+	_slayer_menu_overlay.visible = true
+	_hud_panel.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+	_update_slayer_menu_ui()
+
+func _close_slayer_menu() -> void:
+	if _slayer_menu_overlay == null:
+		return
+	_slayer_menu_open = false
+	_slayer_menu_overlay.visible = false
+	_hud_panel.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	get_tree().paused = false
+
+func _on_slayer_level_button_pressed(level_value: int) -> void:
+	_try_activate_slayer_quest(level_value)
+	_update_slayer_menu_ui()
+
+func _try_activate_slayer_quest(level_value: int) -> void:
+	if level_value < 1 or level_value > SLAYER_LEVEL_MAX:
+		return
+	if global.taro_active_quest_level > 0:
+		return
+	if not global.can_unlock_taro_level(level_value):
+		return
+	var xp_cost := global.get_taro_slayer_xp_cost(level_value)
+	if skill_xp < xp_cost:
+		return
+	if coins < SLAYER_COIN_START_COST:
+		return
+
+	skill_xp -= xp_cost
+	if not spend_coins(SLAYER_COIN_START_COST):
+		skill_xp += xp_cost
+		return
+	global.activate_taro_quest(level_value)
+	_feedback_label.text = "Slayer quest started: Taro Lv.%d" % level_value
+	_save_persistent_state()
+	_update_skill_tree_ui()
+	_update_slayer_menu_ui()
+
 func _is_in_attacker_green_sector(attacker: Node) -> bool:
 	if attacker == null or not is_instance_valid(attacker):
 		return false
@@ -665,6 +833,20 @@ func _is_in_attacker_green_sector(attacker: Node) -> bool:
 		return false
 	var in_sector: Variant = attacker.call("_is_position_in_safe_sector", global_position)
 	return bool(in_sector)
+
+func _is_slayer_boss_source(source: Node) -> bool:
+	if source == null or not is_instance_valid(source):
+		return false
+	if source.has_method("set_taro_level"):
+		return true
+	if source.has_method("get_team") and source.get_team() == &"boss":
+		return true
+	var source_script: Script = source.get_script()
+	if source_script != null:
+		var script_path := String(source_script.resource_path)
+		if script_path.ends_with("/taro.gd") or script_path.ends_with("/rimuru.gd"):
+			return true
+	return false
 
 func take_damage(damage_info: Dictionary) -> int:
 	if not alive or not can_take_damage:
@@ -680,9 +862,22 @@ func take_damage(damage_info: Dictionary) -> int:
 	var crit_bonus: float = float(damage_info.get("crit_bonus", 1.5))
 	var knockback_strength: float = float(damage_info.get("knockback", 0.0))
 
-	var mitigated: int = maxi(1, base_damage - current_defense)
-	if is_crit:
-		mitigated = maxi(1, int(round(float(mitigated) * crit_bonus)))
+	var mitigated: int = 0
+	if _is_slayer_boss_source(source):
+		var scaled_damage := maxi(1, base_damage)
+		if is_crit:
+			scaled_damage = maxi(1, int(round(float(scaled_damage) * crit_bonus)))
+		var normal_part := int(round(float(scaled_damage) * 0.40))
+		normal_part = clampi(normal_part, 0, scaled_damage)
+		var true_part := scaled_damage - normal_part
+		var mitigated_normal := 0
+		if normal_part > 0:
+			mitigated_normal = maxi(1, normal_part - current_defense)
+		mitigated = maxi(1, true_part + mitigated_normal)
+	else:
+		mitigated = maxi(1, base_damage - current_defense)
+		if is_crit:
+			mitigated = maxi(1, int(round(float(mitigated) * crit_bonus)))
 
 	if source_team != &"player" and _is_in_attacker_green_sector(source):
 		var reduction_multiplier: float = 1.0 - clampf(green_sector_damage_reduction, 0.0, 0.9)
@@ -798,6 +993,8 @@ func _show_tutorial_prompt(text: String, on_close: Callable = Callable()) -> voi
 		return
 	if _skill_tree_open:
 		_close_skill_tree()
+	if _slayer_menu_open:
+		_close_slayer_menu()
 	_tutorial_prompt_base_text = text.replace("your dead", "you're dead")
 	_tutorial_prompt_callback = on_close
 	_tutorial_prompt_can_close = false
@@ -836,6 +1033,7 @@ func _dismiss_tutorial_prompt() -> void:
 func _restore_persistent_state() -> void:
 	var state: Dictionary = global.load_player_state()
 	if state.is_empty():
+		coins = global.coins
 		current_health = current_max_health
 		return
 
@@ -848,12 +1046,16 @@ func _restore_persistent_state() -> void:
 	defense_skill_level = int(state.get("defense_skill_level", 0))
 	speed_skill_level = int(state.get("speed_skill_level", 0))
 	crit_skill_level = int(state.get("crit_skill_level", 0))
+	coins = int(state.get("coins", 0))
 	core_skill_unlocked = bool(state.get(
 		"core_skill_unlocked",
 		health_skill_level > 0 or attack_skill_level > 0 or defense_skill_level > 0 or speed_skill_level > 0 or crit_skill_level > 0
 	))
 	speed_ult_unlocked = bool(state.get("speed_ult_unlocked", speed_skill_level >= SKILL_MAX_LEVEL))
 	crit_ult_unlocked = bool(state.get("crit_ult_unlocked", crit_skill_level >= SKILL_MAX_LEVEL))
+	global.coins = coins
+	global.taro_highest_defeated_level = int(state.get("taro_highest_defeated_level", global.taro_highest_defeated_level))
+	global.taro_active_quest_level = int(state.get("taro_active_quest_level", global.taro_active_quest_level))
 	_recalculate_stats(false)
 	_refresh_skill_derived_stats()
 	if global.in_rimuru_trial:
@@ -877,9 +1079,12 @@ func _save_persistent_state() -> void:
 		"defense_skill_level": defense_skill_level,
 		"speed_skill_level": speed_skill_level,
 		"crit_skill_level": crit_skill_level,
+		"coins": coins,
 		"core_skill_unlocked": core_skill_unlocked,
 		"speed_ult_unlocked": speed_ult_unlocked,
 		"crit_ult_unlocked": crit_ult_unlocked,
+		"taro_highest_defeated_level": global.taro_highest_defeated_level,
+		"taro_active_quest_level": global.taro_active_quest_level,
 	}
 	if global.in_rimuru_trial:
 		# Trial should not overwrite normal level/xp/hp progress, only keep skill tree persisted.
@@ -900,6 +1105,7 @@ func add_xp(amount: int) -> void:
 	skill_xp += amount
 	_level_label.text = "LEVEL %d   |   SKILL XP %d" % [level, skill_xp]
 	_update_skill_tree_ui()
+	_update_slayer_menu_ui()
 
 func ensure_min_level(target_level: int) -> void:
 	if target_level <= level:
@@ -1270,6 +1476,35 @@ func _update_skill_tree_ui() -> void:
 			speed_skill_level,
 			crit_skill_level
 		]
+
+func _update_slayer_menu_ui() -> void:
+	if _slayer_menu_title == null or _slayer_menu_info == null:
+		return
+	_slayer_menu_title.text = "SLAYER MENU"
+	var active_text := "None"
+	if global.taro_active_quest_level > 0:
+		active_text = "Taro Lv.%d" % global.taro_active_quest_level
+	_slayer_menu_info.text = "Coins: %d   |   Skill XP: %d\nHighest defeated Taro: Lv.%d\nActive quest: %s" % [
+		coins,
+		skill_xp,
+		global.taro_highest_defeated_level,
+		active_text
+	]
+	for i in range(_slayer_menu_buttons.size()):
+		var level_value := i + 1
+		var btn := _slayer_menu_buttons[i]
+		if btn == null:
+			continue
+		var unlocked := global.can_unlock_taro_level(level_value)
+		var xp_cost := global.get_taro_slayer_xp_cost(level_value)
+		var can_afford := skill_xp >= xp_cost and coins >= SLAYER_COIN_START_COST
+		var quest_busy := global.taro_active_quest_level > 0
+		btn.text = "Summon Taro Lv.%d  (XP %d + 30 coins)" % [level_value, xp_cost]
+		if not unlocked:
+			btn.text = "Lv.%d Locked - Defeat Lv.%d first" % [level_value, level_value - 1]
+		elif quest_busy:
+			btn.text = "Quest active: Taro Lv.%d" % global.taro_active_quest_level
+		btn.disabled = (not unlocked) or quest_busy or (not can_afford)
 
 func _center_skill_tree_view() -> void:
 	if _skill_tree_scroll == null or _skill_tree_graph == null:

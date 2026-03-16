@@ -10,6 +10,7 @@ const TARO_SCENE := preload("res://scenes/World/Taro.tscn")
 @export var max_taros: int = 2
 @export var spawn_min_radius: float = 220.0
 @export var spawn_max_radius: float = 620.0
+@export_range(0.0, 1.0, 0.01) var taro_level2_spawn_chance: float = 0.10
 
 var _player: Node2D
 var _spawn_root: Node2D
@@ -18,6 +19,7 @@ var _taro_timer: Timer
 var _spawn_rng := RandomNumberGenerator.new()
 var _spawned_slimes: Array[Node2D] = []
 var _spawned_taros: Array[Node2D] = []
+var _quest_spawn_cooldown: float = 0.0
 
 func _ready() -> void:
 	_spawn_rng.randomize()
@@ -27,6 +29,50 @@ func _ready() -> void:
 	_player = get_node_or_null("ground/cliff/ysort/player")
 	_ensure_spawn_root()
 	_setup_spawner_timers()
+	_prepare_scene_taro_levels()
+
+func _process(delta: float) -> void:
+	if _quest_spawn_cooldown > 0.0:
+		_quest_spawn_cooldown = maxf(0.0, _quest_spawn_cooldown - delta)
+		return
+	_try_spawn_active_slayer_quest()
+
+func _prepare_scene_taro_levels() -> void:
+	var ysort_root := get_node_or_null("ground/cliff/ysort")
+	if ysort_root == null:
+		return
+	for child in ysort_root.get_children():
+		if child == null or not is_instance_valid(child):
+			continue
+		if child.name != "Taro":
+			continue
+		var taro_level := 1
+		if _spawn_rng.randf() <= taro_level2_spawn_chance:
+			taro_level = 2
+		if child.has_method("set_taro_level"):
+			child.set_taro_level(taro_level, false)
+
+func _try_spawn_active_slayer_quest() -> void:
+	if global.taro_active_quest_level <= 0:
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+		if _player == null:
+			return
+	_cleanup_spawn_arrays()
+	var quest_level := global.consume_active_taro_quest()
+	if quest_level <= 0:
+		return
+	var spawn_position := _pick_spawn_position()
+	if spawn_position == Vector2.ZERO:
+		spawn_position = _player.global_position + Vector2(180.0, 0.0)
+	var taro := TARO_SCENE.instantiate()
+	taro.global_position = spawn_position
+	_spawn_root.add_child(taro)
+	_spawned_taros.append(taro)
+	if taro.has_method("set_taro_level"):
+		taro.set_taro_level(quest_level, true)
+	_quest_spawn_cooldown = 1.2
 
 func _ensure_spawn_root() -> void:
 	var ysort_root := get_node_or_null("ground/cliff/ysort")
@@ -71,6 +117,8 @@ func _on_slime_spawn_timer_timeout() -> void:
 func _on_taro_spawn_timer_timeout() -> void:
 	if not _can_spawn_l4():
 		return
+	if global.taro_active_quest_level > 0:
+		return
 	_cleanup_spawn_arrays()
 	if _spawned_taros.size() >= max_taros:
 		return
@@ -80,6 +128,11 @@ func _on_taro_spawn_timer_timeout() -> void:
 	var taro := TARO_SCENE.instantiate()
 	taro.global_position = spawn_position
 	_spawn_root.add_child(taro)
+	var taro_level := 1
+	if _spawn_rng.randf() <= taro_level2_spawn_chance:
+		taro_level = 2
+	if taro.has_method("set_taro_level"):
+		taro.set_taro_level(taro_level, false)
 	_spawned_taros.append(taro)
 
 func _can_spawn_l4() -> bool:
