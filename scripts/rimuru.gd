@@ -14,16 +14,25 @@ const SCENE_TRANSITION_SCRIPT := preload("res://scripts/scene_transition.gd")
 @export var final_xp_reward: int = 320
 
 @export_group("Hazard Circles")
-@export var hazard_radius: float = 72.0
+@export var hazard_radius: float = 42.0
 @export var hazard_spawn_interval_phase2: float = 0.14
 @export var hazard_spawn_interval_phase3: float = 0.45
 @export var hazard_telegraph_time: float = 1.6
 @export var hazard_total_lifetime: float = 5.2
 @export var hazard_grace_time: float = 0.9
-@export var hazard_damage_tick: float = 0.45
+@export var hazard_damage_tick: float = 0.20
 @export var hazard_damage_bonus_phase2: int = 20
 @export var hazard_damage_bonus_phase3: int = 34
 @export var hazard_max_active: int = 40
+@export var hazard_player_spawn_count: int = 1
+@export var hazard_random_env_min_per_wave: int = 2
+@export var hazard_random_env_max_per_wave: int = 4
+@export var hazard_around_rimuru_min_per_wave: int = 2
+@export var hazard_around_rimuru_max_per_wave: int = 4
+@export var hazard_random_env_min_distance: float = 120.0
+@export var hazard_random_env_max_distance: float = 340.0
+@export var hazard_around_rimuru_min_distance: float = 60.0
+@export var hazard_around_rimuru_max_distance: float = 180.0
 @export var hazard_player_delay: float = 0.35
 @export var hazard_player_sample_interval: float = 0.15
 @export var hazard_spawn_jitter: float = 18.0
@@ -131,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	_update_phase3_blue_goal(delta)
 	_update_guidance_ui()
 
-func _on_died(_killer: Node) -> void:
+func _on_died(killer: Node) -> void:
 	_clear_all_hazards()
 	_clear_blue_goal()
 	if _hazard_timer != null:
@@ -145,16 +154,18 @@ func _on_died(_killer: Node) -> void:
 		_start_phase_respawn()
 		return
 
-	if _killer != null and _killer.has_method("add_xp"):
-		_killer.add_xp(final_xp_reward)
+	# Final kill should always count for progression.
+	global.in_rimuru_trial = false
+	if killer != null and killer.has_method("add_xp"):
+		killer.add_xp(final_xp_reward)
+	if killer != null and killer.has_method("ensure_min_level"):
+		killer.ensure_min_level(4)
 	global.rimuru_phase3_defeated = true
 	global.rimuru_trial_completed = true
 	_set_bossbar_visible(false)
 	_set_guidance_visible(false)
-	if global.in_rimuru_trial:
-		global.in_rimuru_trial = false
-		_run_transition_to_path_1()
-	super._on_died(_killer)
+	_run_transition_to_path_1()
+	super._on_died(killer)
 
 func _run_transition_to_path_1() -> void:
 	if get_tree() == null or get_tree().root == null:
@@ -283,9 +294,9 @@ func _setup_hazard_system() -> void:
 	_hazard_root.name = "RimuruHazards"
 	var parent_node := get_parent()
 	if parent_node != null:
-		parent_node.add_child(_hazard_root)
+		parent_node.call_deferred("add_child", _hazard_root)
 	else:
-		add_child(_hazard_root)
+		call_deferred("add_child", _hazard_root)
 
 func _start_hazard_spawning(interval: float) -> void:
 	if _hazard_timer == null:
@@ -293,20 +304,53 @@ func _start_hazard_spawning(interval: float) -> void:
 	_hazard_timer.wait_time = maxf(0.4, interval)
 	if _hazard_timer.is_stopped():
 		_hazard_timer.start()
-	_spawn_hazard_circle()
+	_spawn_hazard_wave()
 
 func _on_hazard_timer_timeout() -> void:
 	if not alive or _phase < 2:
 		return
-	_spawn_hazard_circle()
+	_spawn_hazard_wave()
 
-func _spawn_hazard_circle() -> void:
+func _spawn_hazard_wave() -> void:
 	if _hazard_root == null:
 		return
 	_resolve_player_reference()
 	if player == null or not is_instance_valid(player):
 		return
-	var center := player.global_position
+	var player_center := player.global_position
+
+	for _i in range(maxi(0, hazard_player_spawn_count)):
+		_spawn_hazard_at(player_center)
+
+	var env_count := _hazard_rng.randi_range(
+		maxi(0, hazard_random_env_min_per_wave),
+		maxi(hazard_random_env_min_per_wave, hazard_random_env_max_per_wave)
+	)
+	for _i in range(env_count):
+		var env_angle := _hazard_rng.randf_range(0.0, TAU)
+		var env_dist := _hazard_rng.randf_range(
+			maxf(0.0, hazard_random_env_min_distance),
+			maxf(hazard_random_env_min_distance + 0.01, hazard_random_env_max_distance)
+		)
+		var env_center := player_center + Vector2.RIGHT.rotated(env_angle) * env_dist
+		_spawn_hazard_at(env_center)
+
+	var rimuru_count := _hazard_rng.randi_range(
+		maxi(0, hazard_around_rimuru_min_per_wave),
+		maxi(hazard_around_rimuru_min_per_wave, hazard_around_rimuru_max_per_wave)
+	)
+	for _i in range(rimuru_count):
+		var rim_angle := _hazard_rng.randf_range(0.0, TAU)
+		var rim_dist := _hazard_rng.randf_range(
+			maxf(0.0, hazard_around_rimuru_min_distance),
+			maxf(hazard_around_rimuru_min_distance + 0.01, hazard_around_rimuru_max_distance)
+		)
+		var rim_center := global_position + Vector2.RIGHT.rotated(rim_angle) * rim_dist
+		_spawn_hazard_at(rim_center)
+
+func _spawn_hazard_at(center: Vector2) -> void:
+	if _hazard_root == null:
+		return
 
 	var hazard_node := Node2D.new()
 	hazard_node.z_as_relative = false
@@ -322,7 +366,7 @@ func _spawn_hazard_circle() -> void:
 	hazard_node.add_child(poly)
 
 	var ring := Line2D.new()
-	ring.width = 10.0
+	ring.width = 7.0
 	ring.default_color = Color(1.0, 0.55, 0.55, 1.0)
 	ring.closed = true
 	ring.antialiased = true

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=4 uid="uid://cxk6st34lpjhf"]
+[gd_scene load_steps=9 format=4 uid="uid://cxk6st34lpjhf"]
 
 [ext_resource type="Script" uid="uid://fpyjx3ogdwxv" path="res://scripts/forrest.gd" id="1_6413v"]
 [ext_resource type="PackedScene" uid="uid://csliju2ifr03t" path="res://scenes/World/ground.tscn" id="2_ln4bk"]
@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://clffy0bmpakpl" path="res://scenes/player.tscn" id="6_6vqbs"]
 [ext_resource type="PackedScene" uid="uid://cs1cxd2k3hsjt" path="res://scenes/enemy_spawner.tscn" id="7_ln4bk"]
 [ext_resource type="PackedScene" uid="uid://dxf8vc4s5feva" path="res://scenes/enemy.tscn" id="8_0sytw"]
-[ext_resource type="PackedScene" uid="uid://dr5vuj4ntji48" path="res://scenes/World/Taro.tscn" id="8_c6v7y"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7602k"]
 size = Vector2(54.263557, 112.70535)
@@ -45,9 +44,6 @@ rotation_smoothing_enabled = true
 position = Vector2(209, 681)
 
 [node name="enemy" parent="ground/cliff/ysort" instance=ExtResource("8_0sytw")]
-
-[node name="Taro" parent="ground/cliff/ysort" instance=ExtResource("8_c6v7y")]
-position = Vector2(-240, 398)
 
 [node name="transition_point_path_1" type="Area2D" parent="ground"]
 position = Vector2(-1154, -891)

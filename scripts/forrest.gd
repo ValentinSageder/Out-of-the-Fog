@@ -1,8 +1,11 @@
 extends Node2D
 
+const RIMURU_TRIAL_MIN_LEVEL := 4
+
 var _hint_layer: CanvasLayer
 var _hint_label: Label
 var _hint_timer: Timer
+var _level_gate_cooldown_until: float = 0.0
 
 func _ready() -> void:
 	_setup_path_lock_hint()
@@ -10,8 +13,18 @@ func _ready() -> void:
 func _on_transition_point_path_1_body_entered(body: Node2D) -> void:
 	if body == null or body.name != "player":
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _level_gate_cooldown_until:
+		return
 	global.in_rimuru_trial = false
 	if not global.rimuru_trial_completed:
+		if _get_player_level(body) < RIMURU_TRIAL_MIN_LEVEL:
+			global.queue_tutorial_text("reach lvl 4 to enter this realm")
+			_show_path_lock_hint("reach lvl 4 to enter this realm")
+			_level_gate_cooldown_until = now + 0.45
+			_bounce_player_from_gate.call_deferred(body)
+			global.transition_scene = false
+			return
 		global.transition_scene = true
 		global.in_rimuru_trial = true
 		get_tree().call_deferred("change_scene_to_file", "res://scenes/World/rimuru_trial.tscn")
@@ -70,3 +83,26 @@ func _show_path_lock_hint(text: String) -> void:
 func _on_hint_timeout() -> void:
 	if _hint_label != null:
 		_hint_label.visible = false
+
+func _get_player_level(body: Node2D) -> int:
+	if body == null:
+		return 1
+	var level_value: Variant = body.get("level")
+	if level_value == null:
+		return 1
+	return int(level_value)
+
+func _bounce_player_from_gate(body: Node2D) -> void:
+	if body == null or not is_instance_valid(body):
+		return
+	var gate_center := global_position
+	if has_node("ground/transition_point_path_1"):
+		var gate_node := $ground/transition_point_path_1 as Node2D
+		if gate_node != null:
+			gate_center = gate_node.global_position
+	var away := (body.global_position - gate_center).normalized()
+	if away == Vector2.ZERO:
+		away = Vector2.LEFT
+	body.global_position += away * 148.0
+	if body.has_method("set"):
+		body.set("velocity", Vector2.ZERO)

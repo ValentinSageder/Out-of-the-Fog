@@ -9,6 +9,8 @@ const REGEN_COMBAT_LOCKOUT := 4.0
 const DEATH_CUTSCENE_SCRIPT := preload("res://scripts/death_cutscene.gd")
 const TRIAL_POTION_COUNT := 8
 const TRIAL_POTION_HEAL_RATIO := 0.35
+const PROMPT_DISMISS_DELAY := 2.0
+@export_range(0.0, 0.9, 0.05) var green_sector_damage_reduction: float = 0.5
 
 var current_dir: String = "down"
 var attack_in_progress: bool = false
@@ -28,6 +30,7 @@ var _attacked_in_swing: Dictionary = {}
 var _hud_root: CanvasLayer
 var _hud_panel: PanelContainer
 var _hp_bar: ProgressBar
+var _hp_label: Label
 var _xp_bar: ProgressBar
 var _level_label: Label
 var _stats_label: Label
@@ -73,7 +76,10 @@ var _tutorial_prompt_layer: CanvasLayer
 var _tutorial_prompt_panel: PanelContainer
 var _tutorial_prompt_label: Label
 var _tutorial_prompt_active: bool = false
+var _tutorial_prompt_can_close: bool = false
+var _tutorial_prompt_base_text: String = ""
 var _tutorial_prompt_callback: Callable = Callable()
+var _tutorial_prompt_delay_timer: Timer
 var _last_combat_timestamp: float = -1000.0
 var _rimuru_trial_potions: int = 0
 
@@ -99,6 +105,10 @@ func _ready() -> void:
 	base_xp_to_next_level = 50
 	xp_curve_multiplier = 1.28
 	super._ready()
+	# Defensive reset for scene transitions/reloads.
+	visible = true
+	if has_node("CollisionShape2D"):
+		$CollisionShape2D.disabled = false
 	_restore_persistent_state()
 	_rimuru_trial_potions = TRIAL_POTION_COUNT if global.in_rimuru_trial else 0
 	if current_health <= 0:
@@ -335,7 +345,7 @@ func _input(event: InputEvent) -> void:
 		elif event is InputEventMouseButton:
 			var mouse_event := event as InputEventMouseButton
 			dismiss = mouse_event.pressed
-		if dismiss:
+		if dismiss and _tutorial_prompt_can_close:
 			_dismiss_tutorial_prompt()
 			get_viewport().set_input_as_handled()
 		return
@@ -454,7 +464,7 @@ func _on_death_cutscene_finished() -> void:
 	current_health = current_max_health
 	_last_combat_timestamp = -1000.0
 	_save_persistent_state()
-	_show_tutorial_prompt("oh you did, but if your dead how can you read this?", Callable(self, "_reload_scene_after_death_prompt"))
+	_show_tutorial_prompt("oh you died, but if you're dead how can you read this?", Callable(self, "_reload_scene_after_death_prompt"))
 
 func _reload_scene_after_death_prompt() -> void:
 	get_tree().paused = false
@@ -477,29 +487,57 @@ func _setup_hud() -> void:
 	_hud_panel = PanelContainer.new()
 	_hud_root.add_child(_hud_panel)
 	var hud_style := StyleBoxFlat.new()
-	hud_style.bg_color = Color(0.02, 0.05, 0.11, 0.74)
-	hud_style.border_color = Color(0.42, 0.52, 0.70, 0.56)
-	hud_style.set_corner_radius_all(10)
-	hud_style.set_border_width_all(1)
+	hud_style.bg_color = Color(0.03, 0.06, 0.13, 0.82)
+	hud_style.border_color = Color(0.58, 0.78, 0.98, 0.65)
+	hud_style.set_corner_radius_all(14)
+	hud_style.set_border_width_all(2)
+	hud_style.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+	hud_style.shadow_size = 6
 	_hud_panel.add_theme_stylebox_override("panel", hud_style)
+
+	var frame := MarginContainer.new()
+	frame.add_theme_constant_override("margin_left", 8)
+	frame.add_theme_constant_override("margin_right", 8)
+	frame.add_theme_constant_override("margin_top", 7)
+	frame.add_theme_constant_override("margin_bottom", 7)
+	_hud_panel.add_child(frame)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 4)
-	_hud_panel.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 6)
+	frame.add_child(vbox)
 
 	_level_label = Label.new()
+	_level_label.add_theme_font_size_override("font_size", 12)
+	_level_label.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0, 1.0))
 	vbox.add_child(_level_label)
 
 	_hp_bar = ProgressBar.new()
-	_hp_bar.show_percentage = true
-	_hp_bar.custom_minimum_size = Vector2(260, 18)
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(142, 8)
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.10, 0.14, 0.20, 0.88)
+	hp_bg.set_corner_radius_all(8)
+	hp_bg.set_border_width_all(1)
+	hp_bg.border_color = Color(0.37, 0.45, 0.58, 0.55)
+	_hp_bar.add_theme_stylebox_override("background", hp_bg)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.25, 0.83, 0.40, 0.96)
+	hp_fill.set_corner_radius_all(8)
+	_hp_bar.add_theme_stylebox_override("fill", hp_fill)
 	vbox.add_child(_hp_bar)
+
+	_hp_label = Label.new()
+	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hp_label.add_theme_font_size_override("font_size", 9)
+	_hp_label.add_theme_color_override("font_color", Color(0.76, 0.90, 0.80, 0.96))
+	vbox.add_child(_hp_label)
 
 	_xp_bar = ProgressBar.new()
 	_xp_bar.show_percentage = true
-	_xp_bar.custom_minimum_size = Vector2(260, 16)
+	_xp_bar.custom_minimum_size = Vector2(142, 8)
+	_xp_bar.visible = false
 	vbox.add_child(_xp_bar)
 
 	_stats_label = Label.new()
@@ -513,15 +551,21 @@ func _setup_hud() -> void:
 	vbox.add_child(_feedback_label)
 
 	if global.in_rimuru_trial:
-		_hud_panel.custom_minimum_size = Vector2(260, 84)
+		_hud_panel.custom_minimum_size = Vector2(158, 56)
 		_stats_label.visible = false
+		_cooldowns_label.visible = false
 		_feedback_label.visible = false
-		_level_label.add_theme_font_size_override("font_size", 24)
-		_cooldowns_label.add_theme_font_size_override("font_size", 16)
-		_hp_bar.custom_minimum_size = Vector2(232, 14)
-		_xp_bar.custom_minimum_size = Vector2(232, 12)
+		_level_label.add_theme_font_size_override("font_size", 12)
+		_hp_bar.custom_minimum_size = Vector2(142, 8)
+		_xp_bar.custom_minimum_size = Vector2(142, 8)
 	else:
-		_hud_panel.custom_minimum_size = Vector2(280, 170)
+		_hud_panel.custom_minimum_size = Vector2(158, 56)
+		_stats_label.visible = false
+		_cooldowns_label.visible = false
+		_feedback_label.visible = false
+		_level_label.add_theme_font_size_override("font_size", 12)
+		_hp_bar.custom_minimum_size = Vector2(142, 8)
+		_xp_bar.custom_minimum_size = Vector2(142, 8)
 
 	var viewport := get_viewport()
 	if viewport != null:
@@ -551,13 +595,15 @@ func _on_health_changed(current_value: int, max_value: int) -> void:
 	_hp_bar.max_value = max_value
 	_hp_bar.value = current_value
 	_hp_bar.tooltip_text = "HP"
+	if _hp_label != null:
+		_hp_label.text = "HP %d / %d" % [current_value, max_value]
 
 func _on_xp_changed(current_value: int, required_value: int, level_value: int) -> void:
 	if _xp_bar == null or _level_label == null:
 		return
 	_xp_bar.max_value = required_value
 	_xp_bar.value = current_value
-	_level_label.text = "Level %d  |  XP %d/%d" % [level_value, current_value, required_value]
+	_level_label.text = "LEVEL %d   |   SKILL XP %d" % [level_value, skill_xp]
 	_update_hud_stats()
 
 func _on_leveled_up(level_value: int) -> void:
@@ -610,6 +656,63 @@ func _try_use_trial_potion() -> void:
 	_rimuru_trial_potions -= 1
 	_update_cooldown_ui()
 
+func _is_in_attacker_green_sector(attacker: Node) -> bool:
+	if attacker == null or not is_instance_valid(attacker):
+		return false
+	if not (attacker is Node2D):
+		return false
+	if not attacker.has_method("_is_position_in_safe_sector"):
+		return false
+	var in_sector: Variant = attacker.call("_is_position_in_safe_sector", global_position)
+	return bool(in_sector)
+
+func take_damage(damage_info: Dictionary) -> int:
+	if not alive or not can_take_damage:
+		return 0
+
+	var source: Node = damage_info.get("source", null)
+	var source_team: StringName = damage_info.get("team_tag", &"neutral")
+	if source_team == team_tag and source_team != &"neutral":
+		return 0
+
+	var base_damage: int = int(damage_info.get("base_damage", 1))
+	var is_crit: bool = bool(damage_info.get("is_crit", false))
+	var crit_bonus: float = float(damage_info.get("crit_bonus", 1.5))
+	var knockback_strength: float = float(damage_info.get("knockback", 0.0))
+
+	var mitigated: int = maxi(1, base_damage - current_defense)
+	if is_crit:
+		mitigated = maxi(1, int(round(float(mitigated) * crit_bonus)))
+
+	if source_team != &"player" and _is_in_attacker_green_sector(source):
+		var reduction_multiplier: float = 1.0 - clampf(green_sector_damage_reduction, 0.0, 0.9)
+		mitigated = maxi(1, int(round(float(mitigated) * reduction_multiplier)))
+
+	current_health = maxi(0, current_health - mitigated)
+	can_take_damage = false
+	_invuln_timer.wait_time = invulnerability_duration
+	_invuln_timer.start()
+
+	_apply_knockback(source, knockback_strength)
+	_flash_sprite()
+	_spawn_damage_text(mitigated, is_crit)
+
+	emit_signal("damage_taken", source, mitigated, is_crit)
+	emit_signal("health_changed", current_health, current_max_health)
+	_update_healthbar(true)
+
+	if source is Combatant:
+		var combat_source: Combatant = source as Combatant
+		if combat_source != null:
+			combat_source._emit_damage_dealt(self, mitigated, is_crit)
+	elif source != null and source.has_signal("damage_dealt"):
+		source.emit_signal("damage_dealt", self, mitigated, is_crit)
+
+	if current_health <= 0:
+		_die(source)
+
+	return mitigated
+
 func _queue_initial_tutorial_messages() -> void:
 	if not global.tutorial_intro_shown:
 		global.tutorial_intro_shown = true
@@ -645,35 +748,42 @@ func _setup_tutorial_prompt_ui() -> void:
 	_tutorial_prompt_panel.anchor_right = 0.5
 	_tutorial_prompt_panel.anchor_top = 1.0
 	_tutorial_prompt_panel.anchor_bottom = 1.0
-	_tutorial_prompt_panel.offset_left = -350
-	_tutorial_prompt_panel.offset_right = 350
-	_tutorial_prompt_panel.offset_top = -190
-	_tutorial_prompt_panel.offset_bottom = -44
+	_tutorial_prompt_panel.offset_left = -210
+	_tutorial_prompt_panel.offset_right = 210
+	_tutorial_prompt_panel.offset_top = -118
+	_tutorial_prompt_panel.offset_bottom = -28
 	_tutorial_prompt_layer.add_child(_tutorial_prompt_panel)
 
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.90, 0.94, 1.0, 0.96)
 	panel_style.border_color = Color(0.58, 0.76, 0.92, 1.0)
-	panel_style.set_border_width_all(4)
-	panel_style.set_corner_radius_all(18)
+	panel_style.set_border_width_all(3)
+	panel_style.set_corner_radius_all(14)
 	_tutorial_prompt_panel.add_theme_stylebox_override("panel", panel_style)
 
 	var prompt_margin := MarginContainer.new()
-	prompt_margin.add_theme_constant_override("margin_left", 28)
-	prompt_margin.add_theme_constant_override("margin_right", 28)
-	prompt_margin.add_theme_constant_override("margin_top", 20)
-	prompt_margin.add_theme_constant_override("margin_bottom", 20)
+	prompt_margin.add_theme_constant_override("margin_left", 14)
+	prompt_margin.add_theme_constant_override("margin_right", 14)
+	prompt_margin.add_theme_constant_override("margin_top", 10)
+	prompt_margin.add_theme_constant_override("margin_bottom", 10)
 	_tutorial_prompt_panel.add_child(prompt_margin)
 
 	_tutorial_prompt_label = Label.new()
 	_tutorial_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_tutorial_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tutorial_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tutorial_prompt_label.add_theme_font_size_override("font_size", 34)
+	_tutorial_prompt_label.add_theme_font_size_override("font_size", 14)
 	_tutorial_prompt_label.add_theme_color_override("font_color", Color(0.13, 0.24, 0.58, 1.0))
 	prompt_margin.add_child(_tutorial_prompt_label)
 
 	_tutorial_prompt_layer.visible = false
+
+	_tutorial_prompt_delay_timer = Timer.new()
+	_tutorial_prompt_delay_timer.one_shot = true
+	_tutorial_prompt_delay_timer.wait_time = PROMPT_DISMISS_DELAY
+	_tutorial_prompt_delay_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_tutorial_prompt_delay_timer)
+	_tutorial_prompt_delay_timer.timeout.connect(_on_tutorial_prompt_delay_timeout)
 
 func _consume_queued_tutorial_prompt() -> void:
 	if _tutorial_prompt_active or _death_cutscene_active:
@@ -688,16 +798,31 @@ func _show_tutorial_prompt(text: String, on_close: Callable = Callable()) -> voi
 		return
 	if _skill_tree_open:
 		_close_skill_tree()
+	_tutorial_prompt_base_text = text.replace("your dead", "you're dead")
 	_tutorial_prompt_callback = on_close
-	_tutorial_prompt_label.text = text + "\n\nPress any key..."
+	_tutorial_prompt_can_close = false
+	_tutorial_prompt_label.text = _tutorial_prompt_base_text
 	_tutorial_prompt_layer.visible = true
 	_tutorial_prompt_active = true
+	if _tutorial_prompt_delay_timer != null:
+		_tutorial_prompt_delay_timer.start()
 	get_tree().paused = true
+
+func _on_tutorial_prompt_delay_timeout() -> void:
+	if not _tutorial_prompt_active:
+		return
+	_tutorial_prompt_can_close = true
+	if _tutorial_prompt_label != null:
+		_tutorial_prompt_label.text = _tutorial_prompt_base_text + "\n\nPress any key..."
 
 func _dismiss_tutorial_prompt() -> void:
 	if not _tutorial_prompt_active:
 		return
 	_tutorial_prompt_active = false
+	_tutorial_prompt_can_close = false
+	_tutorial_prompt_base_text = ""
+	if _tutorial_prompt_delay_timer != null:
+		_tutorial_prompt_delay_timer.stop()
 	if _tutorial_prompt_layer != null:
 		_tutorial_prompt_layer.visible = false
 	var on_close := _tutorial_prompt_callback
@@ -773,7 +898,18 @@ func add_xp(amount: int) -> void:
 		return
 	super.add_xp(amount)
 	skill_xp += amount
+	_level_label.text = "LEVEL %d   |   SKILL XP %d" % [level, skill_xp]
 	_update_skill_tree_ui()
+
+func ensure_min_level(target_level: int) -> void:
+	if target_level <= level:
+		return
+	var safety := 0
+	while level < target_level and safety < 50:
+		safety += 1
+		var needed := maxi(1, xp_to_next_level - current_xp)
+		add_xp(needed)
+	_save_persistent_state()
 
 func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_strength: float = 0.0, forced_crit: bool = false) -> Dictionary:
 	var crit_roll := _rng.randf() < clampf(_get_effective_crit_chance(), 0.0, 1.0)
@@ -1004,8 +1140,15 @@ func _setup_skill_tree_ui() -> void:
 
 	_skill_tree_stats_panel = PanelContainer.new()
 	_skill_tree_stats_panel.visible = false
-	_skill_tree_stats_panel.position = Vector2(20, 60)
-	_skill_tree_stats_panel.custom_minimum_size = Vector2(180, 90)
+	_skill_tree_stats_panel.anchor_left = 0.5
+	_skill_tree_stats_panel.anchor_right = 0.5
+	_skill_tree_stats_panel.anchor_top = 1.0
+	_skill_tree_stats_panel.anchor_bottom = 1.0
+	_skill_tree_stats_panel.offset_left = -290
+	_skill_tree_stats_panel.offset_right = 290
+	_skill_tree_stats_panel.offset_top = -158
+	_skill_tree_stats_panel.offset_bottom = -24
+	_skill_tree_stats_panel.custom_minimum_size = Vector2(560, 120)
 	_skill_tree_overlay.add_child(_skill_tree_stats_panel)
 
 	var stats_style := StyleBoxFlat.new()
@@ -1017,8 +1160,9 @@ func _setup_skill_tree_ui() -> void:
 
 	_skill_tree_stats_label = Label.new()
 	_skill_tree_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_skill_tree_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_skill_tree_stats_label.add_theme_font_size_override("font_size", 12)
+	_skill_tree_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skill_tree_stats_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_skill_tree_stats_label.add_theme_font_size_override("font_size", 20)
 	_skill_tree_stats_panel.add_child(_skill_tree_stats_label)
 
 func _on_core_upgrade_pressed() -> void:
@@ -1076,6 +1220,8 @@ func _on_skill_upgrade_pressed(skill_id: String) -> void:
 func _update_skill_tree_ui() -> void:
 	if _center_node_button == null:
 		return
+	if _level_label != null:
+		_level_label.text = "LEVEL %d   |   SKILL XP %d" % [level, skill_xp]
 	if core_skill_unlocked:
 		_center_node_button.text = "CORE"
 		_center_node_button.disabled = true
@@ -1106,15 +1252,23 @@ func _update_skill_tree_ui() -> void:
 	if _skill_tree_stats_panel != null:
 		_skill_tree_stats_panel.visible = _skill_tree_show_stats
 	if _skill_tree_stats_label != null:
-		_skill_tree_stats_label.text = "XP %d\nHP %d/%d\nATK Lv %d  DEF Lv %d\nSPD Lv %d  CRIT Lv %d\nHP Lv %d" % [
+		var attack_ready := _attack_cooldown != null and _attack_cooldown.is_stopped() and not attack_in_progress
+		var dash_ready := can_dash and not is_dashing
+		_skill_tree_stats_label.text = "ATK %d   DEF %d   SPD %.0f   CRIT %.0f%%\nSkill XP %d   HP %d/%d\nAttack %s   Dash %s\nLv: HP %d  ATK %d  DEF %d  SPD %d  CRIT %d" % [
+			current_attack,
+			current_defense,
+			_get_effective_speed(),
+			_get_effective_crit_chance() * 100.0,
 			skill_xp,
 			current_health,
 			current_max_health,
+			"Ready" if attack_ready else "Cooldown",
+			"Ready" if dash_ready else "Cooldown",
+			health_skill_level,
 			attack_skill_level,
 			defense_skill_level,
 			speed_skill_level,
-			crit_skill_level,
-			health_skill_level
+			crit_skill_level
 		]
 
 func _center_skill_tree_view() -> void:
