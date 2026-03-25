@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: the-next-big-thing-web
+    runtime: docker
+    plan: free
+    autoDeploy: true

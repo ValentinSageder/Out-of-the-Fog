@@ -83,6 +83,8 @@ var _danger_arrow_holder: Node2D
 var _danger_arrow_poly: Polygon2D
 
 func _ready() -> void:
+	if not is_in_group("damageable_enemy"):
+		add_to_group("damageable_enemy")
 	team_tag = &"boss"
 	base_max_health = 1500
 	base_attack = 38
@@ -114,6 +116,7 @@ func _ready() -> void:
 	_setup_respawn_timer()
 	_setup_blue_core_recast_timer()
 	_apply_phase_modifiers()
+	apply_player_strength_scaling(true)
 	_on_health_changed_for_bossbar(current_health, current_max_health)
 	health_changed.connect(_on_health_changed_for_bossbar)
 
@@ -150,7 +153,6 @@ func _on_died(killer: Node) -> void:
 
 	if _phase < 3:
 		_phase += 1
-		_fully_heal_player()
 		_start_phase_respawn()
 		return
 
@@ -776,7 +778,7 @@ func _update_guidance_ui() -> void:
 	if has_blue_target:
 		blue_target = _blue_goal_node.global_position
 	_update_danger_arrow(has_blue_target, blue_target, player_world)
-
+	
 func _set_minimap_hazard_dots(active_hazards: Array[Vector2], map_center: Vector2) -> void:
 	if _minimap_surface == null:
 		return

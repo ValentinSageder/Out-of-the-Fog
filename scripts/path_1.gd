@@ -25,6 +25,32 @@ const PATH_1_MUSIC_PATHS: Array[String] = [
 	"res://music/Path_1.mp3"
 ]
 const PATH_1_MUSIC_VOLUME_DB := -12.0
+const DUNGEON_1_MUSIC_PATHS: Array[String] = [
+	"res://music/Dungeon_entrance.mp3"
+]
+const DUNGEON_1_MUSIC_VOLUME_DB := -11.5
+const DUNGEON_FLOOR_MUSIC_PATHS: Array[String] = [
+	"res://music/Dungeon_floor_x.mp3"
+]
+const DUNGEON_FLOOR_MUSIC_VOLUME_DB := -11.5
+const DUNGEON_BOSS_MUSIC_PATHS: Array[String] = [
+	"res://music/Dungeon_Boss.mp3"
+]
+const DUNGEON_BOSS_MUSIC_VOLUME_DB := -7.5
+const TARO_BOSS_MUSIC_PATHS: Array[String] = [
+	"res://music/Taro_Boss.mp3"
+]
+const TARO_BOSS_MUSIC_VOLUME_DB := -8.0
+const ENCOUNTER_MUSIC_DUCK_DB := 8.0
+const ENCOUNTER_MUSIC_NEAR_DISTANCE := 120.0
+const ENCOUNTER_MUSIC_FAR_DISTANCE := 560.0
+const SPLIT_SLIME_COUNT := 4
+const DUNGEON_SLIME_GEL_MIN_DROP := 1
+const DUNGEON_SLIME_GEL_MAX_DROP := 3
+const DUNGEON_SLIME_CORE_DROP_CHANCE := 0.18
+const DUNGEON_SPAWN_AREA_MARGIN := 54.0
+const DUNGEON_AUTOCLEAR_ATTACK_INTERVAL := 0.12
+const DUNGEON_AUTOCLEAR_WARP_DELAY := 1.45
 const TRANSITION_AREA_PATHS := [
 	"ground/cliff/ysort/forrest_transition_point",
 	"ground/cliff/ysort/Dungeon_1_transition_point",
@@ -76,28 +102,35 @@ var _autumn_style_material: ShaderMaterial
 var _autumn_fx_anchor: Node2D
 var _autumn_particles_far: GPUParticles2D
 var _autumn_particles_near: GPUParticles2D
+var _rain_particles_far: GPUParticles2D
+var _rain_particles_near: GPUParticles2D
+var _rain_texture: Texture2D
 var _floor_slimes_spawned_total: int = 0
 var _floor_slimes_killed: int = 0
+var _floor_clear_reward_granted: bool = false
 var _slime_slayer_boss: Node2D
-
+var _dungeon_autoclear_attack_cooldown: float = 0.0
+var _dungeon_autoclear_warp_at: float = -1.0
 @export var schild_hint_distance: float = 130.0
 
 func _ready() -> void:
 	_spawn_rng.randomize()
-	global.play_background_music_candidates(PATH_1_MUSIC_PATHS, PATH_1_MUSIC_VOLUME_DB)
+	_play_scene_music()
 	global.transition_scene = false
 	if _current_scene_path().to_lower().ends_with("dungeon_1.tscn"):
 		global.dungeon1_etage_floor = 1
 	elif _is_dungeon_etage_scene():
 		global.dungeon1_etage_floor = clampi(global.dungeon1_etage_floor, 1, maxi(1, global.dungeon1_highest_etage_floor))
-		if not _is_slime_slayer_encounter_active():
-			global.queue_tutorial_text("You have reached Floor %d." % global.dungeon1_etage_floor)
-		if not _is_slime_slayer_encounter_active() and global.dungeon1_etage_floor == 50:
+		if not _is_slime_slayer_encounter_active() and not _should_skip_room_entry_text():
+			global.queue_tutorial_text("You've reached F%d." % global.dungeon1_etage_floor)
+		if not _is_slime_slayer_encounter_active() and global.dungeon1_etage_floor == 50 and not _should_skip_room_entry_text():
 			global.queue_tutorial_text("sometimes you must fall, to reach what you want")
 	if not global.tutorial_path1_shown:
 		global.tutorial_path1_shown = true
 		global.queue_tutorial_text("Your adventure starts here.")
 	_player = get_node_or_null("ground/cliff/ysort/player")
+	if _should_skip_room_entry_text() and _player != null and _player.has_method("skip_all_tutorial_prompts"):
+		_player.call_deferred("skip_all_tutorial_prompts")
 	_ensure_spawn_root()
 	_try_start_slime_slayer_encounter()
 	_try_spawn_test_special_slime_on_start()
@@ -110,6 +143,7 @@ func _ready() -> void:
 	_setup_atmosphere_overlay()
 	_setup_autumn_style_overlay()
 	_setup_autumn_leaves()
+	_setup_path_rain()
 	var viewport := get_viewport()
 	if viewport != null:
 		var resize_call := Callable(self, "_on_viewport_resized")
@@ -136,9 +170,8 @@ func _try_spawn_test_special_slime_on_start() -> void:
 	if enemy_instance is Node2D:
 		(enemy_instance as Node2D).global_position = _player.global_position + test_special_slime_offset
 	_spawn_root.add_child(enemy_instance)
-	_apply_dungeon_floor_scaling_to_slime(enemy_instance)
 	if enemy_instance is Node2D:
-		_spawned_slimes.append(enemy_instance as Node2D)
+		_register_spawned_slime(enemy_instance as Node2D, false)
 
 func _process(delta: float) -> void:
 	if _quest_spawn_cooldown > 0.0:
@@ -147,10 +180,12 @@ func _process(delta: float) -> void:
 		_try_spawn_active_slayer_quest()
 	_update_schild_hint()
 	_cleanup_slime_slayer_boss_reference()
+	_update_encounter_music()
 	_fog_flow_offset += Vector2(0.030, -0.012) * delta
 	if _atmo_material != null:
 		_atmo_material.set_shader_parameter("flow_offset", _fog_flow_offset)
 	_update_atmosphere_overlay()
+	_update_dungeon_autoclear(delta)
 
 func _prepare_scene_taro_levels() -> void:
 	if _is_dungeon_scene():
@@ -209,13 +244,15 @@ func _try_start_slime_slayer_encounter() -> void:
 	_spawned_slimes.clear()
 	_floor_slimes_spawned_total = 0
 	_floor_slimes_killed = 0
+	_floor_clear_reward_granted = false
 	if _slime_slayer_boss != null and is_instance_valid(_slime_slayer_boss):
 		return
 	var boss_instance := SLIME_SLAYER_BOSS_SCENE.instantiate()
 	if boss_instance == null or not (boss_instance is Node2D):
 		return
 	_slime_slayer_boss = boss_instance as Node2D
-	_slime_slayer_boss.global_position = Vector2(106.0, -30.0)
+	var dungeon_spawn_rect := _get_dungeon_spawn_rect()
+	_slime_slayer_boss.global_position = dungeon_spawn_rect.get_center() if dungeon_spawn_rect.size.x > 0.0 and dungeon_spawn_rect.size.y > 0.0 else Vector2(106.0, -30.0)
 	_spawn_root.add_child(_slime_slayer_boss)
 	if boss_instance.has_method("configure_tier"):
 		boss_instance.configure_tier(global.slime_slayer_active_tier)
@@ -285,6 +322,7 @@ func _spawn_initial_floor_slimes() -> void:
 	_cleanup_spawn_arrays()
 	_floor_slimes_spawned_total = 0
 	_floor_slimes_killed = 0
+	_floor_clear_reward_granted = false
 	var target_count := _get_dungeon_floor_slime_cap()
 	while _spawned_slimes.size() < target_count:
 		var spawn_position := _pick_spawn_position_in_range(
@@ -302,9 +340,7 @@ func _spawn_initial_floor_slimes() -> void:
 			break
 		(enemy_instance as Node2D).global_position = spawn_position
 		_spawn_root.add_child(enemy_instance)
-		_apply_dungeon_floor_scaling_to_slime(enemy_instance)
-		_spawned_slimes.append(enemy_instance as Node2D)
-		_floor_slimes_spawned_total += 1
+		_register_spawned_slime(enemy_instance as Node2D, true)
 
 func _on_slime_spawn_timer_timeout() -> void:
 	if _is_slime_slayer_encounter_active():
@@ -328,8 +364,85 @@ func _on_slime_spawn_timer_timeout() -> void:
 	var enemy_instance := enemy_scene.instantiate()
 	enemy_instance.global_position = spawn_position
 	_spawn_root.add_child(enemy_instance)
-	_apply_dungeon_floor_scaling_to_slime(enemy_instance)
-	_spawned_slimes.append(enemy_instance)
+	if enemy_instance is Node2D:
+		_register_spawned_slime(enemy_instance as Node2D, false)
+
+func _register_spawned_slime(slime_node: Node2D, count_for_floor_total: bool) -> void:
+	if slime_node == null:
+		return
+	_apply_dungeon_floor_scaling_to_slime(slime_node)
+	if not _spawned_slimes.has(slime_node):
+		_spawned_slimes.append(slime_node)
+	if slime_node.has_signal("died"):
+		var died_call := Callable(self, "_on_spawned_slime_died")
+		if not slime_node.died.is_connected(died_call):
+			slime_node.died.connect(died_call)
+	if count_for_floor_total and _is_dungeon_etage_scene():
+		_floor_slimes_spawned_total += 1
+
+func _on_spawned_slime_died(victim: Node, killer: Node) -> void:
+	if victim == null or not (victim is Node2D):
+		return
+	var slime_node := victim as Node2D
+	_grant_dungeon_slime_loot(slime_node, killer)
+	if not _should_split_slime(slime_node):
+		return
+	call_deferred("_spawn_split_slimes", slime_node.global_position)
+
+func _grant_dungeon_slime_loot(slime_node: Node2D, killer: Node) -> void:
+	if not _is_dungeon_etage_scene():
+		return
+	if slime_node == null or not _is_slime_instance(slime_node):
+		return
+	if bool(slime_node.get_meta("split_spawn_child", false)):
+		return
+	if killer == null or not killer.has_method("add_inventory_loot"):
+		return
+	var floor_bonus := maxi(0, int(floor(float(global.dungeon1_etage_floor - 1) / 10.0)))
+	var gel_amount := _spawn_rng.randi_range(DUNGEON_SLIME_GEL_MIN_DROP, DUNGEON_SLIME_GEL_MAX_DROP + floor_bonus)
+	killer.call("add_inventory_loot", "dungeon_slime_gel", gel_amount)
+	var slime_level := int(slime_node.get("level"))
+	var core_drop_chance := DUNGEON_SLIME_CORE_DROP_CHANCE + (0.02 * floor_bonus)
+	if slime_level >= 5 and _spawn_rng.randf() <= minf(0.75, core_drop_chance):
+		killer.call("add_inventory_loot", "dungeon_slime_core", 1)
+
+func _should_split_slime(slime_node: Node2D) -> bool:
+	if slime_node == null:
+		return false
+	if not _is_slime_instance(slime_node):
+		return false
+	if bool(slime_node.get_meta("split_spawn_child", false)):
+		return false
+	return int(slime_node.get("level")) >= 5
+
+func _spawn_split_slimes(origin: Vector2) -> void:
+	if _spawn_root == null or not is_instance_valid(_spawn_root):
+		_ensure_spawn_root()
+	if _spawn_root == null:
+		return
+	var split_scene := _get_split_slime_scene()
+	if split_scene == null:
+		return
+	var offsets := [
+		Vector2(-20.0, -20.0),
+		Vector2(20.0, -20.0),
+		Vector2(-20.0, 20.0),
+		Vector2(20.0, 20.0),
+	]
+	for i in range(mini(SPLIT_SLIME_COUNT, offsets.size())):
+		var split_instance := split_scene.instantiate()
+		if split_instance == null or not (split_instance is Node2D):
+			continue
+		var split_node := split_instance as Node2D
+		split_node.global_position = origin + offsets[i]
+		split_node.set_meta("split_spawn_child", true)
+		_spawn_root.add_child(split_node)
+		_register_spawned_slime(split_node, false)
+
+func _get_split_slime_scene() -> PackedScene:
+	if not SLIME_SCENES.is_empty() and SLIME_SCENES[0] != null:
+		return SLIME_SCENES[0]
+	return DEFAULT_SLIME_SCENE
 
 func _pick_random_path_enemy_scene() -> PackedScene:
 	var use_special_slime := _spawn_rng.randf() <= special_slime_spawn_chance
@@ -398,6 +511,7 @@ func _cleanup_spawn_arrays() -> void:
 		var removed := previous_slime_count - _spawned_slimes.size()
 		if removed > 0:
 			_floor_slimes_killed += removed
+			_check_floor_clear_reward()
 
 	var alive_taros: Array[Node2D] = []
 	for e in _spawned_taros:
@@ -405,15 +519,155 @@ func _cleanup_spawn_arrays() -> void:
 			alive_taros.append(e)
 	_spawned_taros = alive_taros
 
+func _update_dungeon_autoclear(delta: float) -> void:
+	if not _is_dungeon_etage_scene():
+		_dungeon_autoclear_attack_cooldown = 0.0
+		_dungeon_autoclear_warp_at = -1.0
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+		if _player == null:
+			return
+	if not _is_dungeon_autoclear_enabled():
+		_dungeon_autoclear_attack_cooldown = 0.0
+		_dungeon_autoclear_warp_at = -1.0
+		return
+	_cleanup_spawn_arrays()
+	if _player.has_method("_trigger_lock_ability"):
+		_player.call("_trigger_lock_ability")
+	var targets := _get_dungeon_autoclear_targets()
+	if targets.is_empty():
+		_check_floor_clear_reward()
+		if _dungeon_autoclear_warp_at < 0.0 and not global.transition_scene:
+			_dungeon_autoclear_warp_at = (Time.get_ticks_msec() / 1000.0) + DUNGEON_AUTOCLEAR_WARP_DELAY
+		elif _dungeon_autoclear_warp_at >= 0.0 and (Time.get_ticks_msec() / 1000.0) >= _dungeon_autoclear_warp_at:
+			_try_advance_to_next_floor(true)
+		return
+	_dungeon_autoclear_warp_at = -1.0
+	_dungeon_autoclear_attack_cooldown = maxf(0.0, _dungeon_autoclear_attack_cooldown - delta)
+	if _dungeon_autoclear_attack_cooldown > 0.0:
+		return
+	_dungeon_autoclear_attack_cooldown = DUNGEON_AUTOCLEAR_ATTACK_INTERVAL
+	_attack_autoclear_target(_pick_nearest_autoclear_target(targets))
+
+func _is_dungeon_autoclear_enabled() -> bool:
+	if _player == null or not is_instance_valid(_player):
+		return false
+	if not _player.has_method("is_dungeon_auto_clear_enabled"):
+		return false
+	if _player.has_method("_has_lock_ability_unlocked") and not bool(_player.call("_has_lock_ability_unlocked")):
+		return false
+	return bool(_player.call("is_dungeon_auto_clear_enabled"))
+
+func _should_skip_room_entry_text() -> bool:
+	return _is_dungeon_etage_scene() and _is_dungeon_autoclear_enabled()
+
+func _get_dungeon_autoclear_targets() -> Array[Node2D]:
+	var targets: Array[Node2D] = []
+	for slime in _spawned_slimes:
+		if slime == null or not is_instance_valid(slime) or not slime.is_inside_tree():
+			continue
+		if slime.has_method("is_alive") and not slime.is_alive():
+			continue
+		targets.append(slime)
+	if _is_music_target_alive(_slime_slayer_boss):
+		targets.append(_slime_slayer_boss)
+	if targets.is_empty():
+		for node in get_tree().get_nodes_in_group("damageable_enemy"):
+			if not (node is Node2D):
+				continue
+			var target := node as Node2D
+			if target == null or not is_instance_valid(target) or not target.is_inside_tree():
+				continue
+			if target == _player:
+				continue
+			if target.has_method("get_team") and target.get_team() == &"player":
+				continue
+			if target.has_method("is_alive") and not target.is_alive():
+				continue
+			if _slime_slayer_boss != null and target == _slime_slayer_boss:
+				targets.append(target)
+				continue
+			if _is_slime_instance(target):
+				targets.append(target)
+	return targets
+
+func _pick_nearest_autoclear_target(targets: Array[Node2D]) -> Node2D:
+	if _player == null or not is_instance_valid(_player):
+		return null
+	var best_target: Node2D = null
+	var best_distance := INF
+	for target in targets:
+		if target == null or not is_instance_valid(target):
+			continue
+		var distance := _player.global_position.distance_to(target.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best_target = target
+	return best_target
+
+func _attack_autoclear_target(target: Node2D) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if _player == null or not is_instance_valid(_player):
+		return
+	if _player.has_method("_play_attack_anim"):
+		_player.call("_play_attack_anim")
+	var payload: Variant = _player.call("make_damage_payload", target, 0, 0.0, false) if _player.has_method("make_damage_payload") else null
+	if payload is Dictionary:
+		var payload_dict := (payload as Dictionary).duplicate(false)
+		payload_dict["allow_ferocity"] = true
+		if _player.has_method("_apply_damage_payload_with_ferocity"):
+			_player.call("_apply_damage_payload_with_ferocity", target, payload_dict)
+			return
+		target.take_damage(payload_dict)
+
+func _try_advance_to_next_floor(from_auto_clear: bool = false) -> bool:
+	global.transition_scene = true
+	var current_path := _current_scene_path().to_lower()
+	if current_path.ends_with("dungeon_1.tscn"):
+		if global.is_dungeon1_floor_progress_locked(global.dungeon1_etage_floor):
+			global.transition_scene = false
+			global.queue_tutorial_text("Defeat the Slime Slayer on this floor first.")
+			return false
+		global.dungeon1_etage_floor = maxi(1, global.dungeon1_etage_floor)
+		global.record_dungeon1_floor_reached(global.dungeon1_etage_floor)
+		_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2, true)
+		return true
+	if current_path.find("dungeon_1_etage_x.tscn") != -1:
+		_cleanup_spawn_arrays()
+		var required_kills := _get_required_floor_kills()
+		if _floor_slimes_killed < required_kills:
+			global.transition_scene = false
+			if not from_auto_clear:
+				var remaining := required_kills - _floor_slimes_killed
+				global.queue_tutorial_text("Defeat %d more slimes to unlock the next floor." % remaining)
+			return false
+		if global.is_dungeon1_floor_progress_locked(global.dungeon1_etage_floor + 1):
+			global.transition_scene = false
+			global.queue_tutorial_text("Defeat the Slime Slayer on this floor first.")
+			return false
+		global.dungeon1_etage_floor += 1
+		global.record_dungeon1_floor_reached(global.dungeon1_etage_floor)
+		_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2, true)
+		return true
+	_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2, true)
+	return true
+
 func _pick_spawn_position() -> Vector2:
 	if _player == null or not is_instance_valid(_player):
 		return Vector2.ZERO
+	var dungeon_rect := _get_dungeon_spawn_rect()
 	for _i in range(24):
 		var angle := _spawn_rng.randf_range(0.0, TAU)
 		var distance := _spawn_rng.randf_range(spawn_min_radius, spawn_max_radius)
 		var candidate := _player.global_position + Vector2.RIGHT.rotated(angle) * distance
+		if dungeon_rect.size.x > 0.0 and dungeon_rect.size.y > 0.0 and not dungeon_rect.has_point(candidate):
+			continue
 		if _is_position_free(candidate):
 			return candidate
+	if dungeon_rect.size.x > 0.0 and dungeon_rect.size.y > 0.0:
+		return _pick_random_position_in_rect(dungeon_rect, 36)
 	return Vector2.ZERO
 
 func _pick_spawn_position_in_range(min_radius: float, max_radius: float, attempts: int = 24) -> Vector2:
@@ -421,13 +675,72 @@ func _pick_spawn_position_in_range(min_radius: float, max_radius: float, attempt
 		return Vector2.ZERO
 	var local_min := maxf(0.0, min_radius)
 	var local_max := maxf(local_min, max_radius)
+	var dungeon_rect := _get_dungeon_spawn_rect()
 	for _i in range(maxi(1, attempts)):
 		var angle := _spawn_rng.randf_range(0.0, TAU)
 		var distance := _spawn_rng.randf_range(local_min, local_max)
 		var candidate := _player.global_position + Vector2.RIGHT.rotated(angle) * distance
+		if dungeon_rect.size.x > 0.0 and dungeon_rect.size.y > 0.0 and not dungeon_rect.has_point(candidate):
+			continue
 		if _is_position_free(candidate):
 			return candidate
+	if dungeon_rect.size.x > 0.0 and dungeon_rect.size.y > 0.0:
+		return _pick_random_position_in_rect(dungeon_rect, 36)
 	return Vector2.ZERO
+
+func _pick_random_position_in_rect(area_rect: Rect2, attempts: int = 24) -> Vector2:
+	if area_rect.size.x <= 0.0 or area_rect.size.y <= 0.0:
+		return Vector2.ZERO
+	for _i in range(maxi(1, attempts)):
+		var candidate := Vector2(
+			_spawn_rng.randf_range(area_rect.position.x, area_rect.end.x),
+			_spawn_rng.randf_range(area_rect.position.y, area_rect.end.y)
+		)
+		if _is_position_free(candidate):
+			return candidate
+	return area_rect.get_center()
+
+func _get_dungeon_spawn_rect() -> Rect2:
+	if not _is_dungeon_etage_scene():
+		return Rect2()
+	var wall_root := get_node_or_null("ground/cliff/ysort/Dungeon_1_etage_x_wall") as Node2D
+	if wall_root == null:
+		return Rect2()
+	var left_inner := -INF
+	var right_inner := INF
+	var top_inner := -INF
+	var bottom_inner := INF
+	for child in wall_root.get_children():
+		if child == null or not (child is CollisionShape2D):
+			continue
+		var shape_node := child as CollisionShape2D
+		if shape_node.disabled:
+			continue
+		var rect_shape := shape_node.shape as RectangleShape2D
+		if rect_shape == null:
+			continue
+		var center := wall_root.to_global(shape_node.position)
+		var half_size := rect_shape.size * 0.5
+		if rect_shape.size.x >= rect_shape.size.y:
+			if center.y < global_position.y:
+				top_inner = maxf(top_inner, center.y + half_size.y)
+			else:
+				bottom_inner = minf(bottom_inner, center.y - half_size.y)
+		else:
+			if center.x < global_position.x:
+				left_inner = maxf(left_inner, center.x + half_size.x)
+			else:
+				right_inner = minf(right_inner, center.x - half_size.x)
+	if not is_finite(left_inner) or not is_finite(right_inner) or not is_finite(top_inner) or not is_finite(bottom_inner):
+		return Rect2()
+	var position := Vector2(left_inner + DUNGEON_SPAWN_AREA_MARGIN, top_inner + DUNGEON_SPAWN_AREA_MARGIN)
+	var size := Vector2(
+		(right_inner - left_inner) - (DUNGEON_SPAWN_AREA_MARGIN * 2.0),
+		(bottom_inner - top_inner) - (DUNGEON_SPAWN_AREA_MARGIN * 2.0)
+	)
+	if size.x <= 0.0 or size.y <= 0.0:
+		return Rect2()
+	return Rect2(position, size)
 
 func _is_position_free(pos: Vector2) -> bool:
 	var query := PhysicsPointQueryParameters2D.new()
@@ -549,30 +862,7 @@ func _on_path_1_transition_point_body_exited(body: Node2D) -> void:
 func _on_dungeon_1_etage_2_transition_point_body_entered(body: Node2D) -> void:
 	if not _is_player_body(body):
 		return
-	if _is_slime_slayer_encounter_active():
-		global.transition_scene = false
-		global.queue_tutorial_text("Defeat the Slime Slayer first.")
-		return
-	global.transition_scene = true
-	var current_path := _current_scene_path().to_lower()
-	if current_path.ends_with("dungeon_1.tscn"):
-		global.dungeon1_etage_floor = maxi(1, global.dungeon1_etage_floor)
-		global.record_dungeon1_floor_reached(global.dungeon1_etage_floor)
-		_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2)
-		return
-	if current_path.find("dungeon_1_etage_x.tscn") != -1:
-		_cleanup_spawn_arrays()
-		var required_kills := _get_required_floor_kills()
-		if _floor_slimes_killed < required_kills:
-			global.transition_scene = false
-			var remaining := required_kills - _floor_slimes_killed
-			global.queue_tutorial_text("Defeat %d more slimes to unlock the next floor." % remaining)
-			return
-		global.dungeon1_etage_floor += 1
-		global.record_dungeon1_floor_reached(global.dungeon1_etage_floor)
-		_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2)
-		return
-	_change_scene_safe(SCENE_DUNGEON_1_ETAGE_2)
+	_try_advance_to_next_floor(false)
 
 func _current_scene_path() -> String:
 	var scene := get_tree().current_scene
@@ -605,6 +895,25 @@ func _get_required_floor_kills() -> int:
 	if _floor_slimes_spawned_total <= 0:
 		return 0
 	return int(ceil(float(_floor_slimes_spawned_total) * 0.8))
+
+func _check_floor_clear_reward() -> void:
+	if _floor_clear_reward_granted:
+		return
+	if not _is_dungeon_etage_scene():
+		return
+	if _is_slime_slayer_encounter_active():
+		return
+	var required_kills := _get_required_floor_kills()
+	if required_kills <= 0 or _floor_slimes_killed < required_kills:
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+		if _player == null:
+			return
+	if not _player.has_method("grant_dungeon_floor_clear_reward"):
+		return
+	_floor_clear_reward_granted = true
+	_player.call("grant_dungeon_floor_clear_reward", global.dungeon1_etage_floor, _is_dungeon_autoclear_enabled())
 
 func _is_slime_instance(node: Node) -> bool:
 	if node == null:
@@ -731,7 +1040,90 @@ func _is_player_body(body: Node) -> bool:
 		return true
 	return false
 
-func _change_scene_safe(target_scene: String) -> void:
+func _play_scene_music() -> void:
+	if _is_dungeon_etage_scene():
+		global.play_background_music_candidates(DUNGEON_FLOOR_MUSIC_PATHS, DUNGEON_FLOOR_MUSIC_VOLUME_DB)
+		return
+	if _current_scene_path().to_lower().ends_with("dungeon_1.tscn"):
+		global.play_background_music_candidates(DUNGEON_1_MUSIC_PATHS, DUNGEON_1_MUSIC_VOLUME_DB)
+		return
+	global.play_background_music_candidates(PATH_1_MUSIC_PATHS, PATH_1_MUSIC_VOLUME_DB)
+
+func _update_encounter_music() -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+	if _player == null:
+		global.clear_encounter_music()
+		return
+	_cleanup_spawn_arrays()
+	var encounter_target := _get_primary_music_target()
+	if encounter_target == null:
+		global.clear_encounter_music()
+		return
+	var music_mix := _compute_music_proximity_mix(encounter_target)
+	if encounter_target == _slime_slayer_boss:
+		global.set_encounter_music_candidates(
+			DUNGEON_BOSS_MUSIC_PATHS,
+			music_mix,
+			DUNGEON_BOSS_MUSIC_VOLUME_DB,
+			ENCOUNTER_MUSIC_DUCK_DB
+		)
+		return
+	global.set_encounter_music_candidates(
+		TARO_BOSS_MUSIC_PATHS,
+		music_mix,
+		TARO_BOSS_MUSIC_VOLUME_DB,
+		ENCOUNTER_MUSIC_DUCK_DB
+	)
+
+func _get_primary_music_target() -> Node2D:
+	if _is_music_target_alive(_slime_slayer_boss):
+		return _slime_slayer_boss
+	return _get_active_taro_music_target()
+
+func _get_active_taro_music_target() -> Node2D:
+	var best_target: Node2D = null
+	var best_distance := INF
+	for taro_node in _spawned_taros:
+		if not _is_music_target_alive(taro_node):
+			continue
+		var is_slayer_summon := bool(taro_node.get("is_slayer_summon"))
+		var taro_level := int(taro_node.get("taro_level"))
+		if not is_slayer_summon or taro_level < 3:
+			continue
+		var distance := _player.global_position.distance_to(taro_node.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best_target = taro_node
+	return best_target
+
+func _is_music_target_alive(target: Node2D) -> bool:
+	if target == null or not is_instance_valid(target) or not target.is_inside_tree():
+		return false
+	if target.has_method("is_alive"):
+		return bool(target.call("is_alive"))
+	var alive_value: Variant = target.get("alive")
+	if alive_value is bool:
+		return alive_value
+	return true
+
+func _compute_music_proximity_mix(target: Node2D) -> float:
+	if target == null or _player == null:
+		return 0.0
+	var distance := _player.global_position.distance_to(target.global_position)
+	if distance <= ENCOUNTER_MUSIC_NEAR_DISTANCE:
+		return 1.0
+	if distance >= ENCOUNTER_MUSIC_FAR_DISTANCE:
+		return 0.0
+	var t := clampf(
+		(distance - ENCOUNTER_MUSIC_NEAR_DISTANCE) / (ENCOUNTER_MUSIC_FAR_DISTANCE - ENCOUNTER_MUSIC_NEAR_DISTANCE),
+		0.0,
+		1.0
+	)
+	var eased := t * t * (3.0 - (2.0 * t))
+	return 1.0 - eased
+
+func _change_scene_safe(target_scene: String, allow_reload_same_scene: bool = false) -> void:
 	var scene_path := target_scene
 	if scene_path.is_empty():
 		return
@@ -744,10 +1136,10 @@ func _change_scene_safe(target_scene: String) -> void:
 			global.queue_tutorial_text("Scene fehlt: %s" % scene_path)
 			return
 	var current_path := _current_scene_path()
-	if not current_path.is_empty() and current_path == scene_path:
+	if not allow_reload_same_scene and not current_path.is_empty() and current_path == scene_path:
 		global.transition_scene = false
 		return
-	get_tree().call_deferred("change_scene_to_file", scene_path)
+	global.transition_with_loading(scene_path, "Loading", 0.78, 0.62)
 
 func _post_ready_transition_fix() -> void:
 	_sync_transition_collision_masks()
@@ -820,6 +1212,8 @@ func _on_viewport_resized() -> void:
 		_autumn_style_rect.position = Vector2.ZERO
 		_autumn_style_rect.size = vp_size
 	_update_autumn_leaf_extents(vp_size)
+	_update_rain_extents(vp_size)
+	_update_weather_fx_anchor()
 
 func _update_atmosphere_overlay() -> void:
 	if _atmo_material == null:
@@ -838,13 +1232,15 @@ func _update_atmosphere_overlay() -> void:
 	_atmo_material.set_shader_parameter("world_offset", world_offset)
 
 func _setup_autumn_leaves() -> void:
-	if _player == null or not is_instance_valid(_player):
-		_player = get_node_or_null("ground/cliff/ysort/player")
-	if _player == null:
+	var ysort := get_node_or_null("ground/cliff/ysort") as Node2D
+	if ysort == null:
 		return
+	if _autumn_fx_anchor != null and is_instance_valid(_autumn_fx_anchor):
+		_autumn_fx_anchor.queue_free()
 	_autumn_fx_anchor = Node2D.new()
 	_autumn_fx_anchor.name = "AutumnFX"
-	_player.add_child(_autumn_fx_anchor)
+	_autumn_fx_anchor.z_index = 14
+	ysort.add_child(_autumn_fx_anchor)
 
 	_autumn_particles_far = _build_autumn_particles(
 		96,
@@ -871,6 +1267,7 @@ func _setup_autumn_leaves() -> void:
 	var vp := get_viewport()
 	if vp != null:
 		_update_autumn_leaf_extents(vp.get_visible_rect().size)
+	_update_weather_fx_anchor()
 
 func _build_autumn_particles(
 	amount_value: int,
@@ -924,12 +1321,161 @@ func _build_autumn_particles(
 func _update_autumn_leaf_extents(vp_size: Vector2) -> void:
 	if _autumn_fx_anchor == null or not is_instance_valid(_autumn_fx_anchor):
 		return
-	_autumn_fx_anchor.position = Vector2(0.0, -vp_size.y * 0.55)
-	var half_width := maxf(360.0, vp_size.x * 0.65)
-	var half_height := maxf(14.0, vp_size.y * 0.03)
+	var visible_rect := _get_weather_visible_rect(vp_size)
+	var half_width := maxf(360.0, visible_rect.size.x * 0.62)
+	var half_height := maxf(48.0, visible_rect.size.y * 0.18)
 	if _autumn_particles_far != null and _autumn_particles_far.process_material is ParticleProcessMaterial:
 		var far_mat := _autumn_particles_far.process_material as ParticleProcessMaterial
 		far_mat.emission_box_extents = Vector3(half_width, half_height, 1.0)
 	if _autumn_particles_near != null and _autumn_particles_near.process_material is ParticleProcessMaterial:
 		var near_mat := _autumn_particles_near.process_material as ParticleProcessMaterial
 		near_mat.emission_box_extents = Vector3(half_width, half_height, 1.0)
+
+func _setup_path_rain() -> void:
+	if _autumn_fx_anchor == null or not is_instance_valid(_autumn_fx_anchor):
+		return
+	_rain_particles_far = GPUParticles2D.new()
+	_rain_particles_far.name = "RainFar"
+	_autumn_fx_anchor.add_child(_rain_particles_far)
+
+	_rain_particles_near = GPUParticles2D.new()
+	_rain_particles_near.name = "RainNear"
+	_autumn_fx_anchor.add_child(_rain_particles_near)
+
+	_rain_texture = _build_rain_texture()
+	_apply_rain_particles_setup(
+		_rain_particles_far,
+		220,
+		1.9,
+		Color(0.70, 0.78, 0.90, 0.16),
+		Color(0.64, 0.72, 0.84, 0.0),
+		420.0,
+		560.0,
+		Vector2(0.66, 0.96),
+		7.0,
+		16
+	)
+	_apply_rain_particles_setup(
+		_rain_particles_near,
+		340,
+		1.2,
+		Color(0.82, 0.88, 0.98, 0.34),
+		Color(0.78, 0.84, 0.94, 0.0),
+		660.0,
+		860.0,
+		Vector2(0.92, 1.34),
+		4.5,
+		18
+	)
+
+	var vp := get_viewport()
+	if vp != null:
+		_update_rain_extents(vp.get_visible_rect().size)
+	_update_weather_fx_anchor()
+
+func _build_rain_texture() -> Texture2D:
+	var width := 4
+	var height := 22
+	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.0, 0.0, 0.0, 0.0))
+	for y in range(height):
+		var alpha := 0.0
+		if y > 1 and y < height - 2:
+			alpha = clampf(1.0 - absf(float(y) - float(height) * 0.48) / (float(height) * 0.62), 0.0, 1.0)
+		for x in range(width):
+			var center_falloff := 1.0 - absf(float(x) - 1.5) / 1.8
+			var final_alpha := alpha * clampf(center_falloff, 0.0, 1.0)
+			image.set_pixel(x, y, Color(0.92, 0.97, 1.0, final_alpha))
+	return ImageTexture.create_from_image(image)
+
+func _apply_rain_particles_setup(
+	particles: GPUParticles2D,
+	amount_value: int,
+	lifetime_value: float,
+	start_color: Color,
+	end_color: Color,
+	speed_min: float,
+	speed_max: float,
+	scale_range: Vector2,
+	spread: float,
+	z_value: int
+) -> void:
+	if particles == null:
+		return
+	particles.emitting = true
+	particles.amount = amount_value
+	particles.one_shot = false
+	particles.lifetime = lifetime_value
+	particles.explosiveness = 0.0
+	particles.randomness = 0.24
+	particles.local_coords = false
+	particles.z_index = z_value
+	particles.texture = _rain_texture
+
+	var particle_material := ParticleProcessMaterial.new()
+	particle_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	particle_material.emission_box_extents = Vector3(1280.0, 430.0, 1.0)
+	particle_material.direction = Vector3(-0.18, 1.0, 0.0)
+	particle_material.spread = spread
+	particle_material.gravity = Vector3(-28.0, 152.0, 0.0)
+	particle_material.initial_velocity_min = speed_min
+	particle_material.initial_velocity_max = speed_max
+	particle_material.damping_min = 0.05
+	particle_material.damping_max = 0.24
+	particle_material.scale_min = scale_range.x
+	particle_material.scale_max = scale_range.y
+
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.18, 0.78, 1.0])
+	gradient.colors = PackedColorArray([
+		Color(start_color.r, start_color.g, start_color.b, 0.0),
+		start_color,
+		Color(
+			(start_color.r + end_color.r) * 0.5,
+			(start_color.g + end_color.g) * 0.5,
+			(start_color.b + end_color.b) * 0.5,
+			start_color.a * 0.85
+		),
+		end_color
+	])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = gradient
+	particle_material.color_ramp = ramp
+	particles.process_material = particle_material
+
+func _update_rain_extents(vp_size: Vector2) -> void:
+	var visible_rect := _get_weather_visible_rect(vp_size)
+	var half_width := maxf(420.0, visible_rect.size.x * 0.62)
+	var half_height := maxf(220.0, visible_rect.size.y * 0.62)
+	if _rain_particles_far != null and _rain_particles_far.process_material is ParticleProcessMaterial:
+		var far_mat := _rain_particles_far.process_material as ParticleProcessMaterial
+		far_mat.emission_box_extents = Vector3(half_width, half_height, 1.0)
+	if _rain_particles_near != null and _rain_particles_near.process_material is ParticleProcessMaterial:
+		var near_mat := _rain_particles_near.process_material as ParticleProcessMaterial
+		near_mat.emission_box_extents = Vector3(half_width, half_height, 1.0)
+
+func _update_weather_fx_anchor() -> void:
+	if _autumn_fx_anchor == null or not is_instance_valid(_autumn_fx_anchor):
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vp_rect := vp.get_visible_rect()
+	var vp_size := vp_rect.size
+	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		return
+	var visible_rect := _get_weather_visible_rect(vp_size)
+	_autumn_fx_anchor.global_position = Vector2(
+		visible_rect.get_center().x,
+		visible_rect.position.y - maxf(60.0, visible_rect.size.y * 0.10)
+	)
+
+func _get_weather_visible_rect(vp_size: Vector2 = Vector2.ZERO) -> Rect2:
+	var vp := get_viewport()
+	if vp != null:
+		var visible_rect := vp.get_visible_rect()
+		if visible_rect.size.x > 1.0 and visible_rect.size.y > 1.0:
+			return visible_rect
+	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		return Rect2(Vector2(-640.0, -360.0), Vector2(1280.0, 720.0))
+	return Rect2(Vector2(-vp_size.x * 0.5, -vp_size.y * 0.5), vp_size)

@@ -70,9 +70,15 @@ var _player_was_in_black_sector: bool = false
 var _black_rays: Array[Dictionary] = []
 var _black_holes: Array[Dictionary] = []
 var _red_circles: Array[Dictionary] = []
+var _enrage_started: bool = false
+var _enrage_elapsed: float = 0.0
+var _enrage_black_start: int = 10
+var _enrage_red_start: int = 10
 var _initialized: bool = false
 
 func _ready() -> void:
+	if not is_in_group("damageable_enemy"):
+		add_to_group("damageable_enemy")
 	team_tag = &"enemy"
 	base_max_health = 260
 	base_attack = 22
@@ -202,17 +208,21 @@ func _physics_process(delta: float) -> void:
 	if distance <= ranged_attack_range and distance > attack_range * 1.25:
 		did_ranged_attack = _try_ranged_attack(direction)
 
-	if taro_level >= 2 and distance <= (ranged_attack_range + 80.0):
+	if _enrage_started:
+		_enrage_elapsed += delta
+		_update_enrage_spam()
+	elif taro_level >= 2 and distance <= (ranged_attack_range + 80.0):
 		_try_spawn_black_holes()
-	if taro_level >= 3 and distance <= (ranged_attack_range + 110.0):
+	if (not _enrage_started) and taro_level >= 3 and distance <= (ranged_attack_range + 110.0):
 		_try_spawn_red_circles()
 
 	if phase == 2:
-		if not retreating and randi() % 120 == 0:
+		if not _enrage_started and not retreating and randi() % 120 == 0:
 			retreating = true
 		if retreating:
-			if distance < retreat_range:
-				velocity = -direction * speed
+			if _enrage_started or distance < retreat_range:
+				var flee_speed := speed * (1.0 if not _enrage_started else 1.15)
+				velocity = -direction * flee_speed
 				_apply_stuck_recovery(-direction)
 				_play_walk(-direction)
 			else:
@@ -401,7 +411,7 @@ func _try_ranged_attack(direction: Vector2) -> bool:
 		ray_count = 3
 	var spread := 0.16
 	for i in range(ray_count):
-		var offset := float(i - int(ray_count / 2)) * spread
+		var offset := (float(i) - (float(ray_count) / 2.0)) * spread
 		var dir := direction.rotated(offset).normalized()
 		_spawn_black_ray(dir)
 
@@ -441,9 +451,9 @@ func _update_black_rays(delta: float) -> void:
 		if node == null or not is_instance_valid(node):
 			_black_rays.remove_at(i)
 			continue
-		var velocity: Vector2 = r.get("velocity", Vector2.ZERO)
+		var ray_velocity: Vector2 = r.get("velocity", Vector2.ZERO)
 		var age: float = float(r.get("age", 0.0)) + delta
-		node.global_position += velocity * delta
+		node.global_position += ray_velocity * delta
 
 		if player != null and is_instance_valid(player):
 			if node.global_position.distance_to(player.global_position) <= black_ray_hit_radius:
@@ -652,9 +662,32 @@ func _on_combo_stun_timeout() -> void:
 func _check_phase_change() -> void:
 	if phase == 1 and current_health <= int(current_max_health * 0.5):
 		phase = 2
-		retreating = false
+		retreating = true
+		_enrage_started = true
+		_enrage_elapsed = 0.0
+		_enrage_black_start = _ability_rng.randi_range(10, 20)
+		_enrage_red_start = _ability_rng.randi_range(10, 20)
 		if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("back_attack"):
 			$AnimatedSprite2D.play("back_attack")
+
+func _update_enrage_spam() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var growth := int(floor(_enrage_elapsed * 2.0))
+	var target_black := mini(80, _enrage_black_start + growth)
+	var target_red := mini(30, _enrage_red_start + growth)
+	var missing_black := maxi(0, target_black - _black_holes.size())
+	var missing_red := maxi(0, target_red - _red_circles.size())
+	var spawn_black_now := mini(12, missing_black)
+	var spawn_red_now := mini(8, missing_red)
+	for _i in range(spawn_black_now):
+		var angle := _ability_rng.randf_range(0.0, TAU)
+		var dist := _ability_rng.randf_range(28.0, 150.0)
+		_spawn_black_hole(player.global_position + Vector2.RIGHT.rotated(angle) * dist)
+	for _j in range(spawn_red_now):
+		var red_angle := _ability_rng.randf_range(0.0, TAU)
+		var red_dist := _ability_rng.randf_range(20.0, 120.0)
+		_spawn_red_circle(player.global_position + Vector2.RIGHT.rotated(red_angle) * red_dist)
 
 func _apply_stuck_recovery(direction: Vector2) -> void:
 	if velocity.length() < 0.1:
@@ -685,8 +718,38 @@ func _apply_taro_level_scaling() -> void:
 	current_speed = current_speed * (1.0 + (0.08 * level_offset))
 	phase2_speed_bonus = 26.0 + (6.0 * level_offset)
 	combo_stun_chance = clampf(0.28 + (0.03 * level_offset), 0.0, 0.75)
+	var player_multiplier := _get_player_strength_multiplier()
+	if player_multiplier > 1.001:
+		current_max_health = maxi(1, int(round(float(current_max_health) * player_multiplier)))
+		current_attack = maxi(1, int(round(float(current_attack) * lerpf(1.0, player_multiplier, 0.60))))
+		current_defense = maxi(0, int(round(float(current_defense) * lerpf(1.0, player_multiplier, 0.50))))
+		current_speed = maxf(32.0, current_speed * lerpf(1.0, player_multiplier, 0.18))
 	current_health = current_max_health
 	emit_signal("health_changed", current_health, current_max_health)
+
+func _get_player_scaling_source() -> Node:
+	if player != null and is_instance_valid(player):
+		return player
+	for node in get_tree().get_nodes_in_group("player"):
+		if node != null and is_instance_valid(node):
+			return node
+	return null
+
+func _get_player_strength_multiplier() -> float:
+	var source := _get_player_scaling_source()
+	if source == null:
+		return 1.0
+	var player_level := int(source.get("level"))
+	var skill_total := int(source.get("health_skill_level")) + int(source.get("attack_skill_level")) + int(source.get("defense_skill_level")) + int(source.get("speed_skill_level")) + int(source.get("crit_skill_level"))
+	skill_total += int(source.get("attack_speed_skill_level")) + int(source.get("crit_damage_skill_level")) + int(source.get("true_defense_skill_level")) + int(source.get("stamina_skill_level")) + int(source.get("regeneration_skill_level"))
+	var rebirths := int(source.get("high_level_rebirth_count"))
+	var combat_score := maxi(0, int(source.get("current_attack")) + int(source.get("current_defense")) + int(source.get("current_true_defense")) - 40)
+	var multiplier := 1.0
+	multiplier += maxf(0.0, float(player_level - 1) * 0.004)
+	multiplier += float(skill_total) * 0.006
+	multiplier += float(rebirths) * 0.10
+	multiplier += float(combat_score) * 0.0015
+	return clampf(multiplier, 1.0, 6.0)
 
 func _play_idle() -> void:
 	if has_node("AnimatedSprite2D"):
@@ -749,3 +812,4 @@ func _on_take_damage_cooldown_timeout() -> void:
 
 func _on_death_timeout() -> void:
 	queue_free()
+#s

@@ -23,6 +23,9 @@ var _schild_hint_in_range_prev: bool = false
 var _leaf_texture: Texture2D
 var _firefly_texture: Texture2D
 var _rain_texture: Texture2D
+var _autumn_root: Node2D
+var _leaf_far: GPUParticles2D
+var _leaf_near: GPUParticles2D
 var _atmo_layer: CanvasLayer
 var _atmo_rect: ColorRect
 var _atmo_material: ShaderMaterial
@@ -280,16 +283,16 @@ func _make_smooth_tail_polygon(radius: float, tip_length: float, steps: int) -> 
 	return result
 
 func _setup_autumn_leaves() -> void:
-	var autumn_root := get_node_or_null("ground/cliff/ysort/ForrestAutumnFX") as Node2D
-	if autumn_root == null:
+	_autumn_root = get_node_or_null("ground/cliff/ysort/ForrestAutumnFX") as Node2D
+	if _autumn_root == null:
 		return
-	var far_particles := autumn_root.get_node_or_null("LeavesFar") as GPUParticles2D
-	var near_particles := autumn_root.get_node_or_null("LeavesNear") as GPUParticles2D
-	if far_particles == null or near_particles == null:
+	_leaf_far = _autumn_root.get_node_or_null("LeavesFar") as GPUParticles2D
+	_leaf_near = _autumn_root.get_node_or_null("LeavesNear") as GPUParticles2D
+	if _leaf_far == null or _leaf_near == null:
 		return
 	_leaf_texture = _build_leaf_texture()
 	_apply_leaf_particles_setup(
-		far_particles,
+		_leaf_far,
 		90,
 		10.5,
 		Color(0.69, 0.49, 0.23, 0.34),
@@ -300,7 +303,7 @@ func _setup_autumn_leaves() -> void:
 		22.0
 	)
 	_apply_leaf_particles_setup(
-		near_particles,
+		_leaf_near,
 		58,
 		7.8,
 		Color(0.90, 0.66, 0.30, 0.62),
@@ -533,6 +536,7 @@ func _on_viewport_resized() -> void:
 	var vp_size := vp.get_visible_rect().size
 	_atmo_rect.position = Vector2.ZERO
 	_atmo_rect.size = vp_size
+	_update_forrest_weather_bounds()
 
 func _update_atmosphere_overlay() -> void:
 	if _atmo_material == null:
@@ -556,7 +560,6 @@ func _setup_storm_rain() -> void:
 		return
 	_storm_root = Node2D.new()
 	_storm_root.name = "ForrestStormFX"
-	_storm_root.position = Vector2(825.0, 420.0)
 	ysort.add_child(_storm_root)
 
 	_rain_far = GPUParticles2D.new()
@@ -592,6 +595,7 @@ func _setup_storm_rain() -> void:
 		4.0,
 		32
 	)
+	_update_forrest_weather_bounds()
 
 func _build_rain_texture() -> Texture2D:
 	var width := 4
@@ -690,3 +694,62 @@ func _update_storm_flash(delta: float) -> void:
 		_storm_flash_rect.color.a = _storm_flash_energy * 0.55
 	if _atmo_material != null:
 		_atmo_material.set_shader_parameter("lightning_flash", _storm_flash_energy)
+
+func _update_forrest_weather_bounds() -> void:
+	var world_rect := _get_forrest_world_rect()
+	if world_rect.size.x <= 1.0 or world_rect.size.y <= 1.0:
+		return
+	if _autumn_root != null and is_instance_valid(_autumn_root):
+		_autumn_root.global_position = Vector2(
+			world_rect.get_center().x,
+			world_rect.position.y - maxf(60.0, world_rect.size.y * 0.10)
+		)
+		var leaf_half_width := maxf(520.0, world_rect.size.x * 0.58)
+		var leaf_half_height := maxf(90.0, world_rect.size.y * 0.18)
+		if _leaf_far != null and _leaf_far.process_material is ParticleProcessMaterial:
+			var far_leaf_mat := _leaf_far.process_material as ParticleProcessMaterial
+			far_leaf_mat.emission_box_extents = Vector3(leaf_half_width, leaf_half_height, 1.0)
+		if _leaf_near != null and _leaf_near.process_material is ParticleProcessMaterial:
+			var near_leaf_mat := _leaf_near.process_material as ParticleProcessMaterial
+			near_leaf_mat.emission_box_extents = Vector3(leaf_half_width, leaf_half_height, 1.0)
+	if _storm_root != null and is_instance_valid(_storm_root):
+		_storm_root.global_position = Vector2(
+			world_rect.get_center().x,
+			world_rect.position.y - maxf(80.0, world_rect.size.y * 0.12)
+		)
+		var rain_half_width := maxf(620.0, world_rect.size.x * 0.60)
+		var rain_half_height := maxf(320.0, world_rect.size.y * 0.62)
+		if _rain_far != null and _rain_far.process_material is ParticleProcessMaterial:
+			var far_rain_mat := _rain_far.process_material as ParticleProcessMaterial
+			far_rain_mat.emission_box_extents = Vector3(rain_half_width, rain_half_height, 1.0)
+		if _rain_near != null and _rain_near.process_material is ParticleProcessMaterial:
+			var near_rain_mat := _rain_near.process_material as ParticleProcessMaterial
+			near_rain_mat.emission_box_extents = Vector3(rain_half_width, rain_half_height, 1.0)
+
+func _get_forrest_world_rect() -> Rect2:
+	var ground_root := get_node_or_null("ground")
+	if ground_root == null:
+		return Rect2(Vector2(-640.0, -360.0), Vector2(1280.0, 720.0))
+	var state := [INF, INF, -INF, -INF]
+	_accumulate_forrest_bounds_recursive(ground_root, state)
+	var min_x := float(state[0])
+	var min_y := float(state[1])
+	var max_x := float(state[2])
+	var max_y := float(state[3])
+	if not is_finite(min_x) or not is_finite(min_y) or not is_finite(max_x) or not is_finite(max_y):
+		return Rect2(Vector2(-640.0, -360.0), Vector2(1280.0, 720.0))
+	var padding := Vector2(220.0, 180.0)
+	return Rect2(
+		Vector2(min_x, min_y) - padding,
+		(Vector2(max_x, max_y) - Vector2(min_x, min_y)) + (padding * 2.0)
+	)
+
+func _accumulate_forrest_bounds_recursive(node: Node, state: Array) -> void:
+	if node is Node2D:
+		var node_2d := node as Node2D
+		state[0] = minf(float(state[0]), node_2d.global_position.x)
+		state[1] = minf(float(state[1]), node_2d.global_position.y)
+		state[2] = maxf(float(state[2]), node_2d.global_position.x)
+		state[3] = maxf(float(state[3]), node_2d.global_position.y)
+	for child in node.get_children():
+		_accumulate_forrest_bounds_recursive(child, state)

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="The next BIG thing"
 config/tags=PackedStringArray("2d", "erstobjekt", "pixelart")
-run/main_scene="uid://cxk6st34lpjhf"
+run/main_scene="res://scenes/start_gate.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
 config/icon="res://art/icon.svg"
 
@@ -22,7 +22,9 @@ global="*res://scripts/global.gd"
 
 [display]
 
-window/stretch/scale=4.0
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
 
 [file_customization]
 

@@ -36,6 +36,11 @@ signal died(victim: Node, killer: Node)
 @export var knockback_resistance: float = 0.0
 @export var floating_text_enabled: bool = true
 
+const DAMAGE_TEXT_MIN_INTERVAL := 0.08
+const DAMAGE_TEXT_HARD_INTERVAL := 0.16
+const DAMAGE_TEXT_HARD_THRESHOLD := 50000
+const MAX_COMBAT_INT := 9000000000000000000
+
 var current_health: int = 1
 var current_max_health: int = 1
 var current_attack: int = 1
@@ -52,6 +57,7 @@ var _rng := RandomNumberGenerator.new()
 var _invuln_timer: Timer
 var _sprite: AnimatedSprite2D = null
 var _healthbar: ProgressBar = null
+var _last_damage_text_at: float = -1000.0
 
 func _ready() -> void:
 	_rng.randomize()
@@ -102,7 +108,7 @@ func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_s
 	var is_crit := forced_crit or crit_roll
 	var payload := {
 		"source": self,
-		"base_damage": maxi(1, current_attack + bonus_damage),
+		"base_damage": _clamp_positive_combat_int(float(current_attack) + float(bonus_damage), 1),
 		"crit_bonus": crit_bonus_multiplier,
 		"is_crit": is_crit,
 		"knockback": knockback_strength,
@@ -113,7 +119,8 @@ func make_damage_payload(target: Node = null, bonus_damage: int = 0, knockback_s
 	return payload
 
 func take_damage(damage_info: Dictionary) -> int:
-	if not alive or not can_take_damage:
+	var bypass_invulnerability := bool(damage_info.get("bypass_invulnerability", false))
+	if not alive or (not can_take_damage and not bypass_invulnerability):
 		return 0
 
 	var source: Node = damage_info.get("source", null)
@@ -128,7 +135,7 @@ func take_damage(damage_info: Dictionary) -> int:
 
 	var mitigated := maxi(1, base_damage - current_defense)
 	if is_crit:
-		mitigated = maxi(1, int(round(mitigated * crit_bonus)))
+		mitigated = _scale_combat_int(mitigated, crit_bonus, 1)
 
 	current_health = maxi(0, current_health - mitigated)
 	can_take_damage = false
@@ -176,9 +183,9 @@ func _on_invulnerability_timeout() -> void:
 
 func _recalculate_stats(reset_xp_threshold: bool = false) -> void:
 	var level_offset := maxi(0, level - 1)
-	current_max_health = maxi(1, base_max_health + (health_growth * level_offset))
-	current_attack = maxi(1, base_attack + (attack_growth * level_offset))
-	current_defense = maxi(0, base_defense + (defense_growth * level_offset))
+	current_max_health = _clamp_positive_combat_int(float(base_max_health) + (float(health_growth) * float(level_offset)), 1)
+	current_attack = _clamp_positive_combat_int(float(base_attack) + (float(attack_growth) * float(level_offset)), 1)
+	current_defense = maxi(0, _clamp_positive_combat_int(float(base_defense) + (float(defense_growth) * float(level_offset)), 0))
 	current_speed = base_speed + (speed_growth * float(level_offset))
 	current_crit_chance = clampf(base_crit_chance + (crit_growth * float(level_offset)), 0.0, 1.0)
 	current_health = clampi(current_health, 0, current_max_health)
@@ -212,8 +219,13 @@ func _flash_sprite() -> void:
 func _spawn_damage_text(amount: int, is_crit: bool) -> void:
 	if not floating_text_enabled:
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var interval := DAMAGE_TEXT_HARD_INTERVAL if amount >= DAMAGE_TEXT_HARD_THRESHOLD else DAMAGE_TEXT_MIN_INTERVAL
+	if now - _last_damage_text_at < interval:
+		return
+	_last_damage_text_at = now
 	var label := Label.new()
-	label.text = ("CRIT " if is_crit else "") + str(amount)
+	label.text = ("CRIT " if is_crit else "") + _format_compact_damage_text(amount)
 	label.z_index = 200
 	label.position = Vector2(-14, -24)
 	add_child(label)
@@ -225,6 +237,27 @@ func _spawn_damage_text(amount: int, is_crit: bool) -> void:
 		if is_instance_valid(label):
 			label.queue_free()
 	)
+
+func _format_compact_damage_text(amount: int) -> String:
+	if amount >= 1000000000:
+		return "%.1fB" % (float(amount) / 1000000000.0)
+	if amount >= 1000000:
+		return "%.1fM" % (float(amount) / 1000000.0)
+	if amount >= 1000:
+		return "%.1fK" % (float(amount) / 1000.0)
+	return str(amount)
+
+func _clamp_positive_combat_int(value: float, minimum: int = 1) -> int:
+	if not is_finite(value):
+		return MAX_COMBAT_INT
+	if value >= float(MAX_COMBAT_INT):
+		return MAX_COMBAT_INT
+	if value <= float(minimum):
+		return minimum
+	return int(round(value))
+
+func _scale_combat_int(value: int, multiplier: float, minimum: int = 1) -> int:
+	return _clamp_positive_combat_int(float(maxi(minimum, value)) * multiplier, minimum)
 
 func _update_healthbar(in_combat: bool) -> void:
 	if _healthbar == null:

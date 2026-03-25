@@ -1,0 +1,65 @@
+Online hosting
+==============
+
+This is the recommended way to use the web build.
+Do not send local files or localhost links to other players.
+
+Quick local/public test from the project root:
+
+    ./tools/run_public_web_and_directory.sh
+
+This serves:
+- the website from Beta 1_3_3 Web/
+- the lobby API from the same public URL
+
+Example public URL after hosting:
+
+    http://your-server-domain-or-ip:8787/index.html
+
+Deploy-ready files
+------------------
+- Dockerfile
+- Procfile
+- render.yaml
+
+Docker deployment
+-----------------
+1. Build the image:
+
+       docker build -t the-next-big-thing-web .
+
+2. Run it publicly:
+
+       docker run -p 8787:8787 the-next-big-thing-web
+
+3. Open:
+
+       http://your-server-domain-or-ip:8787/index.html
+
+Render deployment
+-----------------
+1. Push this repo to GitHub.
+2. Create a new Render Web Service from the repo.
+3. Render will detect render.yaml and the Dockerfile automatically.
+4. After deploy, your website URL becomes the public game URL and the lobby directory URL.
+
+Desktop host setup
+------------------
+1. Open the downloaded desktop build.
+2. In the start screen, set Server Directory URL to your public website URL.
+   Example: http://your-server-domain-or-ip:8787
+3. In Public Join Address, enter your public join target.
+   Example: your-server-domain-or-ip:24567
+4. Forward TCP port 24567 on the host machine/router.
+5. Host the lobby from desktop.
+
+Web player setup
+----------------
+1. Open the public website URL.
+2. Choose Offline or join a public server from the list.
+
+Important
+---------
+- For real internet play, players must open the hosted website URL, not localhost.
+- If you later serve the website over HTTPS, the join target for browser players should also use secure WebSocket (wss://).
+- The public site and the lobby browser API can live on the same URL with this setup.

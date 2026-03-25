@@ -3,6 +3,12 @@ extends "res://scripts/combatant.gd"
 @export var attack_range: float = 24.0
 @export var detection_layer_mask: int = 3
 @export var stuck_frame_threshold: int = 16
+@export_group("Dash")
+@export var can_dash_toward_player: bool = false
+@export var dash_chance_per_second: float = 0.16
+@export var dash_speed_multiplier: float = 2.2
+@export var dash_duration: float = 0.15
+@export var dash_cooldown: float = 2.4
 
 @export_group("Fight Ring")
 @export var ring_radius: float = 36.0
@@ -26,16 +32,22 @@ var _stuck_frames: int = 0
 var _safe_sector_center: float = 0.0
 var _safe_hit_consumed: bool = false
 var _zone_rng := RandomNumberGenerator.new()
+var _dash_time_left: float = 0.0
+var _dash_cooldown_left: float = 0.0
+var _dash_direction: Vector2 = Vector2.ZERO
+var _player_strength_scaled: bool = false
 
 func _ready() -> void:
+	if not is_in_group("damageable_enemy"):
+		add_to_group("damageable_enemy")
 	team_tag = &"enemy"
-	base_max_health = 120
-	base_attack = 16
+	base_max_health = 48
+	base_attack = 10
 	base_defense = 5
 	base_speed = 52.0
 	base_crit_chance = 0.05
-	health_growth = 18
-	attack_growth = 4
+	health_growth = 5
+	attack_growth = 2
 	defense_growth = 2
 	speed_growth = 1.5
 	crit_growth = 0.005
@@ -66,8 +78,11 @@ func _ready() -> void:
 	_connect_runtime_signals()
 	_validate_collision_setup()
 	_last_position = global_position
+	apply_player_strength_scaling()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_dash_time_left = maxf(0.0, _dash_time_left - delta)
+	_dash_cooldown_left = maxf(0.0, _dash_cooldown_left - delta)
 	if not alive:
 		velocity = Vector2.ZERO
 		return
@@ -76,6 +91,7 @@ func _physics_process(_delta: float) -> void:
 		player = null
 		player_in_attack_zone = false
 		_safe_hit_consumed = false
+		_dash_time_left = 0.0
 		velocity = Vector2.ZERO
 		_play_idle_animation()
 		move_and_slide()
@@ -86,7 +102,11 @@ func _physics_process(_delta: float) -> void:
 	var direction: Vector2 = Vector2.ZERO if distance <= 0.001 else to_player.normalized()
 
 	if distance > attack_range and not player_in_attack_zone:
-		velocity = direction * current_speed
+		if _dash_time_left > 0.0 and _dash_direction != Vector2.ZERO:
+			velocity = _dash_direction * current_speed * dash_speed_multiplier
+		else:
+			velocity = direction * current_speed
+			_try_start_dash(direction, delta)
 		_apply_stuck_recovery(direction)
 		_play_walk_animation(direction)
 	else:
@@ -94,6 +114,19 @@ func _physics_process(_delta: float) -> void:
 		_try_attack()
 
 	move_and_slide()
+
+func _try_start_dash(direction: Vector2, delta: float) -> void:
+	if not can_dash_toward_player:
+		return
+	if _dash_cooldown_left > 0.0 or _dash_time_left > 0.0:
+		return
+	if direction == Vector2.ZERO:
+		return
+	if _zone_rng.randf() > dash_chance_per_second * delta:
+		return
+	_dash_direction = direction.normalized()
+	_dash_time_left = dash_duration
+	_dash_cooldown_left = dash_cooldown
 
 func _draw() -> void:
 	# Full dark ring + green safe sector
@@ -251,9 +284,87 @@ func _play_walk_animation(direction: Vector2) -> void:
 func enemy() -> void:
 	pass
 
+func _get_player_scaling_source() -> Node:
+	if player != null and is_instance_valid(player):
+		return player
+	for node in get_tree().get_nodes_in_group("player"):
+		if node != null and is_instance_valid(node):
+			return node
+	return null
+
+func _get_player_strength_multiplier() -> float:
+	var source := _get_player_scaling_source()
+	if source == null:
+		return 1.0
+	var player_level := int(source.get("level"))
+	var skill_total := int(source.get("health_skill_level")) + int(source.get("attack_skill_level")) + int(source.get("defense_skill_level")) + int(source.get("speed_skill_level")) + int(source.get("crit_skill_level"))
+	skill_total += int(source.get("attack_speed_skill_level")) + int(source.get("crit_damage_skill_level")) + int(source.get("true_defense_skill_level")) + int(source.get("stamina_skill_level")) + int(source.get("regeneration_skill_level"))
+	var rebirths := int(source.get("high_level_rebirth_count"))
+	var combat_score := maxi(0, int(source.get("current_attack")) + int(source.get("current_defense")) + int(source.get("current_true_defense")) - 40)
+	var multiplier := 1.0
+	multiplier += maxf(0.0, float(player_level - 1) * 0.004)
+	multiplier += float(skill_total) * 0.006
+	multiplier += float(rebirths) * 0.10
+	multiplier += float(combat_score) * 0.00025
+	return clampf(multiplier, 1.0, 4.0)
+
+func apply_player_strength_scaling(force: bool = false) -> void:
+	if _player_strength_scaled and not force:
+		return
+	var multiplier := _get_player_strength_multiplier()
+	if multiplier <= 1.001:
+		_player_strength_scaled = true
+		return
+	base_max_health = maxi(1, int(round(float(base_max_health) * lerpf(1.0, multiplier, 0.28))))
+	base_attack = maxi(1, int(round(float(base_attack) * lerpf(1.0, multiplier, 0.42))))
+	base_defense = maxi(0, int(round(float(base_defense) * lerpf(1.0, multiplier, 0.35))))
+	base_speed = maxf(24.0, base_speed * lerpf(1.0, multiplier, 0.18))
+	_recalculate_stats(false)
+	current_health = current_max_health
+	_update_healthbar(false)
+	_player_strength_scaled = true
+
+func _is_any_slime_enemy() -> bool:
+	var script_path: String = ""
+	var script_ref: Script = get_script() as Script
+	if script_ref != null:
+		script_path = String(script_ref.resource_path).to_lower()
+	if script_path.ends_with("/enemy.gd"):
+		return true
+	return script_path.find("slime") != -1 or name.to_lower().find("slime") != -1
+
+func _is_normal_slime_enemy() -> bool:
+	var script_ref: Script = get_script() as Script
+	if script_ref == null:
+		return false
+	return String(script_ref.resource_path).to_lower().ends_with("/enemy.gd")
+
+func _try_grant_slime_accessory_drop(killer: Node) -> void:
+	if killer == null or not killer.has_method("add_inventory_loot"):
+		return
+	if not _is_any_slime_enemy():
+		return
+	var summon_roll := _zone_rng.randf()
+	if _is_normal_slime_enemy():
+		if summon_roll <= 0.0001:
+			killer.call("add_inventory_loot", "slime_summon_ring", 1)
+	else:
+		if summon_roll <= 0.00001:
+			killer.call("add_inventory_loot", "slime_summon_ring", 1)
+	var drop_roll := _zone_rng.randf()
+	if drop_roll <= 0.035:
+		killer.call("add_inventory_loot", "slime_charm", 1)
+	elif drop_roll <= 0.060:
+		killer.call("add_inventory_loot", "gel_ring", 1)
+	elif drop_roll <= 0.075:
+		killer.call("add_inventory_loot", "ooze_amulet", 1)
+
 func _on_died(killer: Node) -> void:
 	if team_tag == &"enemy" and killer != null and killer.has_method("get_team") and killer.get_team() == &"player":
 		global.tutorial_slime_killed = true
+		if _is_normal_slime_enemy() and killer.has_method("register_normal_slime_kill"):
+			killer.call("register_normal_slime_kill", 1)
+		_try_grant_slime_accessory_drop(killer)
 	velocity = Vector2.ZERO
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):
 		$AnimatedSprite2D.play("death")

@@ -10,6 +10,11 @@ const WARP_SCENE_FORREST := "res://scenes/World/forrest.tscn"
 const WARP_SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
 const WARP_SCENE_DUNGEON_1 := "res://dungeon_1.tscn"
 const WARP_SCENE_DUNGEON_1_ETAGE_X := "res://dungeon_1_etage_x.tscn"
+const UI_CLICK_SOUND_PATHS: Array[String] = [
+	"res://music/button-click.mp3",
+	"res://music/button_click.mp3",
+	"res://music/ButtonClick.mp3"
+]
 const WARP_BLOCKED_SCENES := {
 	"res://scenes/World/rimuru_trial.tscn": true,
 	"res://scenes/World/rimuru.tscn": true,
@@ -58,6 +63,7 @@ var slime_slayer_active_tier: int = 0
 var slime_slayer_in_progress: bool = false
 var slime_slayer_pending_spawn: bool = false
 var gamertag: String = ""
+var special_gamertag_unlocked: bool = false
 var class_id: String = DEFAULT_CLASS_ID
 var profile_setup_complete: bool = false
 var recent_lobbies: Array[String] = [DEFAULT_LOCAL_LOBBY_ENTRY]
@@ -65,8 +71,21 @@ var lobby_directory_url_override: String = ""
 var visited_scene_paths: Array[String] = []
 var dungeon1_etage_floor: int = 1
 var dungeon1_highest_etage_floor: int = 1
+var total_play_time_seconds: int = 0
 var _music_player: AudioStreamPlayer
 var _current_music_path: String = ""
+var _music_base_volume_db: float = -12.0
+var _ui_click_player: AudioStreamPlayer
+var _ui_click_stream: AudioStream
+var _last_ui_click_time_sec: float = -10.0
+var _encounter_music_player: AudioStreamPlayer
+var _encounter_music_path: String = ""
+var _encounter_music_request_key: String = ""
+var _encounter_music_target_volume_db: float = -7.0
+var _encounter_music_duck_db: float = 7.5
+var _encounter_music_mix_target: float = 0.0
+var _encounter_music_mix_current: float = 0.0
+var _clear_encounter_music_when_silent: bool = false
 var _music_tween: Tween
 var _transition_layer: CanvasLayer
 var _transition_rect: ColorRect
@@ -107,7 +126,22 @@ var game_first_loadin = true
 func _ready() -> void:
 	_setup_lobby_directory()
 	_setup_transition_overlay()
+	_setup_ui_audio()
 	load_from_disk()
+
+func _process(delta: float) -> void:
+	_update_encounter_music_mix(delta)
+
+func _input(event: InputEvent) -> void:
+	if event == null:
+		return
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			_maybe_play_ui_click_for_mouse()
+		return
+	if event.is_action_pressed("ui_accept"):
+		_maybe_play_ui_click_for_accept()
 
 func _setup_lobby_directory() -> void:
 	_lobby_directory_request = HTTPRequest.new()
@@ -165,6 +199,101 @@ func _setup_transition_overlay() -> void:
 	_transition_dots_timer.timeout.connect(_advance_transition_dots)
 	add_child(_transition_dots_timer)
 
+func _setup_ui_audio() -> void:
+	var click_path := _resolve_audio_stream_path(UI_CLICK_SOUND_PATHS)
+	_ui_click_stream = load(click_path) as AudioStream if not click_path.is_empty() else null
+	_ui_click_player = AudioStreamPlayer.new()
+	_ui_click_player.name = "UIClickPlayer"
+	_ui_click_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_ui_click_player.stream = _ui_click_stream
+	_ui_click_player.volume_db = -10.0
+	add_child(_ui_click_player)
+	var tree := get_tree()
+	if tree != null:
+		if not tree.node_added.is_connected(_on_tree_node_added):
+			tree.node_added.connect(_on_tree_node_added)
+		_register_button_clicks_recursive(tree.root)
+
+func _register_button_clicks_recursive(node: Node) -> void:
+	if node == null:
+		return
+	_register_button_click(node)
+	for child in node.get_children():
+		_register_button_clicks_recursive(child)
+
+func _on_tree_node_added(node: Node) -> void:
+	_register_button_click(node)
+
+func _register_button_click(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node == self or node == _ui_click_player:
+		return
+	if node is BaseButton:
+		var button := node as BaseButton
+		var click_callable := Callable(self, "play_ui_click")
+		if not button.pressed.is_connected(click_callable):
+			button.pressed.connect(click_callable)
+	if node is OptionButton:
+		var option_button := node as OptionButton
+		var item_callable := Callable(self, "_on_option_button_item_selected")
+		if not option_button.item_selected.is_connected(item_callable):
+			option_button.item_selected.connect(item_callable)
+
+func _on_option_button_item_selected(_index: int) -> void:
+	play_ui_click()
+
+func play_ui_click() -> void:
+	if _ui_click_player == null or not is_instance_valid(_ui_click_player):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if (now - _last_ui_click_time_sec) < 0.06:
+		return
+	if _ui_click_stream == null:
+		var click_path := _resolve_audio_stream_path(UI_CLICK_SOUND_PATHS)
+		_ui_click_stream = load(click_path) as AudioStream if not click_path.is_empty() else null
+		_ui_click_player.stream = _ui_click_stream
+	if _ui_click_player.stream == null:
+		return
+	_last_ui_click_time_sec = now
+	_ui_click_player.stop()
+	_ui_click_player.play()
+
+func _maybe_play_ui_click_for_mouse() -> void:
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var hovered := viewport.gui_get_hovered_control()
+	if not _is_clickable_ui_control(hovered):
+		return
+	play_ui_click()
+
+func _maybe_play_ui_click_for_accept() -> void:
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var focus_owner := viewport.gui_get_focus_owner()
+	if not _is_clickable_ui_control(focus_owner):
+		return
+	play_ui_click()
+
+func _is_clickable_ui_control(control: Control) -> bool:
+	if control == null or not is_instance_valid(control):
+		return false
+	if not control.is_visible_in_tree():
+		return false
+	if control == _transition_rect:
+		return false
+	if control is BaseButton:
+		return true
+	if control is OptionButton:
+		return true
+	if control is LineEdit:
+		return true
+	if control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		return false
+	return control.focus_mode != Control.FOCUS_NONE
+
 func reset_all_progress() -> void:
 	stop_public_lobby_advertisement()
 	player_current_attack = false
@@ -195,6 +324,7 @@ func reset_all_progress() -> void:
 	visited_scene_paths.clear()
 	dungeon1_etage_floor = 1
 	dungeon1_highest_etage_floor = 1
+	total_play_time_seconds = 0
 	current_scene = SceneType.FORREST
 	transition_scene = false
 	player_exit_path_1_posx = 0
@@ -244,6 +374,7 @@ func _serialize_state() -> Dictionary:
 		"slime_slayer_in_progress": slime_slayer_in_progress,
 		"slime_slayer_pending_spawn": slime_slayer_pending_spawn,
 		"gamertag": gamertag,
+		"special_gamertag_unlocked": special_gamertag_unlocked,
 		"class_id": class_id,
 		"profile_setup_complete": profile_setup_complete,
 		"recent_lobbies": recent_lobbies,
@@ -251,6 +382,7 @@ func _serialize_state() -> Dictionary:
 		"visited_scene_paths": visited_scene_paths,
 		"dungeon1_etage_floor": dungeon1_etage_floor,
 		"dungeon1_highest_etage_floor": dungeon1_highest_etage_floor,
+		"total_play_time_seconds": total_play_time_seconds,
 	}
 
 func load_from_disk() -> void:
@@ -290,6 +422,7 @@ func load_from_disk() -> void:
 	slime_slayer_in_progress = bool(state.get("slime_slayer_in_progress", false))
 	slime_slayer_pending_spawn = bool(state.get("slime_slayer_pending_spawn", false))
 	gamertag = String(state.get("gamertag", ""))
+	special_gamertag_unlocked = bool(state.get("special_gamertag_unlocked", false))
 	class_id = _sanitize_class(String(state.get("class_id", DEFAULT_CLASS_ID)))
 	profile_setup_complete = bool(state.get("profile_setup_complete", false))
 	lobby_directory_url_override = String(state.get("lobby_directory_url_override", "")).strip_edges()
@@ -313,6 +446,7 @@ func load_from_disk() -> void:
 				visited_scene_paths.append(scene_path)
 	dungeon1_etage_floor = maxi(1, int(state.get("dungeon1_etage_floor", 1)))
 	dungeon1_highest_etage_floor = maxi(dungeon1_etage_floor, int(state.get("dungeon1_highest_etage_floor", dungeon1_etage_floor)))
+	total_play_time_seconds = maxi(0, int(state.get("total_play_time_seconds", 0)))
 
 func save_to_disk() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -320,10 +454,22 @@ func save_to_disk() -> void:
 		return
 	file.store_string(JSON.stringify(_serialize_state(), "\t"))
 
+func add_play_time_seconds(seconds: int) -> void:
+	if seconds <= 0:
+		return
+	total_play_time_seconds += seconds
+	save_to_disk()
+
 func set_profile(new_gamertag: String, new_class_id: String) -> void:
 	gamertag = new_gamertag
 	class_id = _sanitize_class(new_class_id)
 	profile_setup_complete = true
+	save_to_disk()
+
+func unlock_special_gamertag() -> void:
+	if special_gamertag_unlocked:
+		return
+	special_gamertag_unlocked = true
 	save_to_disk()
 
 func set_lobby_directory_url_override(new_value: String) -> void:
@@ -459,6 +605,9 @@ func pop_tutorial_text() -> String:
 		return ""
 	return tutorial_queue.pop_front()
 
+func clear_tutorial_text_queue() -> void:
+	tutorial_queue.clear()
+
 func play_background_music(path: String, volume_db: float = -12.0) -> void:
 	if path.is_empty():
 		stop_background_music()
@@ -469,21 +618,18 @@ func play_background_music_candidates(paths: Array[String], volume_db: float = -
 	if paths.is_empty():
 		stop_background_music()
 		return
-	var resolved_path := ""
-	var stream: AudioStream = null
-	for candidate in paths:
-		var loaded := load(candidate)
-		if loaded is AudioStream:
-			resolved_path = candidate
-			stream = loaded as AudioStream
-			break
+	var resolved_path := _resolve_audio_stream_path(paths)
+	var stream := load(resolved_path) as AudioStream if not resolved_path.is_empty() else null
 	if stream == null:
 		push_warning("Failed to load background music candidates: %s" % ", ".join(paths))
 		stop_background_music()
 		return
 	_ensure_music_player()
+	_stop_encounter_music_immediately()
 	_kill_music_tween()
+	_music_base_volume_db = volume_db
 	if _current_music_path == resolved_path and _music_player.playing and is_equal_approx(_music_player.volume_db, volume_db):
+		_apply_music_mix_now()
 		return
 	_music_player.stop()
 	_music_player.stream = stream
@@ -497,9 +643,48 @@ func play_background_music_candidates(paths: Array[String], volume_db: float = -
 		_music_tween = create_tween()
 		_music_tween.tween_property(_music_player, "volume_db", volume_db, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_pending_music_fade_in = false
+	_apply_music_mix_now()
+
+func set_encounter_music_candidates(paths: Array[String], blend: float, volume_db: float = -7.0, duck_db: float = 7.5) -> void:
+	if paths.is_empty():
+		clear_encounter_music()
+		return
+	var request_key := "|".join(paths)
+	_ensure_encounter_music_player()
+	if request_key != _encounter_music_request_key or _encounter_music_player.stream == null:
+		var resolved_path := _resolve_audio_stream_path(paths)
+		var stream := load(resolved_path) as AudioStream if not resolved_path.is_empty() else null
+		if stream == null:
+			clear_encounter_music(true)
+			return
+		_encounter_music_player.stop()
+		_encounter_music_player.stream = stream
+		_encounter_music_player.volume_db = -40.0
+		_encounter_music_player.play()
+		_encounter_music_path = resolved_path
+		_encounter_music_request_key = request_key
+	_encounter_music_target_volume_db = volume_db
+	_encounter_music_duck_db = duck_db
+	_encounter_music_mix_target = clampf(blend, 0.0, 1.0)
+	_clear_encounter_music_when_silent = false
+
+func clear_encounter_music(immediate: bool = false) -> void:
+	if immediate:
+		_stop_encounter_music_immediately()
+		return
+	_encounter_music_mix_target = 0.0
+	_clear_encounter_music_when_silent = true
+
+func _resolve_audio_stream_path(paths: Array[String]) -> String:
+	for candidate in paths:
+		var loaded := load(candidate)
+		if loaded is AudioStream:
+			return candidate
+	return ""
 
 func stop_background_music() -> void:
 	_kill_music_tween()
+	_stop_encounter_music_immediately()
 	if _music_player != null and is_instance_valid(_music_player):
 		_music_player.stop()
 		_music_player.stream = null
@@ -514,12 +699,28 @@ func _ensure_music_player() -> void:
 	add_child(_music_player)
 	_music_player.finished.connect(_on_music_finished)
 
+func _ensure_encounter_music_player() -> void:
+	if _encounter_music_player != null and is_instance_valid(_encounter_music_player):
+		return
+	_encounter_music_player = AudioStreamPlayer.new()
+	_encounter_music_player.name = "EncounterMusic"
+	_encounter_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_encounter_music_player)
+	_encounter_music_player.finished.connect(_on_encounter_music_finished)
+
 func _on_music_finished() -> void:
 	if _music_player == null or not is_instance_valid(_music_player):
 		return
 	if _music_player.stream == null:
 		return
 	_music_player.play()
+
+func _on_encounter_music_finished() -> void:
+	if _encounter_music_player == null or not is_instance_valid(_encounter_music_player):
+		return
+	if _encounter_music_player.stream == null:
+		return
+	_encounter_music_player.play()
 
 func transition_with_loading(target_scene_path: String, loading_text: String = "Loading", fade_out_sec: float = 0.65, hold_sec: float = 0.55) -> void:
 	if _transition_in_progress:
@@ -537,13 +738,13 @@ func transition_with_loading(target_scene_path: String, loading_text: String = "
 	_transition_timer.start()
 
 func _fade_out_music(duration: float) -> void:
-	if _music_player == null or not is_instance_valid(_music_player):
-		return
-	if _music_player.stream == null or not _music_player.playing:
-		return
 	_kill_music_tween()
 	_music_tween = create_tween()
-	_music_tween.tween_property(_music_player, "volume_db", -40.0, maxf(0.05, duration)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	var tween_duration := maxf(0.05, duration)
+	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null and _music_player.playing:
+		_music_tween.parallel().tween_property(_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _encounter_music_player != null and is_instance_valid(_encounter_music_player) and _encounter_music_player.stream != null and _encounter_music_player.playing:
+		_music_tween.parallel().tween_property(_encounter_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 func _kill_music_tween() -> void:
 	if _music_tween != null and is_instance_valid(_music_tween):
@@ -592,6 +793,42 @@ func _set_transition_text_alpha(alpha: float) -> void:
 	if _transition_label == null:
 		return
 	_transition_label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84, clampf(alpha, 0.0, 1.0)))
+
+func _update_encounter_music_mix(delta: float) -> void:
+	if delta <= 0.0:
+		_apply_music_mix_now()
+		return
+	var mix_speed := clampf(delta * 4.8, 0.0, 1.0)
+	_encounter_music_mix_current = lerpf(_encounter_music_mix_current, _encounter_music_mix_target, mix_speed)
+	if absf(_encounter_music_mix_current - _encounter_music_mix_target) <= 0.01:
+		_encounter_music_mix_current = _encounter_music_mix_target
+	_apply_music_mix_now()
+	if _clear_encounter_music_when_silent and _encounter_music_mix_current <= 0.01 and _encounter_music_mix_target <= 0.0:
+		_stop_encounter_music_immediately()
+
+func _apply_music_mix_now() -> void:
+	var clamped_mix := clampf(_encounter_music_mix_current, 0.0, 1.0)
+	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null:
+		_music_player.volume_db = lerpf(_music_base_volume_db, _music_base_volume_db - _encounter_music_duck_db, clamped_mix)
+	if _encounter_music_player == null or not is_instance_valid(_encounter_music_player):
+		return
+	if _encounter_music_player.stream == null:
+		return
+	_encounter_music_player.volume_db = lerpf(-40.0, _encounter_music_target_volume_db, clamped_mix)
+	if clamped_mix > 0.01 and not _encounter_music_player.playing:
+		_encounter_music_player.play()
+
+func _stop_encounter_music_immediately() -> void:
+	_encounter_music_mix_target = 0.0
+	_encounter_music_mix_current = 0.0
+	_clear_encounter_music_when_silent = false
+	_encounter_music_request_key = ""
+	_encounter_music_path = ""
+	if _encounter_music_player != null and is_instance_valid(_encounter_music_player):
+		_encounter_music_player.stop()
+		_encounter_music_player.stream = null
+	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null:
+		_music_player.volume_db = _music_base_volume_db
 
 func get_taro_slayer_xp_cost(level_value: int) -> int:
 	match level_value:
@@ -675,6 +912,14 @@ func fail_slime_slayer_run() -> void:
 	slime_slayer_pending_spawn = false
 	save_to_disk()
 
+func is_dungeon1_floor_progress_locked(target_floor: int = 0) -> bool:
+	var encounter_active := slime_slayer_pending_spawn or slime_slayer_in_progress or slime_slayer_active_tier > 0
+	if not encounter_active:
+		return false
+	if target_floor <= 0:
+		return true
+	return target_floor > dungeon1_etage_floor
+
 func mark_scene_visited(scene_path: String) -> void:
 	var cleaned := scene_path.strip_edges()
 	if cleaned.is_empty():
@@ -689,6 +934,11 @@ func has_visited_scene(scene_path: String) -> bool:
 		return false
 	return visited_scene_paths.has(cleaned)
 
+func get_highest_cleared_dungeon1_floor() -> int:
+	if dungeon1_highest_etage_floor <= 1:
+		return 1
+	return maxi(1, dungeon1_highest_etage_floor - 1)
+
 func get_warp_scene_entries() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in WARP_SCENES:
@@ -701,7 +951,15 @@ func get_warp_scene_entries() -> Array[Dictionary]:
 			continue
 		result.append(entry.duplicate(true))
 	if ResourceLoader.exists(WARP_SCENE_DUNGEON_1_ETAGE_X):
-		var highest_floor: int = maxi(1, dungeon1_highest_etage_floor)
+		var highest_floor: int = get_highest_cleared_dungeon1_floor()
+		result.append({
+			"id": "dungeon_1_floor_highest",
+			"name": "Dungeon 1 - Highest Cleared (F%d)" % highest_floor,
+			"path": WARP_SCENE_DUNGEON_1_ETAGE_X,
+			"target_floor": highest_floor,
+			"min_level": 4,
+			"needs_rimuru_phase3": true,
+		})
 		for floor_value in range(1, highest_floor + 1):
 			result.append({
 				"id": "dungeon_1_floor_%d" % floor_value,
@@ -721,11 +979,15 @@ func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int 
 		return {"ok": false, "reason": "Warp to boss scenes is disabled."}
 	if not ResourceLoader.exists(cleaned):
 		return {"ok": false, "reason": "Scene file is missing."}
-	if not has_visited_scene(cleaned):
+	if cleaned != WARP_SCENE_DUNGEON_1_ETAGE_X and not has_visited_scene(cleaned):
 		return {"ok": false, "reason": "You must visit this scene first."}
 	var entry_found := false
 	var min_level := 1
 	var needs_rimuru := false
+	if cleaned == WARP_SCENE_DUNGEON_1_ETAGE_X:
+		entry_found = true
+		min_level = 4
+		needs_rimuru = true
 	for entry in WARP_SCENES:
 		var entry_path := String(entry.get("path", ""))
 		if entry_path != cleaned:
@@ -741,8 +1003,10 @@ func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int 
 	if needs_rimuru and not rimuru_phase3_defeated:
 		return {"ok": false, "reason": "Defeat Rimuru (Phase 3/3) first."}
 	if cleaned == WARP_SCENE_DUNGEON_1_ETAGE_X and target_floor > 0:
-		if target_floor > dungeon1_highest_etage_floor:
+		if target_floor > get_highest_cleared_dungeon1_floor():
 			return {"ok": false, "reason": "This floor has not been unlocked yet."}
+		if is_dungeon1_floor_progress_locked(target_floor):
+			return {"ok": false, "reason": "Defeat the Slime Slayer on this floor first."}
 	return {"ok": true, "reason": ""}
 
 func record_dungeon1_floor_reached(floor_value: int) -> void:
@@ -754,5 +1018,8 @@ func record_dungeon1_floor_reached(floor_value: int) -> void:
 
 func set_dungeon1_active_floor(floor_value: int) -> void:
 	var max_floor: int = maxi(1, dungeon1_highest_etage_floor)
-	dungeon1_etage_floor = clampi(floor_value, 1, max_floor)
+	var target_floor := clampi(floor_value, 1, max_floor)
+	if is_dungeon1_floor_progress_locked(target_floor):
+		target_floor = dungeon1_etage_floor
+	dungeon1_etage_floor = target_floor
 	save_to_disk()

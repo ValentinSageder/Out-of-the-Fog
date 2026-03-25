@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=4 uid="uid://cxk6st34lpjhf"]
+[gd_scene load_steps=14 format=4 uid="uid://cxk6st34lpjhf"]
 
 [ext_resource type="Script" uid="uid://fpyjx3ogdwxv" path="res://scripts/forrest.gd" id="1_6413v"]
 [ext_resource type="PackedScene" uid="uid://csliju2ifr03t" path="res://scenes/World/ground.tscn" id="2_ln4bk"]
@@ -7,9 +7,18 @@
 [ext_resource type="PackedScene" uid="uid://clffy0bmpakpl" path="res://scenes/player.tscn" id="6_6vqbs"]
 [ext_resource type="PackedScene" uid="uid://cs1cxd2k3hsjt" path="res://scenes/enemy_spawner.tscn" id="7_ln4bk"]
 [ext_resource type="PackedScene" uid="uid://dxf8vc4s5feva" path="res://scenes/enemy.tscn" id="8_0sytw"]
+[ext_resource type="PackedScene" uid="uid://bu0vwphs0pcex" path="res://scenes/World/schield.tscn" id="8_c6v7y"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7602k"]
 size = Vector2(54.263557, 112.70535)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_leaves_far"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_leaves_near"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fireflies_far"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_fireflies_near"]
 
 [node name="forrest" type="Node2D"]
 y_sort_enabled = true
@@ -44,6 +53,53 @@ rotation_smoothing_enabled = true
 position = Vector2(209, 681)
 
 [node name="enemy" parent="ground/cliff/ysort" instance=ExtResource("8_0sytw")]
+
+[node name="Schild" parent="ground/cliff/ysort" instance=ExtResource("8_c6v7y")]
+position = Vector2(256, 78)
+
+[node name="ForrestAutumnFX" type="Node2D" parent="ground/cliff/ysort"]
+position = Vector2(825, 420)
+z_index = 14
+
+[node name="LeavesFar" type="GPUParticles2D" parent="ground/cliff/ysort/ForrestAutumnFX"]
+emitting = true
+amount = 90
+lifetime = 10.5
+randomness = 0.38
+local_coords = false
+z_index = 14
+process_material = SubResource("ParticleProcessMaterial_leaves_far")
+
+[node name="LeavesNear" type="GPUParticles2D" parent="ground/cliff/ysort/ForrestAutumnFX"]
+emitting = true
+amount = 58
+lifetime = 7.8
+randomness = 0.38
+local_coords = false
+z_index = 14
+process_material = SubResource("ParticleProcessMaterial_leaves_near")
+
+[node name="ForrestFireflies" type="Node2D" parent="ground/cliff/ysort"]
+position = Vector2(825, 420)
+z_index = 18
+
+[node name="FirefliesFar" type="GPUParticles2D" parent="ground/cliff/ysort/ForrestFireflies"]
+emitting = true
+amount = 38
+lifetime = 14.0
+randomness = 0.55
+local_coords = false
+z_index = 18
+process_material = SubResource("ParticleProcessMaterial_fireflies_far")
+
+[node name="FirefliesNear" type="GPUParticles2D" parent="ground/cliff/ysort/ForrestFireflies"]
+emitting = true
+amount = 22
+lifetime = 9.5
+randomness = 0.55
+local_coords = false
+z_index = 18
+process_material = SubResource("ParticleProcessMaterial_fireflies_near")
 
 [node name="transition_point_path_1" type="Area2D" parent="ground"]
 position = Vector2(-1154, -891)

@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="1_base"]
+[ext_resource type="SpriteFrames" path="res://art/craftpix-net-788364-free-slime-mobs-pixel-art-top-down-sprite-pack/generated/slime2_frames.tres" id="2_frames"]
+[ext_resource type="Script" path="res://scripts/earth_slime.gd" id="3_script"]
+
+[node name="slime2_craftpix" instance=ExtResource("1_base")]
+script = ExtResource("3_script")
+
+[node name="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_frames")
+animation = &"Idle"
+scale = Vector2(1, 1)

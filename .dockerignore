@@ -1,0 +1,13 @@
+.git
+.godot
+.import
+output
+Beta 1_3_3 Windows
+Beta 1_3_3 Web/.DS_Store
+Beta 1_3_3 Web/LOCAL_WEB_URL.txt
+Beta 1_3_3 Web/OPEN_CURRENT_URL.command
+Beta 1_3_3 Web/Open Web Game.command
+Beta 1_3_3 Web/serve_web.sh
+node_modules
+__pycache__
+*.pyc
