@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="The next BIG thing"
+config/name="Out of the Fog"
 config/tags=PackedStringArray("2d", "erstobjekt", "pixelart")
 run/main_scene="res://scenes/start_gate.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
@@ -19,6 +19,7 @@ config/icon="res://art/icon.svg"
 [autoload]
 
 global="*res://scripts/global.gd"
+weather_fx="*res://scripts/world_weather_fx.gd"
 
 [display]
 
@@ -29,6 +30,7 @@ window/stretch/mode="canvas_items"
 [file_customization]
 
 folder_colors={
+"res://Beta/": "red",
 "res://art/": "yellow",
 "res://art/mystic_woods_free_2/": "orange",
 "res://art/mystic_woods_free_2/sprites/tilesets/floors/": "red",
@@ -46,6 +48,14 @@ attack={
 ]
 }
 
+[layer_names]
+
+2d_physics/layer_1="World"
+2d_physics/layer_2="Actors"
+2d_physics/layer_3="Player"
+2d_physics/layer_4="PlayerAttack"
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true

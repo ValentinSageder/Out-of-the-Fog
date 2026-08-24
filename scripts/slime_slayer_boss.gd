@@ -84,8 +84,10 @@ func _apply_tier_setup() -> void:
 	alive = true
 	if has_node("AnimatedSprite2D"):
 		var sprite := $AnimatedSprite2D as AnimatedSprite2D
-		sprite.scale = Vector2.ONE * 2.45
+		const VISUAL_SCALE := 2.45
+		sprite.scale = Vector2.ONE * VISUAL_SCALE
 		sprite.modulate = Color(0.80, 1.08, 0.96, 1.0)
+		_align_slime_combat_hitboxes_to_visual_scale(VISUAL_SCALE)
 	if has_node("CollisionShape2D"):
 		var body_shape: Shape2D = $CollisionShape2D.shape
 		if body_shape is CircleShape2D:
@@ -121,14 +123,14 @@ func _physics_process(delta: float) -> void:
 
 	var to_player := player.global_position - global_position
 	var distance := to_player.length()
-	var direction := Vector2.ZERO if distance <= 0.001 else to_player.normalized()
+	var direction := _get_world_path_direction(player.global_position, player)
 	if distance > attack_range * 1.1:
 		velocity = direction * current_speed
 		_play_walk_animation(direction)
 	else:
 		velocity = Vector2.ZERO
 		_try_attack()
-	move_and_slide()
+	_move_npc_and_slide(player)
 
 func take_damage(damage_info: Dictionary) -> int:
 	var source: Node = damage_info.get("source", null)
@@ -143,7 +145,7 @@ func take_damage(damage_info: Dictionary) -> int:
 		return 0
 	var adjusted_info := damage_info.duplicate(true)
 	if source_is_player and _player_is_weakened():
-		adjusted_info["base_damage"] = _scale_combat_int(int(adjusted_info.get("base_damage", 1)), 0.55, 1)
+		adjusted_info["base_damage"] = _scale_combat_int(_coerce_combat_int(adjusted_info.get("base_damage", 1), 1), 0.55, 1)
 	if source_is_player:
 		var damage_blocked := _cap_player_damage_to_single_phase(adjusted_info)
 		if damage_blocked:
@@ -160,7 +162,7 @@ func _cap_player_damage_to_single_phase(damage_info: Dictionary) -> bool:
 	var max_allowed_damage := current_health - phase_floor_health
 	if max_allowed_damage <= 0:
 		return true
-	var original_base_damage := maxi(1, int(damage_info.get("base_damage", 1)))
+	var original_base_damage := _coerce_combat_int(damage_info.get("base_damage", 1), 1)
 	var is_crit := bool(damage_info.get("is_crit", false))
 	var crit_bonus := float(damage_info.get("crit_bonus", 1.5))
 	if _predict_incoming_damage(original_base_damage, is_crit, crit_bonus) <= max_allowed_damage:
@@ -199,7 +201,7 @@ func _try_attack() -> void:
 		return
 	if _attack_timer == null or not _attack_timer.is_stopped():
 		return
-	_damage_player(current_attack, false, false)
+	_damage_player(get_fight_ring_adjusted_outgoing_base_damage(current_attack, player), false, false)
 	_attack_timer.start()
 
 func _on_died(killer: Node) -> void:
@@ -305,11 +307,18 @@ func _update_phase_triggers() -> void:
 		_phase2_triggered = true
 		_phase = 2
 		_apply_phase_package(2, false)
+		_awaken_lore_player(2)
 	if not _phase3_triggered and current_health <= int(current_max_health * 0.50):
 		_phase3_triggered = true
 		_phase = 3
 		_apply_phase_package(3, false)
+		_awaken_lore_player(3)
 	_on_health_changed_for_bossbar(current_health, current_max_health)
+
+func _awaken_lore_player(phase_value: int) -> void:
+	_resolve_player_reference()
+	if player != null and is_instance_valid(player) and player.has_method("activate_lore_awakening"):
+		player.call("activate_lore_awakening", "Slime Slayer", phase_value)
 
 func _apply_phase_package(phase_value: int, initial_setup: bool) -> void:
 	_clear_phase_lasers()

@@ -1,5 +1,8 @@
 extends Node2D
 
+const PHYSICS_LAYERS := preload("res://scripts/collision_layers.gd")
+const BOSS_ROOM_CIRCLE_VFX_SCRIPT := preload("res://scripts/boss_room_circle_vfx.gd")
+
 signal destroyed(world_position: Vector2, attacker: Node)
 
 var radius: float = 28.0
@@ -7,6 +10,7 @@ var _alive: bool = true
 var _outer_poly: Polygon2D
 var _inner_poly: Polygon2D
 var _hitbox: Area2D
+var _pixel_vfx: Node2D
 
 func _ready() -> void:
 	_build_core()
@@ -34,6 +38,8 @@ func set_time_progress(progress: float) -> void:
 	_outer_poly.color = Color(0.20, 0.58, 1.0, lerpf(0.24, 0.70, 1.0 - p))
 	if _inner_poly != null:
 		_inner_poly.color = Color(0.66, 0.92, 1.0, lerpf(0.18, 0.44, p))
+	if _pixel_vfx != null and _pixel_vfx.has_method("set_blue_time_progress"):
+		_pixel_vfx.call("set_blue_time_progress", p)
 
 func _build_core() -> void:
 	top_level = false
@@ -41,11 +47,13 @@ func _build_core() -> void:
 	z_index = 180
 
 	_outer_poly = Polygon2D.new()
+	_outer_poly.visible = false
 	_outer_poly.z_as_relative = false
 	_outer_poly.z_index = 520
 	add_child(_outer_poly)
 
 	_inner_poly = Polygon2D.new()
+	_inner_poly.visible = false
 	_inner_poly.z_as_relative = false
 	_inner_poly.z_index = 521
 	add_child(_inner_poly)
@@ -54,8 +62,8 @@ func _build_core() -> void:
 	_hitbox.name = "enemy_hitbox"
 	_hitbox.monitoring = true
 	_hitbox.monitorable = true
-	_hitbox.collision_layer = 2
-	_hitbox.collision_mask = 1
+	_hitbox.collision_layer = PHYSICS_LAYERS.ACTORS
+	_hitbox.collision_mask = 0
 	add_child(_hitbox)
 
 	var shape := CollisionShape2D.new()
@@ -65,20 +73,10 @@ func _build_core() -> void:
 	_hitbox.add_child(shape)
 
 	_rebuild_visuals()
-
-	var rim := Line2D.new()
-	rim.width = 8.0
-	rim.default_color = Color(0.50, 0.90, 1.0, 0.98)
-	rim.closed = true
-	rim.antialiased = true
-	var rim_points := PackedVector2Array()
-	for i in range(36):
-		var a := TAU * float(i) / 36.0
-		rim_points.append(Vector2(cos(a), sin(a)) * (radius + 2.0))
-	rim.points = rim_points
-	rim.z_as_relative = false
-	rim.z_index = 522
-	add_child(rim)
+	_pixel_vfx = BOSS_ROOM_CIRCLE_VFX_SCRIPT.new()
+	_pixel_vfx.name = "BlueCircleLaserVFX"
+	_pixel_vfx.configure(true)
+	add_child(_pixel_vfx)
 
 func _rebuild_visuals() -> void:
 	if _outer_poly != null:

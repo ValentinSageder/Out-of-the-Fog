@@ -12,13 +12,13 @@ const TRACK_WALK_ATTACK_DISTANCE := 72.0
 const TRACK_RUN_ATTACK_DISTANCE := 140.0
 const HURT_ANIM_LOCK := 0.24
 const ATTACK_ANIM_LOCK := 0.52
-const IDLE_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Idle_with_shadow.png")
-const WALK_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Walk_with_shadow.png")
-const RUN_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Run_with_shadow.png")
-const ATTACK_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_attack_with_shadow.png")
-const WALK_ATTACK_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Walk_Attack_with_shadow.png")
-const RUN_ATTACK_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Run_Attack_with_shadow.png")
-const HURT_SHEET := preload("res://art/craftpix-net-180537-free-swordsman-1-3-level-pixel-top-down-sprite-character/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Hurt_with_shadow.png")
+const IDLE_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Idle_with_shadow.png")
+const WALK_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Walk_with_shadow.png")
+const RUN_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Run_with_shadow.png")
+const ATTACK_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_attack_with_shadow.png")
+const WALK_ATTACK_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Walk_Attack_with_shadow.png")
+const RUN_ATTACK_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Run_Attack_with_shadow.png")
+const HURT_SHEET := preload("res://art/Swordsman/PNG/Swordsman_lvl1/With_shadow/Swordsman_lvl1_Hurt_with_shadow.png")
 const IDLE_FRAME_SIZE := Vector2i(48, 64)
 const WALK_FRAME_SIZE := Vector2i(48, 64)
 const RUN_FRAME_SIZE := Vector2i(64, 64)
@@ -40,6 +40,7 @@ const ATTACK_FPS := 15.0
 const WALK_ATTACK_FPS := 12.0
 const RUN_ATTACK_FPS := 14.0
 const HURT_FPS := 14.0
+const PLAYER_SIZED_SPRITE_SCALE := 0.75
 
 var _trade_player: Node2D
 var _monster_aura_cooldown: float = 0.0
@@ -64,15 +65,18 @@ func _ready() -> void:
 	invulnerability_duration = 0.05
 	super._ready()
 	current_health = current_max_health
-	collision_layer = 2
-	collision_mask = 1
+	collision_layer = PHYSICS_LAYERS.ACTORS
+	collision_mask = PHYSICS_LAYERS.ACTOR_MOVEMENT_MASK
 	input_pickable = true
 	_anim_sprite = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	_setup_animation_frames()
+	if _anim_sprite != null:
+		_anim_sprite.scale = Vector2.ONE * PLAYER_SIZED_SPRITE_SCALE
 	_play_idle_animation()
 	var trigger := get_node_or_null("trade_trigger") as Area2D
 	if trigger != null:
-		trigger.collision_mask = 4
+		trigger.collision_layer = 0
+		trigger.collision_mask = PHYSICS_LAYERS.PLAYER
 		trigger.body_entered.connect(_on_trade_trigger_body_entered)
 		trigger.body_exited.connect(_on_trade_trigger_body_exited)
 
@@ -152,6 +156,8 @@ func _on_trade_trigger_body_exited(body: Node2D) -> void:
 func _input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 	if not can_trade_with(_trade_player):
 		return
+	if _trade_player.has_method("_can_accept_world_input") and not bool(_trade_player.call("_can_accept_world_input")):
+		return
 	if not (event is InputEventMouseButton):
 		return
 	var mouse_event := event as InputEventMouseButton
@@ -165,6 +171,8 @@ func can_trade_with(player: Node2D) -> bool:
 
 func request_trade_if_available(player: Node2D) -> bool:
 	if not can_trade_with(player):
+		return false
+	if player.has_method("_can_accept_world_input") and not bool(player.call("_can_accept_world_input")):
 		return false
 	trade_requested.emit(player)
 	return true

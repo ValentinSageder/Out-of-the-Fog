@@ -1,0 +1,60 @@
+[gd_scene load_steps=7 format=3 uid="uid://r4p2ui7d3yxp"]
+
+[ext_resource type="Texture2D" uid="uid://b7j2qnpp01s1" path="res://art/mystic_woods_free_2/sprites/characters/Taro_sword.png" id="1_upox1"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_em61c"]
+atlas = ExtResource("1_upox1")
+region = Rect2(0, 153, 47, 51)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c8xc6"]
+atlas = ExtResource("1_upox1")
+region = Rect2(47, 153, 47, 51)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vrp8g"]
+atlas = ExtResource("1_upox1")
+region = Rect2(94, 153, 47, 51)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g177g"]
+atlas = ExtResource("1_upox1")
+region = Rect2(141, 153, 47, 51)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_k1v52"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_em61c")
+}],
+"loop": true,
+"name": &"Taro_sword_Level_1",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c8xc6")
+}],
+"loop": true,
+"name": &"Taro_sword_Level_2",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vrp8g")
+}],
+"loop": true,
+"name": &"Taro_sword_Level_3",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g177g")
+}],
+"loop": true,
+"name": &"Taro_sword_Level_4",
+"speed": 5.0
+}]
+
+[node name="Taro_sword_item" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_k1v52")
+animation = &"Taro_sword_Level_4"

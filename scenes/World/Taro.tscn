@@ -423,6 +423,8 @@ radius = 7.0
 radius = 8.0
 
 [node name="Taro" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 7
 script = ExtResource("1_80uwl")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -434,8 +436,8 @@ frame_progress = 0.16694683
 [node name="detection_area" type="Area2D" parent="."]
 light_mask = 2
 visibility_layer = 2
-collision_layer = 2
-collision_mask = 2
+collision_layer = 0
+collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="detection_area"]
 shape = SubResource("CircleShape2D_ur0yh")
@@ -445,6 +447,8 @@ position = Vector2(0, 2)
 shape = SubResource("CircleShape2D_mjrm7")
 
 [node name="enemy_hitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="enemy_hitbox"]
 position = Vector2(0, 2)

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <!-- 16 x 16 tiles: down, up, left, right walks; then matching sword swings. -->
+  <defs>
+    <g id="down">
+      <rect x="5" y="1" width="6" height="1" fill="#071221"/><rect x="4" y="2" width="8" height="2" fill="#102a4a"/><rect x="3" y="4" width="10" height="5" fill="#173b69"/>
+      <rect x="5" y="4" width="6" height="4" fill="#050914"/><rect x="4" y="7" width="1" height="3" fill="#e6ba57"/><rect x="11" y="7" width="1" height="3" fill="#e6ba57"/>
+      <rect x="4" y="9" width="8" height="1" fill="#183a63"/><rect x="3" y="10" width="10" height="4" fill="#1d4f83"/>
+      <rect x="4" y="10" width="8" height="3" fill="#276fae"/><rect x="4" y="13" width="8" height="2" fill="#172e55"/><rect x="3" y="15" width="3" height="1" fill="#121827"/><rect x="10" y="15" width="3" height="1" fill="#121827"/>
+    </g>
+    <g id="up">
+      <rect x="5" y="1" width="6" height="1" fill="#071221"/><rect x="4" y="2" width="8" height="4" fill="#102a4a"/><rect x="3" y="4" width="10" height="5" fill="#173b69"/>
+      <rect x="5" y="8" width="6" height="1" fill="#183a63"/><rect x="3" y="9" width="10" height="6" fill="#173b69"/><rect x="4" y="10" width="8" height="4" fill="#245f9a"/>
+      <rect x="5" y="10" width="6" height="1" fill="#4a91c9"/><rect x="3" y="15" width="3" height="1" fill="#121827"/><rect x="10" y="15" width="3" height="1" fill="#121827"/>
+    </g>
+    <g id="left">
+      <rect x="5" y="1" width="5" height="1" fill="#071221"/><rect x="4" y="2" width="7" height="2" fill="#102a4a"/><rect x="3" y="4" width="9" height="5" fill="#173b69"/>
+      <rect x="4" y="4" width="6" height="4" fill="#050914"/><rect x="3" y="7" width="1" height="3" fill="#e6ba57"/><rect x="10" y="7" width="1" height="3" fill="#e6ba57"/><rect x="3" y="9" width="9" height="5" fill="#1d4f83"/>
+      <rect x="4" y="10" width="7" height="3" fill="#276fae"/><rect x="4" y="13" width="8" height="2" fill="#172e55"/><rect x="3" y="15" width="3" height="1" fill="#121827"/><rect x="9" y="15" width="3" height="1" fill="#121827"/>
+    </g>
+    <g id="right"><g transform="translate(16 0) scale(-1 1)"><use href="#left"/></g></g>
+    <g id="sword-down"><use href="#down"/><rect x="12" y="7" width="1" height="4" fill="#d6bd68"/><rect x="13" y="5" width="1" height="6" fill="#44729b"/><rect x="14" y="3" width="1" height="8" fill="#2782cf"/><rect x="15" y="2" width="1" height="4" fill="#d9f5ff"/></g>
+    <g id="sword-up"><use href="#up"/><rect x="12" y="5" width="1" height="4" fill="#d6bd68"/><rect x="13" y="3" width="1" height="6" fill="#44729b"/><rect x="14" y="1" width="1" height="8" fill="#2782cf"/><rect x="15" y="0" width="1" height="4" fill="#d9f5ff"/></g>
+    <g id="sword-left"><use href="#left"/><rect x="0" y="8" width="4" height="1" fill="#d6bd68"/><rect x="0" y="7" width="4" height="1" fill="#44729b"/><rect x="0" y="6" width="4" height="1" fill="#2782cf"/><rect x="0" y="5" width="2" height="1" fill="#d9f5ff"/></g>
+    <g id="sword-right"><use href="#right"/><rect x="12" y="8" width="4" height="1" fill="#d6bd68"/><rect x="12" y="7" width="4" height="1" fill="#44729b"/><rect x="12" y="6" width="4" height="1" fill="#2782cf"/><rect x="14" y="5" width="2" height="1" fill="#d9f5ff"/></g>
+  </defs>
+  <use href="#down" x="0" y="0"/><use href="#down" x="16" y="1"/><use href="#up" x="32" y="0"/><use href="#up" x="48" y="1"/>
+  <use href="#left" x="0" y="16"/><use href="#left" x="16" y="17"/><use href="#right" x="32" y="16"/><use href="#right" x="48" y="17"/>
+  <use href="#sword-down" x="0" y="32"/><use href="#sword-down" x="16" y="32"/><use href="#sword-up" x="32" y="32"/><use href="#sword-up" x="48" y="32"/>
+  <use href="#sword-left" x="0" y="48"/><use href="#sword-left" x="16" y="48"/><use href="#sword-right" x="32" y="48"/><use href="#sword-right" x="48" y="48"/>
+  <!-- Bright swing trails distinguish the second sword frame in every direction. -->
+  <rect x="17" y="35" width="3" height="1" fill="#8ddcff"/><rect x="19" y="34" width="2" height="1" fill="#d9f5ff"/>
+  <rect x="49" y="35" width="3" height="1" fill="#8ddcff"/><rect x="51" y="34" width="2" height="1" fill="#d9f5ff"/>
+  <rect x="17" y="53" width="3" height="1" fill="#8ddcff"/><rect x="19" y="52" width="2" height="1" fill="#d9f5ff"/>
+  <rect x="49" y="53" width="3" height="1" fill="#8ddcff"/><rect x="51" y="52" width="2" height="1" fill="#d9f5ff"/>
+</svg>

@@ -1,0 +1,42 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/cave_builder.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="1_lantern"]
+radius = 22.0
+
+[sub_resource type="Gradient" id="1_gradient"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 0.72, 0.25, 1, 1, 0.72, 0.25, 0)
+
+[node name="CaveBuilder" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="CaveTiles" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="CaveWakeSpawn" type="Marker2D" parent="."]
+position = Vector2(150, 295)
+
+[node name="Lantern" type="Area2D" parent="."]
+position = Vector2(270, 290)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Lantern"]
+shape = SubResource("1_lantern")
+
+[node name="Glow" type="PointLight2D" parent="Lantern"]
+energy = 0.18
+
+[node name="LanternBody" type="Polygon2D" parent="Lantern"]
+polygon = PackedVector2Array(-8, 13, 8, 13, 10, -8, 4, -17, -4, -17, -10, -8)
+color = Color(0.42, 0.25, 0.1, 1)
+
+[node name="Flame" type="Polygon2D" parent="Lantern"]
+polygon = PackedVector2Array(0, -14, 5, -2, 0, 7, -5, -2)
+color = Color(1, 0.72, 0.25, 1)
+
+[node name="SlimeKingArenaMarker" type="Marker2D" parent="."]
+position = Vector2(850, 290)
+
+[node name="ExitToFoggyCoastMarker" type="Marker2D" parent="."]
+position = Vector2(910, 290)

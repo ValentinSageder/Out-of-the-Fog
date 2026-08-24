@@ -2,6 +2,8 @@ extends "res://scripts/enemy.gd"
 
 const BLUE_CORE_SCRIPT := preload("res://scripts/rimuru_blue_core.gd")
 const SCENE_TRANSITION_SCRIPT := preload("res://scripts/scene_transition.gd")
+const BOSS_ROOM_CIRCLE_VFX_SCRIPT := preload("res://scripts/boss_room_circle_vfx.gd")
+const DEVASTATION_BRACELET_TEXTURE := preload("res://art/Accessories/generated/bracelet_of_devastation_atlas.png")
 
 @export_group("Phases")
 @export var phase2_attack_bonus: int = 10
@@ -69,6 +71,8 @@ var _blue_core_recast_timer: Timer
 var _rimuru_shielded_by_blue_core: bool = false
 var _phase1_melee_damage: int = 1
 var _phase2_self_damage_accum: float = 0.0
+var _boss_room_trigger: Area2D
+var _boss_room_shape: CollisionShape2D
 
 var _boss_ui_layer: CanvasLayer
 var _boss_panel: PanelContainer
@@ -99,7 +103,7 @@ func _ready() -> void:
 	xp_reward = 0
 	attack_range = 40.0
 	stuck_frame_threshold = 12
-	detection_layer_mask = 3
+	detection_layer_mask = PHYSICS_LAYERS.PLAYER
 
 	# Phase 1 behavior: slime-like ring, but only 1/8 safe (green).
 	ring_radius = 58.0
@@ -153,6 +157,7 @@ func _on_died(killer: Node) -> void:
 
 	if _phase < 3:
 		_phase += 1
+		_awaken_lore_player(_phase)
 		_start_phase_respawn()
 		return
 
@@ -162,12 +167,60 @@ func _on_died(killer: Node) -> void:
 		killer.add_xp(final_xp_reward)
 	if killer != null and killer.has_method("ensure_min_level"):
 		killer.ensure_min_level(4)
+	if killer != null and killer.has_method("grant_bracelet_of_devastation"):
+		killer.call("grant_bracelet_of_devastation")
 	global.rimuru_phase3_defeated = true
 	global.rimuru_trial_completed = true
 	_set_bossbar_visible(false)
 	_set_guidance_visible(false)
-	_run_transition_to_path_1()
+	if _is_underground_encounter():
+		_spawn_bracelet_reward_visual()
+		global.queue_tutorial_text("The Slime King drops the Bracelet of Devastation. Equip it in Accessories, then reach the blue teleportation point.")
+	else:
+		_run_transition_to_path_1()
 	super._on_died(killer)
+
+func _is_underground_encounter() -> bool:
+	var current_scene := get_tree().current_scene if get_tree() != null else null
+	return current_scene != null and String(current_scene.scene_file_path).ends_with("underground.tscn")
+
+func _spawn_bracelet_reward_visual() -> void:
+	if get_tree() == null or get_tree().current_scene == null:
+		return
+	var reward := Node2D.new()
+	reward.name = "BraceletOfDevastationDrop"
+	reward.global_position = global_position + Vector2(0.0, -20.0)
+	reward.z_index = 12
+	get_tree().current_scene.add_child(reward)
+	var sprite := AnimatedSprite2D.new()
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"drop")
+	frames.set_animation_loop(&"drop", true)
+	frames.set_animation_speed(&"drop", 4.0)
+	for frame_index in range(8):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = DEVASTATION_BRACELET_TEXTURE
+		atlas.region = Rect2(float(frame_index * 64), 0.0, 64.0, 64.0)
+		atlas.filter_clip = true
+		frames.add_frame(&"drop", atlas)
+	sprite.sprite_frames = frames
+	sprite.animation = &"drop"
+	# Keep the reward readable while preserving the supplied 16px bracelet artwork.
+	sprite.scale = Vector2(1.6, 1.6)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	reward.add_child(sprite)
+	sprite.play()
+	var label := Label.new()
+	label.text = "Bracelet of Devastation"
+	label.position = Vector2(-68.0, -54.0)
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(1.0, 0.80, 0.30, 1.0))
+	reward.add_child(label)
+	var tween := reward.create_tween()
+	tween.tween_property(reward, "position:y", reward.position.y - 16.0, 0.7).set_trans(Tween.TRANS_SINE)
+	tween.tween_interval(1.1)
+	tween.tween_property(reward, "modulate:a", 0.0, 0.45)
+	tween.tween_callback(reward.queue_free)
 
 func _run_transition_to_path_1() -> void:
 	if get_tree() == null or get_tree().root == null:
@@ -188,6 +241,13 @@ func _fully_heal_player() -> void:
 		if max_hp <= 0:
 			max_hp = 999999
 		player.heal(max_hp)
+
+func _awaken_lore_player(phase_value: int) -> void:
+	var awakening_target := player
+	if awakening_target == null or not is_instance_valid(awakening_target):
+		awakening_target = get_tree().get_first_node_in_group("player") as Node2D
+	if awakening_target != null and awakening_target.has_method("activate_lore_awakening"):
+		awakening_target.call("activate_lore_awakening", "Slime King", phase_value)
 
 func _apply_phase_modifiers() -> void:
 	# Reset to baseline stats for current level, then apply phase package.
@@ -316,6 +376,8 @@ func _on_hazard_timer_timeout() -> void:
 func _spawn_hazard_wave() -> void:
 	if _hazard_root == null:
 		return
+	if not _resolve_boss_room():
+		return
 	_resolve_player_reference()
 	if player == null or not is_instance_valid(player):
 		return
@@ -353,6 +415,9 @@ func _spawn_hazard_wave() -> void:
 func _spawn_hazard_at(center: Vector2) -> void:
 	if _hazard_root == null:
 		return
+	if not _resolve_boss_room():
+		return
+	center = _clamp_to_boss_room(center, hazard_radius + 6.0)
 
 	var hazard_node := Node2D.new()
 	hazard_node.z_as_relative = false
@@ -362,14 +427,14 @@ func _spawn_hazard_at(center: Vector2) -> void:
 
 	var poly := Polygon2D.new()
 	poly.polygon = _make_circle_polygon(hazard_radius, 36)
-	poly.color = Color(1.0, 0.0, 0.0, 0.98) # extremely visible red telegraph
+	poly.color = Color(1.0, 0.0, 0.0, 0.04)
 	poly.z_as_relative = false
 	poly.z_index = 420
 	hazard_node.add_child(poly)
 
 	var ring := Line2D.new()
 	ring.width = 7.0
-	ring.default_color = Color(1.0, 0.55, 0.55, 1.0)
+	ring.default_color = Color(1.0, 0.55, 0.55, 0.10)
 	ring.closed = true
 	ring.antialiased = true
 	var points := PackedVector2Array()
@@ -380,10 +445,15 @@ func _spawn_hazard_at(center: Vector2) -> void:
 	ring.z_as_relative = false
 	ring.z_index = 421
 	hazard_node.add_child(ring)
+	var vfx := BOSS_ROOM_CIRCLE_VFX_SCRIPT.new()
+	vfx.name = "RedCircleLaserVFX"
+	vfx.configure(false)
+	hazard_node.add_child(vfx)
 
 	_hazards.append({
 		"node": hazard_node,
 		"poly": poly,
+		"vfx": vfx,
 		"age": 0.0,
 		"stay_time": 0.0,
 		"tick_time": 0.0,
@@ -460,7 +530,7 @@ func _try_attack() -> void:
 	if _phase >= 3:
 		var payload := {
 			"source": self,
-			"base_damage": _phase1_melee_damage,
+			"base_damage": get_fight_ring_adjusted_outgoing_base_damage(_phase1_melee_damage, player),
 			"crit_bonus": 1.0,
 			"is_crit": false,
 			"knockback": 0.0,
@@ -508,10 +578,9 @@ func _spawn_blue_goal_circle() -> void:
 	_resolve_player_reference()
 	if player == null or not is_instance_valid(player):
 		return
-	var anchor := player.global_position
-	var angle := _hazard_rng.randf_range(0.0, TAU)
-	var dist := _hazard_rng.randf_range(blue_circle_spawn_min_distance, blue_circle_spawn_max_distance)
-	var spawn_center := anchor + Vector2.RIGHT.rotated(angle) * dist
+	if not _resolve_boss_room():
+		return
+	var spawn_center := _pick_boss_room_point(player.global_position, blue_circle_radius + 8.0)
 
 	_blue_goal_node = BLUE_CORE_SCRIPT.new()
 	if _blue_goal_node.has_method("configure"):
@@ -552,7 +621,7 @@ func _teleport_to_point(target_point: Vector2) -> void:
 	elif blue_core_teleport_offset_radius > 0.0:
 		var fallback_angle := _hazard_rng.randf_range(0.0, TAU)
 		target += Vector2.RIGHT.rotated(fallback_angle) * blue_core_teleport_offset_radius
-	global_position = target
+	global_position = _clamp_to_boss_room(target, 18.0) if _resolve_boss_room() else target
 	velocity = Vector2.ZERO
 
 func _resolve_player_reference() -> void:
@@ -600,11 +669,15 @@ func _update_hazards(delta: float) -> void:
 		var stay_time: float = float(h.get("stay_time", 0.0))
 		var tick_time: float = float(h.get("tick_time", 0.0))
 		var telegraph_progress := clampf(age / maxf(0.01, hazard_telegraph_time), 0.0, 1.0)
+		var vfx: Node = h.get("vfx", null)
+		if vfx != null and is_instance_valid(vfx) and vfx.has_method("set_hazard_timing"):
+			vfx.call("set_hazard_timing", age, hazard_telegraph_time, hazard_total_lifetime)
 
 		# Light red -> dark red telegraph.
 		var light := Color(1.0, 0.18, 0.18, 0.72)
 		var dark := Color(0.72, 0.04, 0.04, 0.92)
 		poly.color = light.lerp(dark, telegraph_progress)
+		poly.color.a = 0.06
 
 		var player_inside := false
 		if player != null and is_instance_valid(player):
@@ -638,6 +711,44 @@ func _clear_all_hazards() -> void:
 			node.queue_free()
 	_hazards.clear()
 
+func _resolve_boss_room() -> bool:
+	if _boss_room_trigger != null and is_instance_valid(_boss_room_trigger) and _boss_room_shape != null and is_instance_valid(_boss_room_shape):
+		return _boss_room_shape.shape is RectangleShape2D
+	var scene := get_tree().current_scene if get_tree() != null else null
+	if scene == null:
+		return false
+	_boss_room_trigger = scene.get_node_or_null("BossRoomTrigger") as Area2D
+	if _boss_room_trigger == null:
+		return false
+	_boss_room_shape = _boss_room_trigger.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	return _boss_room_shape != null and _boss_room_shape.shape is RectangleShape2D
+
+func _get_boss_room_rect(margin: float = 0.0) -> Rect2:
+	if not _resolve_boss_room():
+		return Rect2()
+	var rectangle := _boss_room_shape.shape as RectangleShape2D
+	var rect := Rect2(_boss_room_shape.global_position - rectangle.size * 0.5, rectangle.size)
+	var safe_margin := minf(maxf(0.0, margin), minf(rect.size.x, rect.size.y) * 0.45)
+	return rect.grow(-safe_margin)
+
+func _clamp_to_boss_room(point: Vector2, margin: float = 0.0) -> Vector2:
+	var rect := _get_boss_room_rect(margin)
+	if rect.size == Vector2.ZERO:
+		return point
+	return Vector2(clampf(point.x, rect.position.x, rect.end.x), clampf(point.y, rect.position.y, rect.end.y))
+
+func _pick_boss_room_point(anchor: Vector2, margin: float) -> Vector2:
+	var rect := _get_boss_room_rect(margin)
+	if rect.size == Vector2.ZERO:
+		return anchor
+	for _attempt in range(20):
+		var angle := _hazard_rng.randf_range(0.0, TAU)
+		var distance := _hazard_rng.randf_range(blue_circle_spawn_min_distance, blue_circle_spawn_max_distance)
+		var candidate := anchor + Vector2.RIGHT.rotated(angle) * distance
+		if rect.has_point(candidate):
+			return candidate
+	return rect.get_center()
+
 func _setup_boss_bar() -> void:
 	_boss_ui_layer = CanvasLayer.new()
 	_boss_ui_layer.layer = 32
@@ -666,7 +777,7 @@ func _setup_boss_bar() -> void:
 	_boss_panel.add_child(vbox)
 
 	_boss_label = Label.new()
-	_boss_label.text = "RIMURU"
+	_boss_label.text = "SLIME KING"
 	_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_label.add_theme_font_size_override("font_size", 16)
 	vbox.add_child(_boss_label)
@@ -690,7 +801,7 @@ func _on_health_changed_for_bossbar(current_value: int, max_value: int) -> void:
 
 func _update_boss_label() -> void:
 	if _boss_label != null:
-		_boss_label.text = "RIMURU  PHASE %d/3" % _phase
+		_boss_label.text = "SLIME KING  PHASE %d/3" % _phase
 
 func _setup_guidance_ui() -> void:
 	if _boss_ui_layer == null:

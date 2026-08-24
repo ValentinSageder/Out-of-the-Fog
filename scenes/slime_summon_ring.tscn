@@ -1,0 +1,59 @@
+[gd_scene load_steps=9 format=3 uid="uid://c77vo5tea2dx4"]
+
+[ext_resource type="Texture2D" uid="uid://1iliaf0h3a2e" path="res://art/mystic_woods_free_2/sprites/objects/Slime_summon_ring.png" id="1_1y8l7"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8iv1i"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(0, 0, 25, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_164bx"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(25, 0, 25, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fyouv"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(50, 0, 25, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pq6jp"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(75, 0, 25, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x27ig"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(100, 0, 25, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rg2up"]
+atlas = ExtResource("1_1y8l7")
+region = Rect2(125, 0, 25, 42)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_a73xb"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8iv1i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_164bx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fyouv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pq6jp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x27ig")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rg2up")
+}],
+"loop": true,
+"name": &"default",
+"speed": 8.0
+}]
+
+[node name="Slime_summon_ring" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_a73xb")
+frame_progress = 0.80621517

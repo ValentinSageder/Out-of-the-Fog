@@ -4,6 +4,8 @@ const TARGET_SEARCH_RADIUS := 520.0
 const POWER_REFRESH_INTERVAL := 1.0
 const TARGET_REFRESH_MIN := 0.14
 const TARGET_REFRESH_MAX := 0.26
+const PATH_REFRESH_INTERVAL := 0.08
+const STEERING_REFRESH_INTERVAL := 0.05
 const WANDER_RADIUS_MIN := 18.0
 const WANDER_RADIUS_MAX := 112.0
 const WANDER_REPATH_MIN := 0.8
@@ -29,6 +31,10 @@ var _wander_rng := RandomNumberGenerator.new()
 var _wander_target: Vector2 = Vector2.ZERO
 var _wander_repath_cooldown: float = 0.0
 var _target_refresh_cooldown: float = 0.0
+var _path_refresh_cooldown: float = 0.0
+var _steering_refresh_cooldown: float = 0.0
+var _cached_path_direction: Vector2 = Vector2.ZERO
+var _cached_steering_direction: Vector2 = Vector2.ZERO
 
 func _ensure_friendly_alignment() -> void:
 	team_tag = &"player"
@@ -71,6 +77,8 @@ func configure_friendly_slime(owner: Node2D, player_level: int, index_value: int
 	_wander_target = global_position
 	_wander_repath_cooldown = 0.0
 	_target_refresh_cooldown = 0.0
+	_path_refresh_cooldown = 0.0
+	_steering_refresh_cooldown = 0.0
 	if is_inside_tree():
 		_apply_friendly_setup()
 
@@ -149,12 +157,20 @@ func _physics_process(delta: float) -> void:
 		_refresh_from_owner_power()
 	_target_refresh_cooldown -= delta
 	if _should_refresh_target():
-		_target_enemy = _find_best_target()
+		var refreshed_target := _find_best_target()
+		if refreshed_target != _target_enemy:
+			_path_refresh_cooldown = 0.0
+			_steering_refresh_cooldown = 0.0
+		_target_enemy = refreshed_target
 		_target_refresh_cooldown = _wander_rng.randf_range(TARGET_REFRESH_MIN, TARGET_REFRESH_MAX)
 	if _target_enemy != null and is_instance_valid(_target_enemy):
 		var to_enemy := _target_enemy.global_position - global_position
 		var distance := to_enemy.length()
-		var direction := Vector2.ZERO if distance <= 0.001 else to_enemy.normalized()
+		_path_refresh_cooldown -= delta
+		if _path_refresh_cooldown <= 0.0 or _cached_path_direction == Vector2.ZERO:
+			_cached_path_direction = _get_world_path_direction(_target_enemy.global_position, _target_enemy)
+			_path_refresh_cooldown = PATH_REFRESH_INTERVAL
+		var direction := _cached_path_direction
 		if distance > attack_range:
 			velocity = direction * current_speed
 			_apply_stuck_recovery(direction)
@@ -163,7 +179,23 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			_try_attack()
 	else:
+		_cached_path_direction = Vector2.ZERO
 		_wander_randomly(delta)
+	_move_friendly_and_slide(delta)
+
+func _move_friendly_and_slide(delta: float) -> void:
+	_steering_refresh_cooldown -= delta
+	if collision_avoidance_enabled and velocity.length_squared() > 0.01:
+		if _steering_refresh_cooldown <= 0.0 or _cached_steering_direction == Vector2.ZERO:
+			var steered_velocity := _get_collision_aware_velocity(velocity, _target_enemy)
+			_cached_steering_direction = steered_velocity.normalized()
+			_steering_refresh_cooldown = STEERING_REFRESH_INTERVAL
+		if _cached_steering_direction != Vector2.ZERO:
+			velocity = _cached_steering_direction * velocity.length()
+		else:
+			velocity = Vector2.ZERO
+	else:
+		_cached_steering_direction = Vector2.ZERO
 	move_and_slide()
 
 func _refresh_from_owner_power() -> void:
@@ -188,19 +220,22 @@ func _cleanup_owner_reference() -> void:
 	owner_player = null
 
 func _should_refresh_target() -> bool:
+	var maximum_distance_squared := TARGET_SEARCH_RADIUS * 1.15
+	maximum_distance_squared *= maximum_distance_squared
 	if _target_refresh_cooldown > 0.0:
 		if _target_enemy == null or not is_instance_valid(_target_enemy):
 			return true
 		if _target_enemy.has_method("is_alive") and not _target_enemy.is_alive():
 			return true
-		if global_position.distance_to(_target_enemy.global_position) > TARGET_SEARCH_RADIUS * 1.15:
+		if global_position.distance_squared_to(_target_enemy.global_position) > maximum_distance_squared:
 			return true
 		return false
 	return true
 
 func _find_best_target() -> Node2D:
 	var best: Node2D = null
-	var best_distance := INF
+	var best_distance_squared := INF
+	var search_radius_squared := TARGET_SEARCH_RADIUS * TARGET_SEARCH_RADIUS
 	for node in get_tree().get_nodes_in_group("damageable_enemy"):
 		if not (node is Node2D):
 			continue
@@ -211,10 +246,10 @@ func _find_best_target() -> Node2D:
 			continue
 		if candidate.has_method("is_alive") and not candidate.is_alive():
 			continue
-		var distance := global_position.distance_to(candidate.global_position)
-		if distance > TARGET_SEARCH_RADIUS or distance >= best_distance:
+		var distance_squared := global_position.distance_squared_to(candidate.global_position)
+		if distance_squared > search_radius_squared or distance_squared >= best_distance_squared:
 			continue
-		best_distance = distance
+		best_distance_squared = distance_squared
 		best = candidate
 	return best
 
@@ -262,6 +297,7 @@ func take_damage(damage_info: Dictionary) -> int:
 func _explode_mage_special() -> void:
 	if summon_kind != &"mage_special":
 		return
+	var explosion_radius_squared := MAGE_SPECIAL_EXPLOSION_RADIUS * MAGE_SPECIAL_EXPLOSION_RADIUS
 	for node in get_tree().get_nodes_in_group("damageable_enemy"):
 		if not (node is Node2D):
 			continue
@@ -270,7 +306,7 @@ func _explode_mage_special() -> void:
 			continue
 		if target.has_method("get_team") and target.get_team() == &"player":
 			continue
-		if global_position.distance_to(target.global_position) > MAGE_SPECIAL_EXPLOSION_RADIUS:
+		if global_position.distance_squared_to(target.global_position) > explosion_radius_squared:
 			continue
 		if not target.has_method("take_damage"):
 			continue

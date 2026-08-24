@@ -244,6 +244,8 @@ radius = 5.0
 radius = 11.045361
 
 [node name="enemy" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 7
 script = ExtResource("1_md0e3")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -252,8 +254,8 @@ animation = &"Idle"
 frame_progress = 0.45162523
 
 [node name="detection_area" type="Area2D" parent="."]
-collision_layer = 2
-collision_mask = 2
+collision_layer = 0
+collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="detection_area"]
 shape = SubResource("CircleShape2D_ekh6n")
@@ -263,6 +265,8 @@ position = Vector2(0, 2)
 shape = SubResource("CircleShape2D_2sbpf")
 
 [node name="enemy_hitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="enemy_hitbox"]
 position = Vector2(0, 2)

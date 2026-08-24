@@ -1,3 +1,16 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+/dist/
+/.godot_userdata/
+/.home/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Local release archives and build output
+/Beta*/
+/Beta*.zip
+/output/
+/tmp/

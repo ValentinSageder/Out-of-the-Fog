@@ -1,95 +1,132 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, repeat_disable, filter_linear;
 
-uniform vec3 evening_tint : source_color = vec3(1.08, 0.86, 0.55);
-uniform float evening_strength : hint_range(0.0, 1.0) = 0.24;
-uniform float contrast : hint_range(0.8, 1.4) = 1.12;
-uniform float global_darkness : hint_range(0.0, 0.7) = 0.28;
+uniform vec3 evening_tint : source_color = vec3(1.0, 1.0, 1.0);
+uniform float evening_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float contrast : hint_range(0.8, 1.4) = 1.0;
+uniform float global_darkness : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 forest_tint : source_color = vec3(0.72, 1.08, 0.74);
+uniform float forest_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float saturation : hint_range(0.5, 1.5) = 1.0;
+uniform float exposure : hint_range(0.5, 1.4) = 1.0;
+uniform float cloud_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 sunlight_tint : source_color = vec3(1.0, 0.88, 0.52);
+uniform float sunlight_strength : hint_range(0.0, 0.5) = 0.0;
+uniform float canopy_shadow_strength : hint_range(0.0, 0.5) = 0.0;
+uniform vec3 mist_tint : source_color = vec3(0.42, 0.64, 0.47);
 
-uniform float shadow_strength : hint_range(0.0, 1.0) = 0.33;
-uniform float shadow_scale : hint_range(0.5, 8.0) = 2.8;
-uniform float shadow_speed : hint_range(0.0, 0.3) = 0.025;
-
-uniform float heat_strength : hint_range(0.0, 0.05) = 0.012;
-uniform vec2 wind_dir = vec2(0.9, 0.3);
+uniform float shadow_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float shadow_scale : hint_range(0.5, 8.0) = 1.0;
+uniform float shadow_speed : hint_range(0.0, 0.3) = 0.0;
+uniform float heat_strength : hint_range(0.0, 0.05) = 0.0;
+uniform vec2 wind_dir = vec2(0.0, 0.0);
 uniform vec2 flow_offset = vec2(0.0, 0.0);
 uniform vec2 world_offset = vec2(0.0, 0.0);
-
-uniform float vignette_strength : hint_range(0.0, 1.0) = 0.14;
+uniform float vignette_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float rain_strength : hint_range(0.0, 1.0) = 0.0;
-uniform float rain_speed : hint_range(0.0, 4.0) = 1.0;
+uniform float rain_speed : hint_range(0.0, 4.0) = 0.0;
 uniform float mist_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float lightning_flash : hint_range(0.0, 1.0) = 0.0;
 
-float hash(vec2 p) {
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.45);
+uniform vec2 player_screen_uv = vec2(0.5, 0.5);
+uniform float player_light_radius : hint_range(0.02, 0.7) = 0.16;
+uniform float player_light_softness : hint_range(0.005, 0.35) = 0.12;
+uniform float player_light_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 player_light_tint : source_color = vec3(1.0, 0.72, 0.38);
+uniform vec3 player_core_tint : source_color = vec3(1.0, 0.86, 0.60);
+uniform float player_flicker_strength : hint_range(0.0, 0.5) = 0.0;
+uniform float player_flicker_speed : hint_range(0.0, 12.0) = 0.0;
+uniform float player_on_cliff : hint_range(0.0, 1.0) = 0.0;
+
+uniform vec3 reveal_points[24];
+uniform int reveal_count = 0;
+uniform float reveal_softness : hint_range(0.002, 0.16) = 0.04;
+uniform float reveal_boost : hint_range(0.0, 1.5) = 0.20;
+
+float radial_light(vec2 uv, vec2 center, float radius, float softness) {
+	float d = distance(uv, center);
+	return 1.0 - smoothstep(radius, radius + softness, d);
+}
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
 }
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	float a = hash(i);
-	float b = hash(i + vec2(1.0, 0.0));
-	float c = hash(i + vec2(0.0, 1.0));
-	float d = hash(i + vec2(1.0, 1.0));
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
-}
-
-float fbm(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 4; i++) {
-		v += a * noise(p);
-		p = p * 2.03 + vec2(9.7, 6.3);
-		a *= 0.52;
-	}
-	return v;
+float forest_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 local = fract(p);
+	local = local * local * (3.0 - 2.0 * local);
+	float a = hash21(cell);
+	float b = hash21(cell + vec2(1.0, 0.0));
+	float c = hash21(cell + vec2(0.0, 1.0));
+	float d = hash21(cell + vec2(1.0, 1.0));
+	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
 }
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
-	vec3 col = texture(SCREEN_TEXTURE, uv).rgb;
-	col = (col - 0.5) * contrast + 0.5;
+	float heat_ground = smoothstep(0.32, 1.0, uv.y);
+	float heat_wave = sin(uv.y * 30.0 + TIME * 2.4 + sin(uv.x * 6.0)) + sin(uv.y * 54.0 - TIME * 3.0 + uv.x * 12.0) * 0.32;
+	vec2 heat_offset = vec2(heat_wave * heat_strength * heat_ground * 0.00125, 0.0);
+	vec3 base = texture(SCREEN_TEXTURE, uv + heat_offset).rgb;
+	vec3 col = (base - 0.5) * contrast + 0.5;
+	float luminance = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(vec3(luminance), col, saturation);
+	float green_mask = smoothstep(-0.08, 0.24, base.g - max(base.r, base.b));
+	float forest_mix = forest_strength * mix(0.42, 1.0, green_mask);
+	col = mix(col, col * forest_tint, forest_mix);
 	col = mix(col, col * evening_tint, evening_strength);
 
-	float t = TIME * shadow_speed;
-	vec2 flow = normalize(wind_dir);
-	vec2 world_uv = uv + world_offset;
+	vec2 forest_uv = uv + world_offset;
+	vec2 drifting_uv = forest_uv + flow_offset * 0.018;
+	float broad_canopy = forest_noise(drifting_uv * vec2(6.0, 4.2));
+	float fine_canopy = forest_noise(drifting_uv * vec2(13.0, 9.0) + 4.7);
+	float canopy = smoothstep(0.30, 0.78, broad_canopy * 0.72 + fine_canopy * 0.28);
+	col *= 1.0 - canopy * canopy_shadow_strength;
 
-	float s1 = fbm(world_uv * shadow_scale + flow * t + flow_offset);
-	float s2 = fbm(world_uv * (shadow_scale * 1.9) - flow.yx * t * 1.2 + flow_offset * 1.2);
-	float shadow_field = smoothstep(0.52, 0.84, s1 * 0.66 + s2 * 0.4);
-	col *= 1.0 - shadow_field * shadow_strength;
+	float beam_wave = 0.5 + 0.5 * sin((forest_uv.x * 7.0 + forest_uv.y * 2.15) * 6.28318);
+	float beam_breakup = forest_noise(forest_uv * vec2(4.2, 2.4) + vec2(1.7, 8.3));
+	float sunbeam = smoothstep(0.72, 0.98, beam_wave) * mix(0.35, 1.0, beam_breakup);
+	sunbeam *= 1.0 - smoothstep(0.08, 1.05, uv.y);
+	col += sunlight_tint * sunbeam * sunlight_strength;
 
-	float rain_time = TIME * rain_speed;
-	vec2 rain_uv = world_uv * vec2(18.0, 30.0);
-	rain_uv += vec2(-rain_time * 1.8, rain_time * 8.0);
-	float rain_noise = fbm(rain_uv + vec2(flow_offset.x * 4.0, flow_offset.y * 6.0));
-	float rain_lines = smoothstep(0.73, 0.93, rain_noise);
-	float rain_mask = smoothstep(0.12, 0.92, uv.y);
-	col = mix(col, col + vec3(0.08, 0.10, 0.14) * rain_lines, rain_strength * rain_mask * 0.32);
+	float mist_noise = forest_noise(drifting_uv * vec2(4.5, 2.2) + 11.0);
+	float mist_band = smoothstep(0.24, 1.0, uv.y) * smoothstep(0.28, 0.78, mist_noise);
+	col = mix(col, mist_tint, mist_band * mist_strength * 0.30);
+	float cloud_field = forest_noise(forest_uv * vec2(2.4, 1.7) + flow_offset * 0.006);
+	float cloud_mask = smoothstep(0.30, 0.76, cloud_field) * cloud_strength;
+	col = mix(col, col * vec3(0.76, 0.88, 0.84), cloud_mask * 0.32);
+	col = mix(col, col * vec3(0.78, 0.91, 1.02), rain_strength * 0.13);
+	col = mix(col, col * vec3(1.045, 0.985, 0.84), heat_strength * heat_ground * 4.0);
+	col *= exposure;
 
-	vec2 heat_uv = uv;
-	heat_uv.x += (noise(world_uv * 9.0 + vec2(TIME * 0.21, 0.0)) - 0.5) * heat_strength;
-	heat_uv.y += (noise(world_uv * 7.0 + vec2(0.0, TIME * 0.17)) - 0.5) * heat_strength * 0.45;
-	vec3 warped = texture(SCREEN_TEXTURE, heat_uv).rgb;
-	col = mix(col, warped, 0.08);
+	float player_core = radial_light(uv, player_screen_uv, player_light_radius * 0.54, player_light_softness * 0.55);
+	float player_halo = radial_light(uv, player_screen_uv, player_light_radius, player_light_softness);
+	float player_flicker = 1.0 + sin(TIME * player_flicker_speed) * player_flicker_strength;
+	float light_mask = clamp(max(player_core, player_halo * 0.72) * player_light_strength * player_flicker, 0.0, 1.0);
 
-	float mist = fbm(world_uv * 3.8 + vec2(TIME * 0.015, -TIME * 0.022) + flow_offset * 0.6);
-	float mist_field = smoothstep(0.42, 0.88, mist) * mist_strength;
-	col = mix(col, col + vec3(0.05, 0.07, 0.08), mist_field * 0.28);
+	float reveal_mask = 0.0;
+	for (int i = 0; i < 24; i++) {
+		if (i >= reveal_count) {
+			break;
+		}
+		vec3 point_data = reveal_points[i];
+		float point_light = radial_light(uv, point_data.xy, point_data.z, reveal_softness);
+		reveal_mask = max(reveal_mask, point_light);
+	}
+	light_mask = max(light_mask, reveal_mask);
 
-	col *= 1.0 - global_darkness;
-	col += vec3(0.18, 0.20, 0.24) * lightning_flash;
+	float darkness = clamp(global_darkness, 0.0, 0.95);
+	col *= 1.0 - (darkness * (1.0 - light_mask));
+	col += player_light_tint * player_halo * player_light_strength * darkness * 0.18;
+	col += player_core_tint * player_core * player_light_strength * darkness * 0.14;
+	col += vec3(0.30, 0.62, 0.78) * reveal_mask * reveal_boost * darkness;
+	float vignette = smoothstep(0.42, 0.96, distance(uv, vec2(0.5)) * 1.42);
+	col *= 1.0 - vignette * vignette_strength * 0.42;
 
-	float edge = distance(uv, vec2(0.5));
-	float vignette = smoothstep(0.36, 0.82, edge);
-	col *= 1.0 - vignette * vignette_strength;
-
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(max(col, vec3(0.0)), 1.0);
 }

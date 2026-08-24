@@ -22,7 +22,7 @@ func _play_walk_animation(direction: Vector2) -> void:
 		return
 	if abs(direction.x) > abs(direction.y):
 		$AnimatedSprite2D.play("walk_side")
-		$AnimatedSprite2D.flip_h = direction.x < 0
+		$AnimatedSprite2D.flip_h = direction.x > 0
 	else:
 		if direction.y < 0:
 			$AnimatedSprite2D.play("walk_front")

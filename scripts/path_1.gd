@@ -1,5 +1,7 @@
 extends Node2D
 
+const PHYSICS_LAYERS := preload("res://scripts/collision_layers.gd")
+
 const DEFAULT_SLIME_SCENE := preload("res://scenes/enemy.tscn")
 const DEFAULT_TEST_SPECIAL_SLIME_SCENE := preload("res://scenes/Enemies/slime1_craftpix.tscn")
 const SLIME_SCENES: Array[PackedScene] = [
@@ -14,12 +16,17 @@ const ORC_SCENES: Array[PackedScene] = [
 ]
 const TARO_SCENE := preload("res://scenes/World/Taro.tscn")
 const SLIME_SLAYER_BOSS_SCENE := preload("res://scenes/Enemies/slime_slayer_boss.tscn")
+const WILDLIFE_SCENE := preload("res://scenes/Wildlife/wildlife_animal.tscn")
+const DEER_RESPAWN_INTERVAL := 18.0
+const TARGET_DEER_COUNT := 4
 const SCENE_FORREST := "res://scenes/World/forrest.tscn"
 const SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
-const SCENE_DUNGEON_1 := "res://dungeon_1.tscn"
-const SCENE_DUNGEON_1_ETAGE_2 := "res://dungeon_1_etage_x.tscn"
-const ATMOSPHERE_SHADER_PATH := "res://shaders/atmo_night_fog.gdshader"
+const SCENE_DUNGEON_1 := "res://scenes/dungeon_1.tscn"
+const SCENE_DUNGEON_1_ETAGE_2 := "res://scenes/dungeon_1_etage_x.tscn"
+const FORREST_ATMO_SHADER_PATH := "res://shaders/forrest_atmosphere.gdshader"
+const FORREST_NIGHT_ATMO_SHADER_PATH := "res://shaders/forrest_night_atmosphere.gdshader"
 const AUTUMN_STYLE_SHADER_PATH := "res://shaders/path1_autumn_style.gdshader"
+const FOLIAGE_WIND_SHADER := preload("res://shaders/foliage_wind.gdshader")
 const PATH_1_MUSIC_PATHS: Array[String] = [
 	"res://music/path_1.mp3",
 	"res://music/Path_1.mp3"
@@ -51,6 +58,11 @@ const DUNGEON_SLIME_CORE_DROP_CHANCE := 0.18
 const DUNGEON_SPAWN_AREA_MARGIN := 54.0
 const DUNGEON_AUTOCLEAR_ATTACK_INTERVAL := 0.12
 const DUNGEON_AUTOCLEAR_WARP_DELAY := 1.45
+const DUNGEON_MAINTENANCE_INTERVAL := 0.20
+const DUNGEON_ATMOSPHERE_INTERVAL := 0.05
+const PATH1_MAX_COMBAT_INT := 9000000000000000000
+const NIGHT_REVEAL_POINT_LIMIT := 24
+const CLIFF_MASK_PADDING_CELLS := 2
 const TRANSITION_AREA_PATHS := [
 	"ground/cliff/ysort/forrest_transition_point",
 	"ground/cliff/ysort/Dungeon_1_transition_point",
@@ -64,6 +76,10 @@ const TRANSITION_AREA_PATHS := [
 @export var taro_spawn_interval: float = 12.0
 @export var max_slimes: int = 4
 @export var max_taros: int = 2
+@export_range(0.0, 1.0, 0.01) var night_extreme_spawn_threshold: float = 0.55
+@export var night_extreme_max_slimes: int = 28
+@export var night_extreme_spawn_burst: int = 6
+@export_range(0.05, 1.0, 0.01) var night_extreme_spawn_interval_multiplier: float = 0.28
 @export var spawn_min_radius: float = 220.0
 @export var spawn_max_radius: float = 620.0
 @export_range(0.0, 1.0, 0.01) var special_slime_spawn_chance: float = 0.42
@@ -71,8 +87,10 @@ const TRANSITION_AREA_PATHS := [
 @export var spawn_test_special_slime_on_start: bool = true
 @export var test_special_slime_offset: Vector2 = Vector2(160.0, 0.0)
 @export var test_special_slime_scene: PackedScene = DEFAULT_TEST_SPECIAL_SLIME_SCENE
-@export var dungeon_floor_level_bonus: int = 2
-@export_range(0.0, 1.0, 0.01) var dungeon_floor_stat_bonus: float = 0.22
+@export var dungeon_floor_level_bonus: int = 1
+@export var dungeon_floor_level_interval: int = 10
+@export_range(0.0, 0.1, 0.001) var dungeon_floor_stat_bonus_per_floor: float = 0.01
+@export_range(0.0, 0.1, 0.001) var dungeon_floor_xp_bonus_per_floor: float = 0.005
 @export var dungeon_floor_base_max_slimes: int = 4
 @export var dungeon_floor_max_slimes_cap: int = 20
 @export var dungeon_floor_slime_gain_per_floor: int = 2
@@ -86,6 +104,8 @@ var _taro_timer: Timer
 var _spawn_rng := RandomNumberGenerator.new()
 var _spawned_slimes: Array[Node2D] = []
 var _spawned_taros: Array[Node2D] = []
+var _spawned_wildlife: Array[Node2D] = []
+var _deer_respawn_cooldown: float = DEER_RESPAWN_INTERVAL
 var _quest_spawn_cooldown: float = 0.0
 var _schild_node: Node2D
 var _schild_bubble_root: Node2D
@@ -95,6 +115,16 @@ var _schild_bubble_tail: Polygon2D
 var _atmo_layer: CanvasLayer
 var _atmo_rect: ColorRect
 var _atmo_material: ShaderMaterial
+var _atmo_day_shader: Shader
+var _atmo_night_shader: Shader
+var _atmo_using_night_shader: bool = false
+var _foliage_wind_material: ShaderMaterial
+var _night_reveal_points := PackedVector3Array()
+var _ground_tilemap: TileMapLayer
+var _cliff_tilemap: TileMapLayer
+var _cliff_mask_texture: Texture2D
+var _cliff_mask_origin: Vector2 = Vector2.ZERO
+var _cliff_mask_world_size: Vector2 = Vector2.ONE
 var _fog_flow_offset: Vector2 = Vector2.ZERO
 var _autumn_style_layer: CanvasLayer
 var _autumn_style_rect: ColorRect
@@ -105,12 +135,20 @@ var _autumn_particles_near: GPUParticles2D
 var _rain_particles_far: GPUParticles2D
 var _rain_particles_near: GPUParticles2D
 var _rain_texture: Texture2D
+var _weather_cloud: float = 0.0
+var _weather_mist: float = 0.0
+var _weather_rain: float = 0.0
+var _weather_wind: float = 0.18
+var _weather_heat: float = 0.0
+var _weather_storm: float = 0.0
 var _floor_slimes_spawned_total: int = 0
 var _floor_slimes_killed: int = 0
 var _floor_clear_reward_granted: bool = false
 var _slime_slayer_boss: Node2D
 var _dungeon_autoclear_attack_cooldown: float = 0.0
 var _dungeon_autoclear_warp_at: float = -1.0
+var _dungeon_maintenance_cooldown: float = 0.0
+var _dungeon_atmosphere_cooldown: float = 0.0
 @export var schild_hint_distance: float = 130.0
 
 func _ready() -> void:
@@ -129,27 +167,32 @@ func _ready() -> void:
 		global.tutorial_path1_shown = true
 		global.queue_tutorial_text("Your adventure starts here.")
 	_player = get_node_or_null("ground/cliff/ysort/player")
+	_setup_terrain_visibility_data()
 	if _should_skip_room_entry_text() and _player != null and _player.has_method("skip_all_tutorial_prompts"):
 		_player.call_deferred("skip_all_tutorial_prompts")
 	_ensure_spawn_root()
+	call_deferred("_spawn_initial_wildlife")
 	_try_start_slime_slayer_encounter()
 	_try_spawn_test_special_slime_on_start()
 	_setup_spawner_timers()
-	_spawn_initial_floor_slimes()
+	call_deferred("_spawn_initial_floor_slimes")
 	_prepare_scene_taro_levels()
 	_setup_schild_hint()
 	_ensure_transition_signal_connections()
 	_sync_transition_collision_masks()
 	_setup_atmosphere_overlay()
 	_setup_autumn_style_overlay()
+	_setup_foliage_wind()
 	_setup_autumn_leaves()
 	_setup_path_rain()
+	_update_valley_weather(0.0, true)
 	var viewport := get_viewport()
 	if viewport != null:
 		var resize_call := Callable(self, "_on_viewport_resized")
 		if not viewport.size_changed.is_connected(resize_call):
 			viewport.size_changed.connect(resize_call)
 	_on_viewport_resized()
+	_apply_day_night_atmosphere()
 	call_deferred("_post_ready_transition_fix")
 
 func _try_spawn_test_special_slime_on_start() -> void:
@@ -174,17 +217,38 @@ func _try_spawn_test_special_slime_on_start() -> void:
 		_register_spawned_slime(enemy_instance as Node2D, false)
 
 func _process(delta: float) -> void:
+	if not _is_dungeon_scene():
+		_update_wildlife_respawns(delta)
 	if _quest_spawn_cooldown > 0.0:
 		_quest_spawn_cooldown = maxf(0.0, _quest_spawn_cooldown - delta)
 	else:
 		_try_spawn_active_slayer_quest()
 	_update_schild_hint()
 	_cleanup_slime_slayer_boss_reference()
-	_update_encounter_music()
-	_fog_flow_offset += Vector2(0.030, -0.012) * delta
-	if _atmo_material != null:
-		_atmo_material.set_shader_parameter("flow_offset", _fog_flow_offset)
-	_update_atmosphere_overlay()
+	var is_dungeon := _is_dungeon_scene()
+	if is_dungeon:
+		_dungeon_maintenance_cooldown = maxf(0.0, _dungeon_maintenance_cooldown - delta)
+		_dungeon_atmosphere_cooldown = maxf(0.0, _dungeon_atmosphere_cooldown - delta)
+		if _dungeon_maintenance_cooldown <= 0.0:
+			_dungeon_maintenance_cooldown = DUNGEON_MAINTENANCE_INTERVAL
+			_cleanup_spawn_arrays()
+			_update_encounter_music()
+		if _dungeon_atmosphere_cooldown <= 0.0:
+			_dungeon_atmosphere_cooldown = DUNGEON_ATMOSPHERE_INTERVAL
+			_fog_flow_offset += Vector2(0.030, -0.012) * DUNGEON_ATMOSPHERE_INTERVAL
+			if _atmo_material != null:
+				_atmo_material.set_shader_parameter("flow_offset", _fog_flow_offset)
+			_update_atmosphere_overlay()
+			_apply_day_night_atmosphere()
+	else:
+		_update_encounter_music()
+		_update_valley_weather(delta)
+		_fog_flow_offset += Vector2(0.030, -0.012) * delta
+		if _atmo_material != null:
+			_atmo_material.set_shader_parameter("flow_offset", _fog_flow_offset)
+		_update_path1_night_spawn_state()
+		_update_atmosphere_overlay()
+		_apply_day_night_atmosphere()
 	_update_dungeon_autoclear(delta)
 
 func _prepare_scene_taro_levels() -> void:
@@ -296,6 +360,7 @@ func _setup_spawner_timers() -> void:
 	_slime_timer.wait_time = slime_spawn_interval
 	add_child(_slime_timer)
 	_slime_timer.timeout.connect(_on_slime_spawn_timer_timeout)
+	_update_path1_night_spawn_state()
 	if not _is_slime_slayer_encounter_active():
 		_slime_timer.start()
 
@@ -307,6 +372,93 @@ func _setup_spawner_timers() -> void:
 	add_child(_taro_timer)
 	_taro_timer.timeout.connect(_on_taro_spawn_timer_timeout)
 	_taro_timer.start()
+
+func _spawn_initial_wildlife() -> void:
+	if _is_dungeon_scene():
+		return
+	if _spawn_root == null or not is_instance_valid(_spawn_root):
+		_ensure_spawn_root()
+	if _spawn_root == null or not is_instance_valid(_spawn_root):
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+		if _player == null:
+			return
+	_cleanup_wildlife_array()
+	if not _spawned_wildlife.is_empty():
+		return
+	_spawn_wildlife_kind(&"fox", 2)
+	_spawn_wildlife_kind(&"deer", 4)
+	_spawn_wildlife_kind(&"turkey", 1)
+
+func _spawn_wildlife_kind(kind_value: StringName, count: int) -> void:
+	if WILDLIFE_SCENE == null or _spawn_root == null:
+		return
+	for _i in range(maxi(0, count)):
+		var spawn_position := _pick_wildlife_spawn_position_for_kind(kind_value)
+		if spawn_position == Vector2.ZERO:
+			spawn_position = _pick_spawn_position()
+		if spawn_position == Vector2.ZERO:
+			continue
+		var animal_instance := WILDLIFE_SCENE.instantiate()
+		if animal_instance == null or not (animal_instance is Node2D):
+			continue
+		var animal_node := animal_instance as Node2D
+		animal_node.global_position = spawn_position
+		_spawn_root.add_child(animal_node)
+		if animal_node.has_method("configure_animal"):
+			animal_node.call("configure_animal", kind_value, _player)
+		_spawned_wildlife.append(animal_node)
+
+func _pick_wildlife_spawn_position_for_kind(kind_value: StringName) -> Vector2:
+	var min_radius := 170.0
+	var max_radius := 520.0
+	var attempts := 28
+	if kind_value == &"fox":
+		min_radius = 120.0
+		max_radius = 320.0
+		attempts = 52
+	elif kind_value == &"deer":
+		min_radius = 220.0
+		max_radius = 430.0
+		attempts = 40
+	elif kind_value == &"turkey":
+		min_radius = 200.0
+		max_radius = 350.0
+		attempts = 34
+	return _pick_spawn_position_in_range(min_radius, max_radius, attempts)
+
+func _count_wildlife_kind(kind_value: StringName) -> int:
+	_cleanup_wildlife_array()
+	var count := 0
+	for wildlife in _spawned_wildlife:
+		if wildlife == null or not is_instance_valid(wildlife):
+			continue
+		if StringName(wildlife.get("animal_kind")) != kind_value:
+			continue
+		if wildlife.has_method("is_tamed") and bool(wildlife.call("is_tamed")):
+			continue
+		count += 1
+	return count
+
+func _update_wildlife_respawns(delta: float) -> void:
+	_deer_respawn_cooldown = maxf(0.0, _deer_respawn_cooldown - delta)
+	if _deer_respawn_cooldown > 0.0:
+		return
+	_deer_respawn_cooldown = DEER_RESPAWN_INTERVAL
+	if _is_dungeon_scene():
+		return
+	if _spawn_root == null or not is_instance_valid(_spawn_root):
+		_ensure_spawn_root()
+	if _spawn_root == null or not is_instance_valid(_spawn_root):
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+	if _player == null or not is_instance_valid(_player):
+		return
+	if _count_wildlife_kind(&"deer") >= TARGET_DEER_COUNT:
+		return
+	_spawn_wildlife_kind(&"deer", 1)
 
 func _spawn_initial_floor_slimes() -> void:
 	if not _is_dungeon_etage_scene():
@@ -350,22 +502,23 @@ func _on_slime_spawn_timer_timeout() -> void:
 	if not _can_spawn_l4():
 		return
 	_cleanup_spawn_arrays()
-	var max_allowed_slimes := max_slimes
-	if _is_dungeon_etage_scene():
-		max_allowed_slimes = _get_dungeon_floor_slime_cap()
-	if _spawned_slimes.size() >= max_allowed_slimes:
-		return
-	var spawn_position := _pick_spawn_position()
-	if spawn_position == Vector2.ZERO:
-		return
-	var enemy_scene := _pick_random_path_enemy_scene()
-	if _is_dungeon_etage_scene():
-		enemy_scene = _pick_random_dungeon_floor_enemy_scene()
-	var enemy_instance := enemy_scene.instantiate()
-	enemy_instance.global_position = spawn_position
-	_spawn_root.add_child(enemy_instance)
-	if enemy_instance is Node2D:
-		_register_spawned_slime(enemy_instance as Node2D, false)
+	_update_path1_night_spawn_state()
+	for _i in range(_get_path1_spawn_burst_count()):
+		if _spawned_slimes.size() >= _get_current_slime_cap():
+			return
+		var spawn_position := _pick_spawn_position()
+		if spawn_position == Vector2.ZERO:
+			continue
+		var enemy_scene := _pick_random_path_enemy_scene()
+		if _is_dungeon_etage_scene():
+			enemy_scene = _pick_random_dungeon_floor_enemy_scene()
+		var enemy_instance := enemy_scene.instantiate()
+		if enemy_instance == null:
+			continue
+		enemy_instance.global_position = spawn_position
+		_spawn_root.add_child(enemy_instance)
+		if enemy_instance is Node2D:
+			_register_spawned_slime(enemy_instance as Node2D, false)
 
 func _register_spawned_slime(slime_node: Node2D, count_for_floor_total: bool) -> void:
 	if slime_node == null:
@@ -500,6 +653,35 @@ func _can_spawn_l4() -> bool:
 	var level_value: Variant = _player.get("level")
 	return int(level_value) >= min_level_for_spawners
 
+func _get_current_slime_cap() -> int:
+	if _is_dungeon_etage_scene():
+		return _get_dungeon_floor_slime_cap()
+	if _is_extreme_night_in_path1():
+		return maxi(max_slimes, night_extreme_max_slimes)
+	return max_slimes
+
+func _get_path1_spawn_burst_count() -> int:
+	if _is_extreme_night_in_path1():
+		return maxi(1, night_extreme_spawn_burst)
+	return 1
+
+func _get_path1_night_factor() -> float:
+	if _is_dungeon_scene():
+		return 0.0
+	return clampf(global.get_active_night_factor(), 0.0, 1.0)
+
+func _is_extreme_night_in_path1() -> bool:
+	return _get_path1_night_factor() >= night_extreme_spawn_threshold
+
+func _update_path1_night_spawn_state() -> void:
+	if _slime_timer == null or not is_instance_valid(_slime_timer):
+		return
+	var target_wait_time := slime_spawn_interval
+	if _is_extreme_night_in_path1():
+		target_wait_time = maxf(0.35, slime_spawn_interval * night_extreme_spawn_interval_multiplier)
+	if not is_equal_approx(_slime_timer.wait_time, target_wait_time):
+		_slime_timer.wait_time = target_wait_time
+
 func _cleanup_spawn_arrays() -> void:
 	var previous_slime_count := _spawned_slimes.size()
 	var alive_slimes: Array[Node2D] = []
@@ -519,6 +701,15 @@ func _cleanup_spawn_arrays() -> void:
 			alive_taros.append(e)
 	_spawned_taros = alive_taros
 
+	_cleanup_wildlife_array()
+
+func _cleanup_wildlife_array() -> void:
+	var alive_wildlife: Array[Node2D] = []
+	for e in _spawned_wildlife:
+		if e != null and is_instance_valid(e) and e.is_inside_tree():
+			alive_wildlife.append(e)
+	_spawned_wildlife = alive_wildlife
+
 func _update_dungeon_autoclear(delta: float) -> void:
 	if not _is_dungeon_etage_scene():
 		_dungeon_autoclear_attack_cooldown = 0.0
@@ -532,7 +723,6 @@ func _update_dungeon_autoclear(delta: float) -> void:
 		_dungeon_autoclear_attack_cooldown = 0.0
 		_dungeon_autoclear_warp_at = -1.0
 		return
-	_cleanup_spawn_arrays()
 	if _player.has_method("_trigger_lock_ability"):
 		_player.call("_trigger_lock_ability")
 	var targets := _get_dungeon_autoclear_targets()
@@ -743,11 +933,18 @@ func _get_dungeon_spawn_rect() -> Rect2:
 	return Rect2(position, size)
 
 func _is_position_free(pos: Vector2) -> bool:
+	if _player != null and is_instance_valid(_player) and pos.distance_to(_player.global_position) < 120.0:
+		return false
+	for wildlife in _spawned_wildlife:
+		if wildlife == null or not is_instance_valid(wildlife):
+			continue
+		if pos.distance_to(wildlife.global_position) < 96.0:
+			return false
 	var query := PhysicsPointQueryParameters2D.new()
 	query.position = pos
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
-	query.collision_mask = 1 | 2 | 3
+	query.collision_mask = PHYSICS_LAYERS.ACTOR_MOVEMENT_MASK
 	var result := get_world_2d().direct_space_state.intersect_point(query, 6)
 	return result.is_empty()
 
@@ -873,6 +1070,20 @@ func _current_scene_path() -> String:
 func _is_dungeon_scene() -> bool:
 	return _current_scene_path().to_lower().find("dungeon_1") != -1
 
+func _setup_foliage_wind() -> void:
+	if _is_dungeon_scene():
+		return
+	var foliage_layer := get_node_or_null("ground/cliff/ysort") as TileMapLayer
+	if foliage_layer == null:
+		return
+	# This layer inherits a parent material in the scene file; opt out so its
+	# foliage-only wind shader can render.
+	foliage_layer.use_parent_material = false
+	_foliage_wind_material = ShaderMaterial.new()
+	_foliage_wind_material.shader = FOLIAGE_WIND_SHADER
+	_foliage_wind_material.set_shader_parameter("wind_strength", _weather_wind)
+	foliage_layer.material = _foliage_wind_material
+
 func _is_dungeon_etage_scene() -> bool:
 	return _current_scene_path().to_lower().find("dungeon_1_etage_x.tscn") != -1
 
@@ -937,23 +1148,62 @@ func _apply_dungeon_floor_scaling_to_slime(enemy_node: Node) -> void:
 	if bonus_steps <= 0:
 		return
 	var level_value: Variant = enemy_node.get("level")
-	enemy_node.set("level", int(level_value) + (dungeon_floor_level_bonus * bonus_steps))
-	var stat_mult := pow(1.0 + dungeon_floor_stat_bonus, float(bonus_steps))
+	enemy_node.set("level", int(level_value) + _get_dungeon_enemy_level_bonus(floor_idx))
+	var stat_mult := _get_dungeon_enemy_stat_multiplier(floor_idx)
+	var xp_mult := _get_dungeon_enemy_xp_multiplier(floor_idx)
 	var base_hp: Variant = enemy_node.get("base_max_health")
 	var base_atk: Variant = enemy_node.get("base_attack")
 	var base_def: Variant = enemy_node.get("base_defense")
 	var base_xp: Variant = enemy_node.get("xp_reward")
-	enemy_node.set("base_max_health", int(round(float(base_hp) * stat_mult)))
-	enemy_node.set("base_attack", int(round(float(base_atk) * stat_mult)))
-	enemy_node.set("base_defense", int(round(float(base_def) * stat_mult)))
-	enemy_node.set("xp_reward", int(round(float(base_xp) * stat_mult)))
+	enemy_node.set("base_max_health", _safe_combat_int(float(base_hp) * stat_mult, 1))
+	enemy_node.set("base_attack", _safe_combat_int(float(base_atk) * stat_mult, 1))
+	enemy_node.set("base_defense", _safe_combat_int(float(base_def) * stat_mult, 0))
+	enemy_node.set("xp_reward", _safe_combat_int(float(base_xp) * xp_mult, 1))
 	if enemy_node.has_method("_recalculate_stats"):
 		enemy_node.call("_recalculate_stats", false)
 	if enemy_node.has_method("set"):
 		var max_hp: Variant = enemy_node.get("current_max_health")
-		enemy_node.set("current_health", int(max_hp))
+		enemy_node.set("current_health", _safe_variant_combat_int(max_hp, 1))
 	if enemy_node.has_method("_update_healthbar"):
 		enemy_node.call("_update_healthbar", false)
+
+func _get_dungeon_enemy_level_bonus(floor_idx: int) -> int:
+	var bonus_floors := maxi(0, floor_idx - 4)
+	if bonus_floors <= 0:
+		return 0
+	var interval := maxi(1, dungeon_floor_level_interval)
+	var level_steps := bonus_floors / interval
+	return dungeon_floor_level_bonus * level_steps
+
+func _get_dungeon_enemy_stat_multiplier(floor_idx: int) -> float:
+	var bonus_floors := maxi(0, floor_idx - 4)
+	return 1.0 + (float(bonus_floors) * dungeon_floor_stat_bonus_per_floor)
+
+func _get_dungeon_enemy_xp_multiplier(floor_idx: int) -> float:
+	var bonus_floors := maxi(0, floor_idx - 4)
+	return 1.0 + (float(bonus_floors) * dungeon_floor_xp_bonus_per_floor)
+
+func _safe_combat_int(value: float, minimum: int = 1) -> int:
+	if not is_finite(value):
+		return PATH1_MAX_COMBAT_INT
+	if value >= float(PATH1_MAX_COMBAT_INT):
+		return PATH1_MAX_COMBAT_INT
+	if value <= float(minimum):
+		return minimum
+	return int(round(value))
+
+func _safe_variant_combat_int(value: Variant, minimum: int = 1) -> int:
+	if value is int:
+		return maxi(minimum, value as int)
+	if value is float:
+		return _safe_combat_int(value as float, minimum)
+	if value is String:
+		var text := String(value)
+		if text.is_valid_float():
+			return _safe_combat_int(text.to_float(), minimum)
+		if text.is_valid_int():
+			return maxi(minimum, text.to_int())
+	return minimum
 
 func _ensure_transition_signal_connections() -> void:
 	_connect_area_signal_if_needed(
@@ -1129,8 +1379,8 @@ func _change_scene_safe(target_scene: String, allow_reload_same_scene: bool = fa
 		return
 	if not ResourceLoader.exists(scene_path):
 		# Dungeon fallback if old path names drifted.
-		if scene_path.find("dungeon_1_etage") != -1 and ResourceLoader.exists("res://dungeon_1_etage_x.tscn"):
-			scene_path = "res://dungeon_1_etage_x.tscn"
+		if scene_path.find("dungeon_1_etage") != -1 and ResourceLoader.exists("res://scenes/dungeon_1_etage_x.tscn"):
+			scene_path = "res://scenes/dungeon_1_etage_x.tscn"
 		else:
 			global.transition_scene = false
 			global.queue_tutorial_text("Scene fehlt: %s" % scene_path)
@@ -1147,7 +1397,7 @@ func _post_ready_transition_fix() -> void:
 
 func _setup_atmosphere_overlay() -> void:
 	_atmo_layer = CanvasLayer.new()
-	_atmo_layer.name = "PathFogLayer"
+	_atmo_layer.name = "PathLightingLayer"
 	_atmo_layer.layer = 0
 	add_child(_atmo_layer)
 
@@ -1160,22 +1410,39 @@ func _setup_atmosphere_overlay() -> void:
 	_atmo_rect.color = Color(1.0, 1.0, 1.0, 1.0)
 	_atmo_layer.add_child(_atmo_rect)
 
-	var shader := load(ATMOSPHERE_SHADER_PATH) as Shader
-	if shader == null:
+	_atmo_day_shader = load(FORREST_ATMO_SHADER_PATH) as Shader
+	_atmo_night_shader = load(FORREST_NIGHT_ATMO_SHADER_PATH) as Shader
+	if _atmo_day_shader == null:
 		return
 	_atmo_material = ShaderMaterial.new()
-	_atmo_material.shader = shader
-	_atmo_material.set_shader_parameter("night_tint", Color(0.30, 0.26, 0.17, 1.0))
-	_atmo_material.set_shader_parameter("night_strength", 0.14)
-	_atmo_material.set_shader_parameter("saturation", 0.80)
-	_atmo_material.set_shader_parameter("fog_density", 0.52)
-	_atmo_material.set_shader_parameter("fog_scale", 5.6)
-	_atmo_material.set_shader_parameter("fog_speed", 0.035)
-	_atmo_material.set_shader_parameter("vignette_strength", 0.11)
-	_atmo_material.set_shader_parameter("light_strength", 0.0)
+	_atmo_material.shader = _atmo_day_shader
+	_atmo_material.set_shader_parameter("evening_tint", Vector3(0.76, 0.84, 0.98))
+	_atmo_material.set_shader_parameter("evening_strength", 0.36)
+	_atmo_material.set_shader_parameter("contrast", 1.06)
+	_atmo_material.set_shader_parameter("global_darkness", 0.42)
+	_atmo_material.set_shader_parameter("forest_tint", Vector3(0.92, 1.02, 0.88))
+	_atmo_material.set_shader_parameter("forest_strength", 0.10)
+	_atmo_material.set_shader_parameter("saturation", 1.08)
+	_atmo_material.set_shader_parameter("exposure", 1.06)
+	_atmo_material.set_shader_parameter("cloud_strength", 0.0)
+	_atmo_material.set_shader_parameter("sunlight_tint", Vector3(1.0, 0.88, 0.58))
+	_atmo_material.set_shader_parameter("sunlight_strength", 0.06)
+	_atmo_material.set_shader_parameter("canopy_shadow_strength", 0.04)
+	_atmo_material.set_shader_parameter("mist_tint", Vector3(0.64, 0.72, 0.68))
+	_atmo_material.set_shader_parameter("shadow_strength", 0.0)
+	_atmo_material.set_shader_parameter("shadow_scale", 1.0)
+	_atmo_material.set_shader_parameter("shadow_speed", 0.0)
+	_atmo_material.set_shader_parameter("heat_strength", _weather_heat * 0.020)
+	_atmo_material.set_shader_parameter("wind_dir", Vector2(0.72, 0.48))
+	_atmo_material.set_shader_parameter("vignette_strength", 0.0)
+	_atmo_material.set_shader_parameter("rain_strength", 0.0)
+	_atmo_material.set_shader_parameter("rain_speed", 0.0)
+	_atmo_material.set_shader_parameter("mist_strength", 0.0)
 	_atmo_material.set_shader_parameter("flow_offset", _fog_flow_offset)
 	_atmo_material.set_shader_parameter("world_offset", Vector2.ZERO)
 	_atmo_rect.material = _atmo_material
+	_apply_terrain_visibility_shader_params(Vector2.ZERO)
+	_apply_day_night_atmosphere()
 
 func _setup_autumn_style_overlay() -> void:
 	_autumn_style_layer = CanvasLayer.new()
@@ -1198,6 +1465,7 @@ func _setup_autumn_style_overlay() -> void:
 	_autumn_style_material = ShaderMaterial.new()
 	_autumn_style_material.shader = shader
 	_autumn_style_rect.material = _autumn_style_material
+	_apply_valley_style_parameters()
 
 func _on_viewport_resized() -> void:
 	if _atmo_rect == null or not is_instance_valid(_atmo_rect):
@@ -1206,11 +1474,15 @@ func _on_viewport_resized() -> void:
 	if vp == null:
 		return
 	var vp_size := vp.get_visible_rect().size
-	_atmo_rect.position = Vector2.ZERO
-	_atmo_rect.size = vp_size
+	_atmo_rect.offset_left = 0.0
+	_atmo_rect.offset_top = 0.0
+	_atmo_rect.offset_right = 0.0
+	_atmo_rect.offset_bottom = 0.0
 	if _autumn_style_rect != null and is_instance_valid(_autumn_style_rect):
-		_autumn_style_rect.position = Vector2.ZERO
-		_autumn_style_rect.size = vp_size
+		_autumn_style_rect.offset_left = 0.0
+		_autumn_style_rect.offset_top = 0.0
+		_autumn_style_rect.offset_right = 0.0
+		_autumn_style_rect.offset_bottom = 0.0
 	_update_autumn_leaf_extents(vp_size)
 	_update_rain_extents(vp_size)
 	_update_weather_fx_anchor()
@@ -1230,6 +1502,351 @@ func _update_atmosphere_overlay() -> void:
 		-canvas_origin.y / vp_size.y
 	)
 	_atmo_material.set_shader_parameter("world_offset", world_offset)
+	_apply_terrain_visibility_shader_params(vp_size)
+	if _atmo_using_night_shader:
+		_update_night_visibility_overlay(vp_size)
+
+func _apply_day_night_atmosphere() -> void:
+	if _atmo_material == null:
+		return
+	var cycle_state := global.get_current_world_day_cycle_state()
+	var daylight := float(cycle_state.get("daylight", 1.0))
+	var night := float(cycle_state.get("night", 0.0))
+	var dawn := float(cycle_state.get("dawn", 0.0))
+	var dusk := float(cycle_state.get("dusk", 0.0))
+	var twilight := maxf(dawn, dusk)
+	_sync_atmo_shader_variant(night, twilight)
+	var day_tint := Vector3(0.98, 1.02, 0.94)
+	var dawn_tint := Vector3(1.08, 0.98, 0.76)
+	var dusk_tint := Vector3(1.10, 0.84, 0.64)
+	var night_tint := Vector3(0.40, 0.55, 0.78)
+	var tint := day_tint.lerp(dawn_tint, dawn)
+	tint = tint.lerp(dusk_tint, dusk)
+	tint = tint.lerp(night_tint, night)
+	_atmo_material.set_shader_parameter("evening_tint", tint)
+	_atmo_material.set_shader_parameter("evening_strength", 0.06 + twilight * 0.18 + night * 0.42)
+	_atmo_material.set_shader_parameter("forest_tint", Vector3(0.92, 1.02, 0.88).lerp(Vector3(0.62, 0.77, 0.78), night))
+	_atmo_material.set_shader_parameter("forest_strength", lerpf(0.10, 0.18, night))
+	_atmo_material.set_shader_parameter("saturation", lerpf(1.08, 0.88, night) - _weather_rain * 0.07)
+	_atmo_material.set_shader_parameter("exposure", lerpf(1.08, 0.80, night) + dawn * 0.04 - _weather_cloud * 0.08)
+	_atmo_material.set_shader_parameter("cloud_strength", _weather_cloud)
+	_atmo_material.set_shader_parameter("contrast", lerpf(1.04, 1.11, night))
+	_atmo_material.set_shader_parameter("global_darkness", clampf(lerpf(0.05, 0.68, night) + _weather_cloud * 0.08, 0.0, 0.82))
+	_atmo_material.set_shader_parameter("sunlight_tint", Vector3(1.0, 0.90, 0.62).lerp(Vector3(1.0, 0.68, 0.38), dusk))
+	_atmo_material.set_shader_parameter("sunlight_strength", (daylight * 0.065 + dawn * 0.06 + dusk * 0.045) * (1.0 - _weather_cloud * 0.82))
+	_atmo_material.set_shader_parameter("canopy_shadow_strength", 0.035 * (1.0 - _weather_cloud * 0.45))
+	_atmo_material.set_shader_parameter("mist_tint", Vector3(0.66, 0.74, 0.70).lerp(Vector3(0.30, 0.42, 0.52), night))
+	_atmo_material.set_shader_parameter("shadow_strength", 0.0)
+	_atmo_material.set_shader_parameter("heat_strength", 0.0)
+	_atmo_material.set_shader_parameter("vignette_strength", lerpf(0.08, 0.26, night))
+	_atmo_material.set_shader_parameter("mist_strength", 0.05 + dawn * 0.08 + _weather_mist * 0.24 + _weather_rain * 0.07)
+	_atmo_material.set_shader_parameter("rain_strength", _weather_rain)
+	_atmo_material.set_shader_parameter("rain_speed", lerpf(1.0, 2.6, _weather_rain))
+	_atmo_material.set_shader_parameter("lightning_flash", 0.0)
+	_apply_valley_style_parameters(cycle_state)
+	if _atmo_using_night_shader:
+		_atmo_material.set_shader_parameter("player_light_radius", lerpf(0.10, 0.145, night))
+		_atmo_material.set_shader_parameter("player_light_softness", lerpf(0.075, 0.12, night))
+		_atmo_material.set_shader_parameter("player_light_strength", 1.0)
+		_atmo_material.set_shader_parameter("player_light_tint", Vector3(1.0, 0.72, 0.38))
+		_atmo_material.set_shader_parameter("player_core_tint", Vector3(1.0, 0.87, 0.62))
+		_atmo_material.set_shader_parameter("player_flicker_strength", 0.11)
+		_atmo_material.set_shader_parameter("player_flicker_speed", 5.4)
+		_atmo_material.set_shader_parameter("reveal_softness", 0.034)
+		_atmo_material.set_shader_parameter("reveal_boost", 0.16)
+
+func _update_valley_weather(delta: float, immediate: bool = false) -> void:
+	var weather := global.get_current_world_weather_state()
+	var target_cloud := float(weather.get("cloud", 0.0))
+	var target_mist := float(weather.get("mist", 0.0))
+	var target_rain := float(weather.get("rain", 0.0))
+	var target_wind := float(weather.get("wind", 0.18))
+	var target_heat := float(weather.get("heat", 0.0))
+	var target_storm := float(weather.get("storm", 0.0))
+	if _is_dungeon_scene():
+		target_cloud = 0.0
+		target_mist = 0.0
+		target_rain = 0.0
+		target_wind = 0.0
+		target_heat = 0.0
+		target_storm = 0.0
+	if immediate:
+		_weather_cloud = target_cloud
+		_weather_mist = target_mist
+		_weather_rain = target_rain
+		_weather_wind = target_wind
+		_weather_heat = target_heat
+		_weather_storm = target_storm
+	else:
+		var blend_speed := delta * 0.24
+		_weather_cloud = move_toward(_weather_cloud, target_cloud, blend_speed)
+		_weather_mist = move_toward(_weather_mist, target_mist, blend_speed)
+		_weather_rain = move_toward(_weather_rain, target_rain, blend_speed)
+		_weather_wind = move_toward(_weather_wind, target_wind, blend_speed)
+		_weather_heat = move_toward(_weather_heat, target_heat, blend_speed)
+		_weather_storm = move_toward(_weather_storm, target_storm, blend_speed)
+	if _foliage_wind_material != null:
+		_foliage_wind_material.set_shader_parameter("wind_strength", _weather_wind)
+	var rain_visible := _weather_rain > 0.015 and not _is_dungeon_scene()
+	var rain_alpha := smoothstep(0.0, 0.34, _weather_rain)
+	if _rain_particles_far != null:
+		_rain_particles_far.emitting = rain_visible
+		_rain_particles_far.modulate = Color(1.0, 1.0, 1.0, rain_alpha)
+	if _rain_particles_near != null:
+		_rain_particles_near.emitting = rain_visible
+		_rain_particles_near.modulate = Color(1.0, 1.0, 1.0, rain_alpha)
+	var leaf_fall_strength := smoothstep(0.18, 0.95, _weather_wind)
+	_update_windblown_leaves(leaf_fall_strength)
+	var leaf_alpha := clampf(leaf_fall_strength * (1.0 - _weather_rain * 0.15), 0.0, 1.0)
+	if _autumn_particles_far != null:
+		_autumn_particles_far.modulate = Color(1.0, 1.0, 1.0, leaf_alpha)
+	if _autumn_particles_near != null:
+		_autumn_particles_near.modulate = Color(1.0, 1.0, 1.0, leaf_alpha)
+
+func _update_windblown_leaves(fall_strength: float) -> void:
+	var wind_active := fall_strength > 0.015 and not _is_dungeon_scene()
+	_apply_wind_to_leaf_particles(_autumn_particles_far, wind_active, fall_strength, 96, 22.0, 38.0)
+	_apply_wind_to_leaf_particles(_autumn_particles_near, wind_active, fall_strength, 54, 36.0, 62.0)
+
+func _apply_wind_to_leaf_particles(
+	particles: GPUParticles2D,
+	wind_active: bool,
+	fall_strength: float,
+	peak_amount: int,
+	base_speed_min: float,
+	base_speed_max: float
+) -> void:
+	if particles == null or not is_instance_valid(particles):
+		return
+	particles.emitting = wind_active
+	particles.amount = maxi(1, roundi(lerpf(4.0, float(peak_amount), fall_strength)))
+	particles.lifetime = lerpf(12.0, 5.0, fall_strength)
+	if not (particles.process_material is ParticleProcessMaterial):
+		return
+	var material := particles.process_material as ParticleProcessMaterial
+	material.direction = Vector3(-lerpf(0.04, 0.86, _weather_wind), 1.0, 0.0)
+	material.spread = lerpf(12.0, 74.0, fall_strength)
+	material.gravity = Vector3(-lerpf(4.0, 132.0, _weather_wind), lerpf(58.0, 166.0, fall_strength), 0.0)
+	material.initial_velocity_min = lerpf(base_speed_min, base_speed_min * 2.4, fall_strength)
+	material.initial_velocity_max = lerpf(base_speed_max, base_speed_max * 2.8, fall_strength)
+	material.angular_velocity_min = lerpf(-0.8, -5.0, fall_strength)
+	material.angular_velocity_max = lerpf(0.8, 5.0, fall_strength)
+
+func _apply_valley_style_parameters(cycle_state: Dictionary = {}) -> void:
+	if _autumn_style_rect != null and is_instance_valid(_autumn_style_rect):
+		_autumn_style_rect.visible = not _is_dungeon_scene()
+	if _autumn_style_material == null or _is_dungeon_scene():
+		return
+	var state := cycle_state
+	if state.is_empty():
+		state = global.get_current_world_day_cycle_state()
+	var daylight := float(state.get("daylight", 1.0))
+	var night := float(state.get("night", 0.0))
+	var dawn := float(state.get("dawn", 0.0))
+	var dusk := float(state.get("dusk", 0.0))
+	var warm_tint := Vector3(1.14, 1.04, 0.76).lerp(Vector3(1.18, 1.06, 0.72), dawn)
+	warm_tint = warm_tint.lerp(Vector3(1.20, 0.91, 0.66), dusk)
+	warm_tint = warm_tint.lerp(Vector3(0.72, 0.84, 1.06), night)
+	_autumn_style_material.set_shader_parameter("warm_tint", warm_tint)
+	_autumn_style_material.set_shader_parameter("warm_strength", 0.28 + dawn * 0.12 + dusk * 0.16 + night * 0.05)
+	_autumn_style_material.set_shader_parameter("contrast", 1.06 + night * 0.04 - _weather_cloud * 0.025)
+	_autumn_style_material.set_shader_parameter("saturation", 1.08 - night * 0.16 - _weather_rain * 0.08)
+	_autumn_style_material.set_shader_parameter("shadow_strength", (0.16 + _weather_cloud * 0.16) * (1.0 - night * 0.45))
+	_autumn_style_material.set_shader_parameter("shadow_speed", lerpf(0.010, 0.034, _weather_wind))
+	_autumn_style_material.set_shader_parameter("ray_strength", (daylight * 0.24 + dawn * 0.20 + dusk * 0.14) * (1.0 - _weather_cloud * 0.90))
+	_autumn_style_material.set_shader_parameter("valley_haze_strength", 0.15 + dawn * 0.14 + _weather_mist * 0.34 + _weather_rain * 0.08)
+	_autumn_style_material.set_shader_parameter("valley_grade_strength", lerpf(0.34, 0.08, night) * (1.0 - _weather_rain * 0.25))
+	_autumn_style_material.set_shader_parameter("cloud_strength", _weather_cloud)
+	_autumn_style_material.set_shader_parameter("rain_strength", _weather_rain)
+	_autumn_style_material.set_shader_parameter("wind_strength", _weather_wind)
+	_autumn_style_material.set_shader_parameter("night_factor", night)
+
+func _sync_atmo_shader_variant(night: float, twilight: float) -> void:
+	if _atmo_material == null or _atmo_day_shader == null:
+		return
+	var should_use_night_shader := _atmo_using_night_shader
+	if _atmo_using_night_shader:
+		should_use_night_shader = night >= 0.05 or twilight >= 0.06
+	else:
+		should_use_night_shader = night >= 0.18 or twilight >= 0.14
+	var target_shader := _atmo_night_shader if should_use_night_shader and _atmo_night_shader != null else _atmo_day_shader
+	if target_shader == null:
+		return
+	if _atmo_material.shader == target_shader and _atmo_using_night_shader == should_use_night_shader:
+		return
+	_atmo_material.shader = target_shader
+	_atmo_using_night_shader = should_use_night_shader
+	if _atmo_using_night_shader:
+		_night_reveal_points = PackedVector3Array()
+		_atmo_material.set_shader_parameter("reveal_points", _night_reveal_points)
+		_atmo_material.set_shader_parameter("reveal_count", 0)
+		_apply_terrain_visibility_shader_params(Vector2.ZERO)
+
+func _update_night_visibility_overlay(vp_size: Vector2) -> void:
+	if _atmo_material == null or vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		return
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+	if _player != null and is_instance_valid(_player):
+		_atmo_material.set_shader_parameter("player_screen_uv", _world_to_screen_uv(_player.global_position, vp_size))
+		var player_on_cliff := _is_world_position_on_cliff(_player.global_position)
+		_atmo_material.set_shader_parameter("player_on_cliff", 1.0 if player_on_cliff else 0.0)
+	var reveal_points := PackedVector3Array()
+	_append_enemy_reveal_points(reveal_points, vp_size)
+	_append_torch_reveal_points(reveal_points, vp_size)
+	_night_reveal_points = reveal_points
+	_atmo_material.set_shader_parameter("reveal_points", _night_reveal_points)
+	_atmo_material.set_shader_parameter("reveal_count", _night_reveal_points.size())
+
+func _append_enemy_reveal_points(points: PackedVector3Array, vp_size: Vector2) -> void:
+	for enemy_variant in get_tree().get_nodes_in_group("damageable_enemy"):
+		if points.size() >= NIGHT_REVEAL_POINT_LIMIT:
+			return
+		var enemy_node := enemy_variant as Node2D
+		if enemy_node == null or not is_instance_valid(enemy_node):
+			continue
+		if not enemy_node.has_method("get_night_glow_points"):
+			continue
+		var glow_points: Variant = enemy_node.call("get_night_glow_points")
+		if not (glow_points is Array):
+			continue
+		for glow_point in glow_points as Array:
+			if points.size() >= NIGHT_REVEAL_POINT_LIMIT:
+				return
+			if not (glow_point is Dictionary):
+				continue
+			var glow_dict := glow_point as Dictionary
+			var world_position: Variant = glow_dict.get("world_position", null)
+			if not (world_position is Vector2):
+				continue
+			var radius_px := float(glow_dict.get("radius_px", 16.0))
+			var glow_uv := _world_to_screen_uv(world_position as Vector2, vp_size)
+			points.append(Vector3(glow_uv.x, glow_uv.y, _radius_px_to_uv(radius_px, vp_size)))
+
+func _append_torch_reveal_points(points: PackedVector3Array, vp_size: Vector2) -> void:
+	for torch_variant in get_tree().get_nodes_in_group("placed_torch"):
+		if points.size() >= NIGHT_REVEAL_POINT_LIMIT:
+			return
+		var torch_node := torch_variant as Node2D
+		if torch_node == null or not is_instance_valid(torch_node):
+			continue
+		if torch_node.has_method("is_torch_alive") and not bool(torch_node.call("is_torch_alive")):
+			continue
+		if not torch_node.has_method("get_night_glow_points"):
+			continue
+		var glow_points: Variant = torch_node.call("get_night_glow_points")
+		if not (glow_points is Array):
+			continue
+		for glow_point in glow_points as Array:
+			if points.size() >= NIGHT_REVEAL_POINT_LIMIT:
+				return
+			if not (glow_point is Dictionary):
+				continue
+			var glow_dict := glow_point as Dictionary
+			var world_position: Variant = glow_dict.get("world_position", null)
+			if not (world_position is Vector2):
+				continue
+			var radius_px := float(glow_dict.get("radius_px", 18.0))
+			var glow_uv := _world_to_screen_uv(world_position as Vector2, vp_size)
+			points.append(Vector3(glow_uv.x, glow_uv.y, _radius_px_to_uv(radius_px, vp_size)))
+
+func _world_to_screen_uv(world_position: Vector2, vp_size: Vector2) -> Vector2:
+	var canvas_transform := get_viewport().get_canvas_transform()
+	var screen_position := canvas_transform * world_position
+	return Vector2(screen_position.x / vp_size.x, screen_position.y / vp_size.y)
+
+func _radius_px_to_uv(radius_px: float, vp_size: Vector2) -> float:
+	return radius_px / maxf(1.0, minf(vp_size.x, vp_size.y))
+
+func _setup_terrain_visibility_data() -> void:
+	_ground_tilemap = get_node_or_null("ground") as TileMapLayer
+	_cliff_tilemap = get_node_or_null("ground/cliff") as TileMapLayer
+	_rebuild_cliff_mask_texture()
+
+func _rebuild_cliff_mask_texture() -> void:
+	var empty_image := Image.create(1, 1, false, Image.FORMAT_RF)
+	empty_image.fill(Color(0.0, 0.0, 0.0, 1.0))
+	_cliff_mask_texture = ImageTexture.create_from_image(empty_image)
+	_cliff_mask_origin = Vector2.ZERO
+	_cliff_mask_world_size = Vector2.ONE
+	if _cliff_tilemap == null or _cliff_tilemap.tile_set == null:
+		return
+	var base_rect := _cliff_tilemap.get_used_rect()
+	if base_rect.size.x <= 0 or base_rect.size.y <= 0:
+		return
+	var padded_rect := base_rect.grow(CLIFF_MASK_PADDING_CELLS)
+	var mask_image := Image.create(padded_rect.size.x, padded_rect.size.y, false, Image.FORMAT_RF)
+	mask_image.fill(Color(0.0, 0.0, 0.0, 1.0))
+	for y in range(base_rect.position.y, base_rect.position.y + base_rect.size.y):
+		for x in range(base_rect.position.x, base_rect.position.x + base_rect.size.x):
+			var cell := Vector2i(x, y)
+			if _cliff_tilemap.get_cell_source_id(cell) == -1:
+				continue
+			for offset_y in range(-CLIFF_MASK_PADDING_CELLS, CLIFF_MASK_PADDING_CELLS + 1):
+				for offset_x in range(-CLIFF_MASK_PADDING_CELLS, CLIFF_MASK_PADDING_CELLS + 1):
+					var ring_distance := maxi(abs(offset_x), abs(offset_y))
+					var influence := 1.0
+					match ring_distance:
+						0:
+							influence = 1.0
+						1:
+							influence = 0.58
+						2:
+							influence = 0.24
+						_:
+							influence = 0.0
+					if influence <= 0.0:
+						continue
+					var sample_cell := cell + Vector2i(offset_x, offset_y)
+					var pixel := sample_cell - padded_rect.position
+					if pixel.x < 0 or pixel.y < 0 or pixel.x >= padded_rect.size.x or pixel.y >= padded_rect.size.y:
+						continue
+					var existing := mask_image.get_pixel(pixel.x, pixel.y).r
+					if influence > existing:
+						mask_image.set_pixel(pixel.x, pixel.y, Color(influence, 0.0, 0.0, 1.0))
+	_cliff_mask_texture = ImageTexture.create_from_image(mask_image)
+	var cell_size := Vector2(_cliff_tilemap.tile_set.tile_size)
+	var top_left_local := _cliff_tilemap.map_to_local(padded_rect.position) - (cell_size * 0.5)
+	_cliff_mask_origin = _cliff_tilemap.to_global(top_left_local)
+	_cliff_mask_world_size = Vector2(padded_rect.size) * cell_size
+
+func _apply_terrain_visibility_shader_params(vp_size: Vector2) -> void:
+	if _atmo_material == null:
+		return
+	_atmo_material.set_shader_parameter("cliff_mask", _cliff_mask_texture)
+	_atmo_material.set_shader_parameter("cliff_mask_origin", _cliff_mask_origin)
+	_atmo_material.set_shader_parameter("cliff_mask_world_size", _cliff_mask_world_size)
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var safe_vp_size := vp_size
+	if safe_vp_size.x <= 1.0 or safe_vp_size.y <= 1.0:
+		safe_vp_size = viewport.get_visible_rect().size
+	if safe_vp_size.x <= 1.0 or safe_vp_size.y <= 1.0:
+		return
+	var canvas_transform := viewport.get_canvas_transform()
+	var canvas_scale := Vector2(canvas_transform.x.x, canvas_transform.y.y)
+	if absf(canvas_scale.x) < 0.001:
+		canvas_scale.x = 1.0
+	if absf(canvas_scale.y) < 0.001:
+		canvas_scale.y = 1.0
+	var screen_world_origin := Vector2(
+		-canvas_transform.origin.x / canvas_scale.x,
+		-canvas_transform.origin.y / canvas_scale.y
+	)
+	var screen_world_size := Vector2(
+		safe_vp_size.x / absf(canvas_scale.x),
+		safe_vp_size.y / absf(canvas_scale.y)
+	)
+	_atmo_material.set_shader_parameter("screen_world_origin", screen_world_origin)
+	_atmo_material.set_shader_parameter("screen_world_size", screen_world_size)
+
+func _is_world_position_on_cliff(world_position: Vector2) -> bool:
+	if _cliff_tilemap == null:
+		return false
+	var local_position := _cliff_tilemap.to_local(world_position)
+	var map_position := _cliff_tilemap.local_to_map(local_position)
+	return _cliff_tilemap.get_cell_source_id(map_position) != -1
 
 func _setup_autumn_leaves() -> void:
 	var ysort := get_node_or_null("ground/cliff/ysort") as Node2D

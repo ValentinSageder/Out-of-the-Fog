@@ -72,8 +72,10 @@ func _apply_special_config() -> void:
 	alive = true
 	if has_node("AnimatedSprite2D"):
 		var sprite := $AnimatedSprite2D as AnimatedSprite2D
-		sprite.scale = Vector2.ONE * (1.45 if special_role == "clone" else 1.25)
+		var visual_scale := 1.45 if special_role == "clone" else 1.25
+		sprite.scale = Vector2.ONE * visual_scale
 		sprite.modulate = Color(0.72, 0.95, 1.08, 1.0) if special_role == "clone" else Color(0.76, 1.08, 0.88, 1.0)
+		_align_slime_combat_hitboxes_to_visual_scale(visual_scale)
 	if has_node("CollisionShape2D"):
 		var body_shape: Shape2D = $CollisionShape2D.shape
 		if body_shape is CircleShape2D:
@@ -95,7 +97,7 @@ func _try_attack() -> void:
 		return
 	if not player.has_method("take_damage"):
 		return
-	var base_damage := current_attack
+	var base_damage := get_fight_ring_adjusted_outgoing_base_damage(current_attack, player)
 	if slime_slayer_tier >= 6:
 		base_damage = int(player.get("current_max_health")) + int(player.get("current_defense")) + 99999
 	var payload := {

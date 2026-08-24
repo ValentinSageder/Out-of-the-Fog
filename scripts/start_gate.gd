@@ -14,7 +14,9 @@ const CLASS_LABELS := {
 const WEBSOCKET_SCHEME := "ws://"
 const SECURE_WEBSOCKET_SCHEME := "wss://"
 const PUBLIC_LOBBY_REFRESH_SECONDS := 12.0
-const START_MENU_BG_SHADER_PATH := "res://shaders/start_gate_river_bg.gdshader"
+const START_MENU_BG_IMAGE_PATH := "res://art/ui/start_menu_forest_pixel.png"
+const BUTTON_RIPPLE_SCRIPT := preload("res://scripts/button_ripple.gd")
+const MAGIC_TITLE_FONT := preload("res://art/fonts/EagleLake-Regular.ttf")
 
 var _name_input: LineEdit
 var _class_select: OptionButton
@@ -43,164 +45,203 @@ func _ready() -> void:
 func _build_ui() -> void:
 	anchor_right = 1.0
 	anchor_bottom = 1.0
+	mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var backdrop := ColorRect.new()
-	backdrop.anchor_right = 1.0
-	backdrop.anchor_bottom = 1.0
-	backdrop.color = Color(1.0, 1.0, 1.0, 1.0)
-	var bg_shader := load(START_MENU_BG_SHADER_PATH) as Shader
-	if bg_shader != null:
-		var bg_material := ShaderMaterial.new()
-		bg_material.shader = bg_shader
-		backdrop.material = bg_material
-	add_child(backdrop)
+	var bg_texture := load(START_MENU_BG_IMAGE_PATH) as Texture2D
+	if bg_texture != null:
+		var bg_image := TextureRect.new()
+		bg_image.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_image.texture = bg_texture
+		bg_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bg_image)
 
-	var backdrop_tint := ColorRect.new()
-	backdrop_tint.anchor_right = 1.0
-	backdrop_tint.anchor_bottom = 1.0
-	backdrop_tint.color = Color(0.05, 0.08, 0.06, 0.34)
-	add_child(backdrop_tint)
+	var global_tint := ColorRect.new()
+	global_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	global_tint.color = Color(0.015, 0.02, 0.04, 0.12)
+	global_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(global_tint)
 
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.5
-	panel.anchor_bottom = 0.5
-	panel.offset_left = -265
-	panel.offset_right = 265
-	panel.offset_top = -190
-	panel.offset_bottom = 190
-	add_child(panel)
+	var pixel_font := SystemFont.new()
+	pixel_font.font_names = PackedStringArray(["monospace"])
+	pixel_font.font_weight = 600
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.12, 0.09, 0.94)
-	style.border_color = Color(0.66, 0.53, 0.37, 0.88)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(14)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
-	style.shadow_size = 8
-	panel.add_theme_stylebox_override("panel", style)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	panel.add_child(margin)
-
+	# Open composition like the reference: no card, just a restrained left column.
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
-	margin.add_child(root)
+	root.anchor_left = 0.085
+	root.anchor_right = 0.44
+	root.anchor_top = 0.18
+	root.anchor_bottom = 0.78
+	root.add_theme_constant_override("separation", 12)
+	add_child(root)
 
 	var title := Label.new()
-	title.text = "SOLO ADVENTURE"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", Color(0.94, 0.95, 0.89, 1.0))
+	title.text = "Out of the Fog"
+	title.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	title.add_theme_font_size_override("font_size", 45)
+	title.add_theme_color_override("font_color", Color(0.84, 0.85, 0.81, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.04, 0.92))
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	title.add_theme_constant_override("outline_size", 4)
+	title.add_theme_constant_override("shadow_offset_x", 4)
+	title.add_theme_constant_override("shadow_offset_y", 5)
 	root.add_child(title)
 
-	var subtitle := Label.new()
-	subtitle.text = "Choose your name and class, then start your run."
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.modulate = Color(0.82, 0.88, 0.79, 0.95)
-	root.add_child(subtitle)
-
 	var field_style := StyleBoxFlat.new()
-	field_style.bg_color = Color(0.10, 0.16, 0.12, 0.96)
-	field_style.border_color = Color(0.52, 0.41, 0.29, 0.85)
-	field_style.set_border_width_all(1)
-	field_style.set_corner_radius_all(8)
+	field_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	field_style.border_color = Color(0.22, 0.27, 0.31, 0.72)
+	field_style.border_width_bottom = 1
+	field_style.content_margin_left = 2.0
+	field_style.content_margin_right = 10.0
+	field_style.content_margin_top = 7.0
+	field_style.content_margin_bottom = 7.0
 
 	var field_focus_style := StyleBoxFlat.new()
-	field_focus_style.bg_color = Color(0.13, 0.21, 0.15, 0.98)
-	field_focus_style.border_color = Color(0.72, 0.60, 0.42, 0.95)
-	field_focus_style.set_border_width_all(1)
-	field_focus_style.set_corner_radius_all(8)
-
-	var button_style := StyleBoxFlat.new()
-	button_style.bg_color = Color(0.14, 0.20, 0.15, 0.98)
-	button_style.border_color = Color(0.58, 0.45, 0.31, 0.90)
-	button_style.set_border_width_all(1)
-	button_style.set_corner_radius_all(8)
-
-	var button_hover_style := StyleBoxFlat.new()
-	button_hover_style.bg_color = Color(0.20, 0.30, 0.21, 0.98)
-	button_hover_style.border_color = Color(0.75, 0.62, 0.43, 0.95)
-	button_hover_style.set_border_width_all(1)
-	button_hover_style.set_corner_radius_all(8)
-
-	var button_pressed_style := StyleBoxFlat.new()
-	button_pressed_style.bg_color = Color(0.11, 0.17, 0.12, 0.98)
-	button_pressed_style.border_color = Color(0.50, 0.39, 0.28, 0.95)
-	button_pressed_style.set_border_width_all(1)
-	button_pressed_style.set_corner_radius_all(8)
+	field_focus_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	field_focus_style.border_color = Color(0.31, 0.74, 0.22, 1.0)
+	field_focus_style.border_width_bottom = 2
+	field_focus_style.content_margin_left = 2.0
+	field_focus_style.content_margin_right = 10.0
+	field_focus_style.content_margin_top = 7.0
+	field_focus_style.content_margin_bottom = 6.0
 
 	var name_label := Label.new()
-	name_label.text = "Gamertag (3-16, A-Z, 0-9, _)"
+	name_label.text = "GAMERTAG"
+	name_label.add_theme_font_override("font", pixel_font)
+	name_label.add_theme_font_size_override("font_size", 11)
+	name_label.add_theme_color_override("font_color", Color(0.61, 0.64, 0.65, 1.0))
 	root.add_child(name_label)
 
 	_name_input = LineEdit.new()
-	_name_input.placeholder_text = "Player_001"
+	_name_input.placeholder_text = "player_name"
+	_name_input.custom_minimum_size = Vector2(0.0, 38.0)
+	_name_input.max_length = NAME_MAX_LEN
+	_name_input.caret_blink = true
 	_name_input.add_theme_stylebox_override("normal", field_style)
 	_name_input.add_theme_stylebox_override("focus", field_focus_style)
-	_name_input.add_theme_color_override("font_color", Color(0.93, 0.95, 0.90, 1.0))
-	_name_input.add_theme_color_override("font_placeholder_color", Color(0.66, 0.72, 0.64, 0.9))
+	_name_input.add_theme_font_override("font", pixel_font)
+	_name_input.add_theme_font_size_override("font_size", 13)
+	_name_input.add_theme_color_override("font_color", Color(0.78, 0.80, 0.79, 1.0))
+	_name_input.add_theme_color_override("font_placeholder_color", Color(0.31, 0.36, 0.39, 0.9))
+	_name_input.add_theme_color_override("caret_color", Color(0.31, 0.74, 0.22, 1.0))
+	_name_input.text_submitted.connect(_on_name_submitted)
 	root.add_child(_name_input)
 
-	var class_label := Label.new()
-	class_label.text = "Class"
-	root.add_child(class_label)
-
-	_class_select = OptionButton.new()
-	for class_id in CLASS_IDS:
-		_class_select.add_item(String(CLASS_LABELS.get(class_id, class_id.capitalize())))
-	_class_select.add_theme_stylebox_override("normal", field_style)
-	_class_select.add_theme_stylebox_override("hover", field_focus_style)
-	_class_select.add_theme_color_override("font_color", Color(0.93, 0.95, 0.90, 1.0))
-	root.add_child(_class_select)
-
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
-	root.add_child(actions)
+	var menu_normal := StyleBoxEmpty.new()
+	menu_normal.content_margin_left = 0.0
+	var menu_hover := StyleBoxFlat.new()
+	menu_hover.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	menu_hover.border_color = Color(0.31, 0.74, 0.22, 0.92)
+	menu_hover.border_width_left = 2
+	menu_hover.content_margin_left = 8.0
+	var menu_pressed := StyleBoxFlat.new()
+	menu_pressed.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	menu_pressed.border_color = Color(0.22, 0.54, 0.16, 1.0)
+	menu_pressed.border_width_left = 2
+	menu_pressed.content_margin_left = 8.0
 
 	var play_btn := Button.new()
-	play_btn.text = "Start Game"
-	play_btn.custom_minimum_size = Vector2(0, 32)
+	play_btn.text = "›  START GAME"
+	play_btn.tooltip_text = "Enter the realm with this hero."
+	play_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	play_btn.custom_minimum_size = Vector2(0.0, 40.0)
 	play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	play_btn.add_theme_stylebox_override("normal", button_style)
-	play_btn.add_theme_stylebox_override("hover", button_hover_style)
-	play_btn.add_theme_stylebox_override("pressed", button_pressed_style)
-	play_btn.add_theme_color_override("font_color", Color(0.93, 0.95, 0.90, 1.0))
+	play_btn.add_theme_stylebox_override("normal", menu_normal)
+	play_btn.add_theme_stylebox_override("hover", menu_hover)
+	play_btn.add_theme_stylebox_override("pressed", menu_pressed)
+	play_btn.add_theme_stylebox_override("focus", menu_hover)
+	play_btn.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	play_btn.add_theme_font_size_override("font_size", 17)
+	play_btn.add_theme_color_override("font_color", Color(0.31, 0.74, 0.22, 1.0))
+	play_btn.add_theme_color_override("font_hover_color", Color(0.49, 0.92, 0.36, 1.0))
+	play_btn.add_theme_color_override("font_focus_color", Color(0.49, 0.92, 0.36, 1.0))
+	play_btn.add_theme_color_override("font_pressed_color", Color(0.67, 0.96, 0.54, 1.0))
+	_install_main_menu_button_ripple(play_btn)
 	play_btn.pressed.connect(_on_start_offline_pressed)
-	actions.add_child(play_btn)
+	root.add_child(play_btn)
 
 	var new_game_btn := Button.new()
-	new_game_btn.text = "New Game"
-	new_game_btn.custom_minimum_size = Vector2(0, 32)
-	new_game_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	new_game_btn.add_theme_stylebox_override("normal", button_style)
-	new_game_btn.add_theme_stylebox_override("hover", button_hover_style)
-	new_game_btn.add_theme_stylebox_override("pressed", button_pressed_style)
-	new_game_btn.add_theme_color_override("font_color", Color(0.93, 0.95, 0.90, 1.0))
+	new_game_btn.text = "NEW GAME"
+	new_game_btn.tooltip_text = "Reset all saved adventure progress."
+	new_game_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	new_game_btn.custom_minimum_size = Vector2(0.0, 34.0)
+	new_game_btn.add_theme_stylebox_override("normal", menu_normal)
+	new_game_btn.add_theme_stylebox_override("hover", menu_hover)
+	new_game_btn.add_theme_stylebox_override("pressed", menu_pressed)
+	new_game_btn.add_theme_stylebox_override("focus", menu_hover)
+	new_game_btn.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	new_game_btn.add_theme_font_size_override("font_size", 16)
+	new_game_btn.add_theme_color_override("font_color", Color(0.51, 0.54, 0.56, 1.0))
+	new_game_btn.add_theme_color_override("font_hover_color", Color(0.72, 0.78, 0.72, 1.0))
+	new_game_btn.add_theme_color_override("font_focus_color", Color(0.72, 0.78, 0.72, 1.0))
+	_install_main_menu_button_ripple(new_game_btn)
 	new_game_btn.pressed.connect(_on_new_game_pressed)
-	actions.add_child(new_game_btn)
+	root.add_child(new_game_btn)
 
 	_multiplayer_note_label = Label.new()
 	_multiplayer_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_multiplayer_note_label.modulate = Color(0.82, 0.89, 0.79, 0.88)
-	_multiplayer_note_label.text = "Singleplayer mode enabled."
-	root.add_child(_multiplayer_note_label)
+	_multiplayer_note_label.text = ""
+	_multiplayer_note_label.visible = false
 
 	_host_info_label = Label.new()
 	_host_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_host_info_label.modulate = Color(0.76, 0.85, 0.75, 0.84)
-	_host_info_label.text = "No multiplayer, no public server setup. Just play."
-	root.add_child(_host_info_label)
+	_host_info_label.text = ""
+	_host_info_label.visible = false
 
 	_status_label = Label.new()
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.modulate = Color(0.92, 0.80, 0.62, 0.95)
+	_status_label.add_theme_font_override("font", pixel_font)
+	_status_label.add_theme_font_size_override("font_size", 10)
+	_status_label.add_theme_color_override("font_color", Color(0.78, 0.63, 0.31, 1.0))
+	_status_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
+	_status_label.add_theme_constant_override("shadow_offset_y", 1)
 	root.add_child(_status_label)
+
+	root.modulate.a = 0.0
+	create_tween().tween_property(root, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	play_btn.grab_focus()
+
+func _on_name_submitted(_submitted_text: String) -> void:
+	_on_start_offline_pressed()
+
+func _install_main_menu_button_ripple(button: Button) -> void:
+	if button == null:
+		return
+	button.clip_contents = true
+	var ripple_overlay := BUTTON_RIPPLE_SCRIPT.new() as Control
+	button.add_child(ripple_overlay)
+	button.set_meta("ripple_overlay", ripple_overlay)
+	button.set_meta("ripple_last_mouse_press_ms", 0)
+	button.gui_input.connect(_on_main_menu_button_gui_input.bind(button))
+	button.pressed.connect(_on_main_menu_button_pressed.bind(button))
+
+func _trigger_main_menu_button_ripple(button: Button, local_pos: Vector2) -> void:
+	if button == null:
+		return
+	var overlay_variant: Variant = button.get_meta("ripple_overlay", null)
+	if overlay_variant == null or not (overlay_variant is Control):
+		return
+	var overlay := overlay_variant as Control
+	if overlay != null and overlay.has_method("trigger_ripple"):
+		overlay.call("trigger_ripple", local_pos)
+
+func _on_main_menu_button_gui_input(event: InputEvent, button: Button) -> void:
+	if button == null:
+		return
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			button.set_meta("ripple_last_mouse_press_ms", Time.get_ticks_msec())
+			_trigger_main_menu_button_ripple(button, mouse_event.position)
+
+func _on_main_menu_button_pressed(button: Button) -> void:
+	if button == null:
+		return
+	var last_press_ms := int(button.get_meta("ripple_last_mouse_press_ms", 0))
+	if Time.get_ticks_msec() - last_press_ms <= 120:
+		return
+	_trigger_main_menu_button_ripple(button, button.size * 0.5)
 
 func _setup_directory_requests() -> void:
 	_directory_fetch_request = HTTPRequest.new()
@@ -220,8 +261,9 @@ func _setup_directory_requests() -> void:
 
 func _fill_from_profile() -> void:
 	_name_input.text = global.gamertag
-	var idx := CLASS_IDS.find(global.class_id)
-	_class_select.select(idx if idx >= 0 else 0)
+	if _class_select != null:
+		var idx := CLASS_IDS.find(global.class_id)
+		_class_select.select(idx if idx >= 0 else 0)
 	if _server_name_input != null:
 		_server_name_input.text = _default_server_name()
 	if _directory_url_input != null:
@@ -465,6 +507,8 @@ func _can_use_as_direct_lobby_entry(raw_entry: String) -> bool:
 	return not _normalize_lobby_target(cleaned).is_empty()
 
 func _selected_class_id() -> String:
+	if _class_select == null:
+		return global.class_id
 	var index := clampi(_class_select.selected, 0, CLASS_IDS.size() - 1)
 	return CLASS_IDS[index]
 
@@ -502,7 +546,7 @@ func _on_new_game_pressed() -> void:
 	multiplayer.set_multiplayer_peer(null)
 	global.reset_all_progress()
 	_fill_from_profile()
-	_status_label.text = "New game created. Set Gamertag and Class to continue."
+	_status_label.text = "New game created. Choose a Gamertag to continue."
 
 func _on_host_pressed() -> void:
 	_status_label.text = "Multiplayer removed. Use Start Game."

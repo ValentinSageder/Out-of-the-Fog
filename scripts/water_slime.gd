@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 func _try_attack() -> void:
 	if not _phase_is_attack:
 		return
-	super._try_attack()
+	perform_base_attack()
 
 func _roll_size_multiplier() -> float:
 	return float(randi_range(SIZE_MULT_MIN, SIZE_MULT_MAX))
@@ -72,6 +72,7 @@ func _scale_visual_and_hitboxes(mult: float) -> void:
 	var sprite := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	if sprite != null:
 		sprite.scale = Vector2.ONE * mult
+	_align_slime_combat_hitboxes_to_visual_scale(mult)
 	_scale_collision_shape_at("CollisionShape2D", mult)
 	_scale_collision_shape_at("detection_area/CollisionShape2D", mult)
 	_scale_collision_shape_at("enemy_hitbox/CollisionShape2D", mult)

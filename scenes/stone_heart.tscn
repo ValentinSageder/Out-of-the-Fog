@@ -1,0 +1,52 @@
+[gd_scene load_steps=8 format=3 uid="uid://bsofuf8otqepk"]
+
+[ext_resource type="Texture2D" uid="uid://y03hc6lpmiwi" path="res://art/mystic_woods_free_2/sprites/objects/                   .png" id="1_otus0"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_38nof"]
+atlas = ExtResource("1_otus0")
+region = Rect2(10, 9, 10, 9)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tp5x0"]
+atlas = ExtResource("1_otus0")
+region = Rect2(30, 9, 10, 9)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c6ird"]
+atlas = ExtResource("1_otus0")
+region = Rect2(50, 9, 10, 9)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mx8in"]
+atlas = ExtResource("1_otus0")
+region = Rect2(70, 9, 10, 9)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oki4x"]
+atlas = ExtResource("1_otus0")
+region = Rect2(90, 9, 10, 9)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_gtwtk"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_38nof")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tp5x0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c6ird")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mx8in")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oki4x")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="Stone Heart" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_gtwtk")
+frame_progress = 0.055158876

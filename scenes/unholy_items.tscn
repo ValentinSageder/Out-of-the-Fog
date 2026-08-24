@@ -1,0 +1,173 @@
+[gd_scene load_steps=23 format=3 uid="uid://dn4xc4no8vvvu"]
+
+[ext_resource type="Texture2D" uid="uid://dj4nluntejkt1" path="res://art/mystic_woods_free_2/sprites/objects/Unholy items.png" id="1_b0t6i"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0emjn"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(5, 0, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1f5jy"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(27, 0, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8ecgp"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(49, 0, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5j06t"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(71, 0, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o84tq"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(93, 0, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0yl2x"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(5, 78, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4pulg"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(27, 78, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ib1sl"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(49, 78, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kr5aj"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(71, 78, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3b3qg"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(93, 78, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_shtmf"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(5, 50, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m1m4g"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(27, 50, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1gg66"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(49, 50, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b7hhm"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(71, 50, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hspap"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(93, 50, 22, 29)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s2tv2"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(5, 28, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aujpv"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(27, 28, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fdfap"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(49, 28, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dvbj5"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(71, 28, 22, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_03mg5"]
+atlas = ExtResource("1_b0t6i")
+region = Rect2(93, 28, 22, 28)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_7igxi"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0emjn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1f5jy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8ecgp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5j06t")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o84tq")
+}],
+"loop": true,
+"name": &"Unholy defense",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0yl2x")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4pulg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ib1sl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kr5aj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3b3qg")
+}],
+"loop": true,
+"name": &"Unholy explosion",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_shtmf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m1m4g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1gg66")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b7hhm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hspap")
+}],
+"loop": true,
+"name": &"Unholy heal",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s2tv2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aujpv")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fdfap")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dvbj5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_03mg5")
+}],
+"loop": true,
+"name": &"Unholy teleport",
+"speed": 8.0
+}]
+
+[node name="Unholy Items" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_7igxi")
+animation = &"Unholy teleport"
+frame_progress = 0.18384175

@@ -3,13 +3,71 @@ extends Node
 const SAVE_PATH := "user://savegame.json"
 const DEFAULT_CLASS_ID := "berserk"
 const VALID_CLASSES := ["berserk", "healer", "mage", "tank"]
+const PLAYER_DESIGN_CLASSIC := "classic"
+const PLAYER_DESIGN_LORE := "lore"
+const VALID_PLAYER_DESIGNS := [PLAYER_DESIGN_CLASSIC, PLAYER_DESIGN_LORE]
 const DEFAULT_LOBBY_DIRECTORY_URL := "http://127.0.0.1:8787"
 const LOBBY_DIRECTORY_HEARTBEAT_SECONDS := 15.0
 const DEFAULT_LOCAL_LOBBY_ENTRY := "127.0.0.1:24567"
 const WARP_SCENE_FORREST := "res://scenes/World/forrest.tscn"
 const WARP_SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
-const WARP_SCENE_DUNGEON_1 := "res://dungeon_1.tscn"
-const WARP_SCENE_DUNGEON_1_ETAGE_X := "res://dungeon_1_etage_x.tscn"
+const WARP_SCENE_DUNGEON_1 := "res://scenes/dungeon_1.tscn"
+const WARP_SCENE_DUNGEON_1_ETAGE_X := "res://scenes/dungeon_1_etage_x.tscn"
+const WARP_SCENE_RIFT_PATH_2 := "res://scenes/World/rift_(path_2).tscn"
+const UNDERGROUND_SCENE := "res://scenes/World/underground.tscn"
+const DAY_CYCLE_MODE_AUTO := "auto"
+const DAY_CYCLE_MODE_DAY := "day"
+const DAY_CYCLE_MODE_NIGHT := "night"
+const WORLD_DAY_CYCLE_DURATION_SECONDS := 20.0 * 60.0
+const WORLD_DAY_CYCLE_START_RATIO := 0.18
+const WORLD_DAY_FULL_LIGHT_END_RATIO := 0.25
+const WORLD_DAY_TO_EVENING_END_RATIO := 0.3125
+const WORLD_EVENING_END_RATIO := 0.4375
+const WORLD_EVENING_TO_NIGHT_END_RATIO := 0.50
+const WORLD_FULL_DARK_END_RATIO := 0.75
+const WORLD_NIGHT_TO_MORNING_END_RATIO := 0.8125
+const WORLD_MORNING_END_RATIO := 0.9375
+const WEATHER_CLEAR := "clear"
+const WEATHER_FOG := "fog"
+const WEATHER_HEATWAVE := "heatwave"
+const WEATHER_RAIN := "rain"
+const WEATHER_THUNDERSTORM := "thunderstorm"
+const WEATHER_WINDY := "windy"
+const LEGACY_WEATHER_TORNADO := "tornado"
+const VALID_WEATHER_OVERRIDES := [WEATHER_CLEAR, WEATHER_FOG, WEATHER_HEATWAVE, WEATHER_RAIN, WEATHER_THUNDERSTORM, WEATHER_WINDY]
+const GAME_DIFFICULTY_EASY := "easy"
+const GAME_DIFFICULTY_MEDIUM := "medium"
+const GAME_DIFFICULTY_HARD := "hard"
+const RIFT_REQUIRED_DUNGEON_FLOOR := 50
+const RIFT_RUN_DURATION_SECONDS := 10 * 60
+const RIFT_REENTRY_COOLDOWN_SECONDS := 30 * 60
+const RIFT_REENTRY_BUY_COSTS := [50, 500, 5000]
+const RIFT_DEBUG_GAMERTAG := "ValiWahlfish"
+const FOGGY_VALLEY_NAME := "Foggy Valley"
+const FOGGY_COAST_NAME := "Foggy Coast"
+const FOGGY_FARMLANDS_NAME := "Foggy Farmlands"
+const FOGGY_REALM_NAME := "the Foggy"
+const FAST_TRAVEL_FX_SCRIPT := preload("res://scripts/fast_travel_fx.gd")
+const VALID_DAY_CYCLE_MODES := [
+	DAY_CYCLE_MODE_AUTO,
+	DAY_CYCLE_MODE_DAY,
+	DAY_CYCLE_MODE_NIGHT,
+]
+const VALID_GAME_DIFFICULTIES := [
+	GAME_DIFFICULTY_EASY,
+	GAME_DIFFICULTY_MEDIUM,
+	GAME_DIFFICULTY_HARD,
+]
+const SOCIAL_RANKS: Array[Dictionary] = [
+	{"name": "Outsider", "xp": 0},
+	{"name": "Neutral", "xp": 1000},
+	{"name": "Friendly", "xp": 5000},
+	{"name": "Very Friendly", "xp": 12000},
+	{"name": "Knightly", "xp": 50000},
+	{"name": "Legendary", "xp": 100000},
+	{"name": "Godly", "xp": 10000000},
+	{"name": "King of all Kings", "xp": 100000000},
+]
 const UI_CLICK_SOUND_PATHS: Array[String] = [
 	"res://music/button-click.mp3",
 	"res://music/button_click.mp3",
@@ -29,7 +87,7 @@ const WARP_SCENES: Array[Dictionary] = [
 	},
 	{
 		"id": "path_1",
-		"name": "Path 1",
+		"name": FOGGY_VALLEY_NAME,
 		"path": WARP_SCENE_PATH_1,
 		"min_level": 4,
 		"needs_rimuru_phase3": true,
@@ -53,6 +111,10 @@ var tutorial_level4_shown: bool = false
 var tutorial_rimuru_shown: bool = false
 var tutorial_path1_shown: bool = false
 var tutorial_slime_killed: bool = false
+var gail_tutorial_stage: int = 0
+var gail_intro_complete: bool = false
+var cave_lantern_lit: bool = false
+var cave_slime_king_defeated: bool = false
 var tutorial_queue: Array[String] = []
 var pending_respawn_death_prompt: bool = false
 var coins: int = 0
@@ -64,13 +126,34 @@ var slime_slayer_in_progress: bool = false
 var slime_slayer_pending_spawn: bool = false
 var gamertag: String = ""
 var special_gamertag_unlocked: bool = false
+var lore_npc_states: Dictionary = {}
 var class_id: String = DEFAULT_CLASS_ID
+var player_design_mode: String = PLAYER_DESIGN_CLASSIC
+var day_cycle_mode: String = DAY_CYCLE_MODE_AUTO
+var weather_override: String = ""
+var game_difficulty: String = GAME_DIFFICULTY_EASY
+var social_xp: int = 0
+var world_night_factor: float = 0.0
+var world_day_cycle_elapsed_seconds: float = WORLD_DAY_CYCLE_DURATION_SECONDS * WORLD_DAY_CYCLE_START_RATIO
+var world_daylight_factor: float = 1.0
+var world_dawn_factor: float = 0.0
+var world_dusk_factor: float = 0.0
 var profile_setup_complete: bool = false
 var recent_lobbies: Array[String] = [DEFAULT_LOCAL_LOBBY_ENTRY]
 var lobby_directory_url_override: String = ""
 var visited_scene_paths: Array[String] = []
 var dungeon1_etage_floor: int = 1
 var dungeon1_highest_etage_floor: int = 1
+var rift_session_end_unix: int = 0
+var rift_time_remaining_seconds: float = float(RIFT_RUN_DURATION_SECONDS)
+var rift_session_active: bool = false
+var rift_reentry_cooldown_end_unix: int = 0
+var rift_paid_entry_count: int = 0
+var rift_boss_defeated_mask: int = 0
+var rift_weather_rolled: bool = false
+var rift_weather_storm: bool = false
+var pending_scene_spawn_path: String = ""
+var pending_scene_spawn_marker: String = ""
 var total_play_time_seconds: int = 0
 var _music_player: AudioStreamPlayer
 var _current_music_path: String = ""
@@ -88,6 +171,7 @@ var _encounter_music_mix_current: float = 0.0
 var _clear_encounter_music_when_silent: bool = false
 var _music_tween: Tween
 var _transition_layer: CanvasLayer
+var _fast_travel_in_progress := false
 var _transition_rect: ColorRect
 var _transition_label: Label
 var _transition_timer: Timer
@@ -128,9 +212,17 @@ func _ready() -> void:
 	_setup_transition_overlay()
 	_setup_ui_audio()
 	load_from_disk()
+	_update_world_day_cycle(0.0)
 
 func _process(delta: float) -> void:
 	_update_encounter_music_mix(delta)
+	_update_world_day_cycle(delta)
+	if rift_session_active and rift_time_remaining_seconds > 0.0 and not is_rift_debug_mode():
+		rift_time_remaining_seconds = maxf(0.0, rift_time_remaining_seconds - delta)
+		rift_session_end_unix = _get_unix_time_sec() + ceili(rift_time_remaining_seconds)
+		if rift_time_remaining_seconds <= 0.0:
+			rift_session_active = false
+			rift_session_end_unix = 0
 
 func _input(event: InputEvent) -> void:
 	if event == null:
@@ -186,15 +278,18 @@ func _setup_transition_overlay() -> void:
 
 	_transition_timer = Timer.new()
 	_transition_timer.one_shot = true
+	_transition_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_transition_timer)
 
 	_transition_clear_timer = Timer.new()
 	_transition_clear_timer.one_shot = true
+	_transition_clear_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_transition_clear_timer.timeout.connect(_clear_transition_overlay)
 	add_child(_transition_clear_timer)
 
 	_transition_dots_timer = Timer.new()
 	_transition_dots_timer.one_shot = false
+	_transition_dots_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_transition_dots_timer.wait_time = 0.28
 	_transition_dots_timer.timeout.connect(_advance_transition_dots)
 	add_child(_transition_dots_timer)
@@ -306,6 +401,10 @@ func reset_all_progress() -> void:
 	tutorial_rimuru_shown = false
 	tutorial_path1_shown = false
 	tutorial_slime_killed = false
+	gail_tutorial_stage = 0
+	gail_intro_complete = false
+	cave_lantern_lit = false
+	cave_slime_king_defeated = false
 	tutorial_queue.clear()
 	pending_respawn_death_prompt = false
 	coins = 0
@@ -316,7 +415,12 @@ func reset_all_progress() -> void:
 	slime_slayer_in_progress = false
 	slime_slayer_pending_spawn = false
 	gamertag = ""
+	lore_npc_states.clear()
 	class_id = DEFAULT_CLASS_ID
+	player_design_mode = PLAYER_DESIGN_CLASSIC
+	weather_override = ""
+	game_difficulty = GAME_DIFFICULTY_EASY
+	social_xp = 0
 	profile_setup_complete = false
 	recent_lobbies.clear()
 	recent_lobbies.append(DEFAULT_LOCAL_LOBBY_ENTRY)
@@ -324,6 +428,14 @@ func reset_all_progress() -> void:
 	visited_scene_paths.clear()
 	dungeon1_etage_floor = 1
 	dungeon1_highest_etage_floor = 1
+	rift_session_end_unix = 0
+	rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+	rift_session_active = false
+	rift_reentry_cooldown_end_unix = 0
+	rift_paid_entry_count = 0
+	rift_boss_defeated_mask = 0
+	rift_weather_rolled = false
+	rift_weather_storm = false
 	total_play_time_seconds = 0
 	current_scene = SceneType.FORREST
 	transition_scene = false
@@ -354,6 +466,292 @@ func _sanitize_class(input_class: String) -> String:
 	var lowered := input_class.to_lower()
 	return lowered if VALID_CLASSES.has(lowered) else DEFAULT_CLASS_ID
 
+func sanitize_day_cycle_mode(mode: String) -> String:
+	var lowered := mode.to_lower()
+	return lowered if VALID_DAY_CYCLE_MODES.has(lowered) else DAY_CYCLE_MODE_AUTO
+
+func sanitize_weather_override(weather_type: String) -> String:
+	var lowered := weather_type.to_lower().strip_edges()
+	# Existing saves used the old Tornado weather. Keep them playable, but migrate
+	# them into the visual-free Windy weather as soon as they are loaded.
+	if lowered == LEGACY_WEATHER_TORNADO:
+		lowered = WEATHER_WINDY
+	return lowered if VALID_WEATHER_OVERRIDES.has(lowered) else ""
+
+func set_weather_override(weather_type: String, should_save: bool = true) -> void:
+	weather_override = sanitize_weather_override(weather_type)
+	if should_save:
+		save_to_disk()
+
+func sanitize_game_difficulty(mode: String) -> String:
+	var lowered := mode.to_lower()
+	return lowered if VALID_GAME_DIFFICULTIES.has(lowered) else ""
+
+func has_selected_difficulty() -> bool:
+	return not game_difficulty.is_empty()
+
+func set_game_difficulty(mode: String, should_save: bool = true) -> void:
+	game_difficulty = sanitize_game_difficulty(mode)
+	if should_save:
+		save_to_disk()
+
+func get_enemy_health_multiplier() -> float:
+	match game_difficulty:
+		GAME_DIFFICULTY_MEDIUM:
+			return 1.12
+		GAME_DIFFICULTY_HARD:
+			return 1.42
+		_:
+			return 1.0
+
+func get_enemy_attack_multiplier() -> float:
+	match game_difficulty:
+		GAME_DIFFICULTY_MEDIUM:
+			return 1.16
+		GAME_DIFFICULTY_HARD:
+			return 1.58
+		_:
+			return 1.0
+
+func get_enemy_defense_multiplier() -> float:
+	match game_difficulty:
+		GAME_DIFFICULTY_MEDIUM:
+			return 1.10
+		GAME_DIFFICULTY_HARD:
+			return 1.32
+		_:
+			return 1.0
+
+func get_enemy_speed_multiplier() -> float:
+	match game_difficulty:
+		GAME_DIFFICULTY_MEDIUM:
+			return 1.04
+		GAME_DIFFICULTY_HARD:
+			return 1.10
+		_:
+			return 1.0
+
+func get_social_rank_index() -> int:
+	var best_index := 0
+	for i in range(SOCIAL_RANKS.size()):
+		var rank_entry := SOCIAL_RANKS[i]
+		if social_xp >= int(rank_entry.get("xp", 0)):
+			best_index = i
+	return best_index
+
+func get_social_rank_name() -> String:
+	return String(SOCIAL_RANKS[get_social_rank_index()].get("name", "Outsider"))
+
+func get_next_social_rank_xp() -> int:
+	var rank_index := get_social_rank_index()
+	if rank_index >= SOCIAL_RANKS.size() - 1:
+		return -1
+	return int(SOCIAL_RANKS[rank_index + 1].get("xp", -1))
+
+func add_social_xp(amount: int, should_save: bool = true) -> void:
+	if amount <= 0:
+		return
+	social_xp = maxi(0, social_xp + amount)
+	if should_save:
+		save_to_disk()
+
+func get_social_trade_discount_multiplier() -> float:
+	match get_social_rank_index():
+		7:
+			return 0.70
+		6:
+			return 0.78
+		5:
+			return 0.85
+		4:
+			return 0.90
+		3:
+			return 0.94
+		2:
+			return 0.97
+		1:
+			return 0.99
+		_:
+			return 1.0
+
+func get_social_sell_bonus_multiplier() -> float:
+	match get_social_rank_index():
+		7:
+			return 1.35
+		6:
+			return 1.26
+		5:
+			return 1.18
+		4:
+			return 1.12
+		3:
+			return 1.08
+		2:
+			return 1.05
+		1:
+			return 1.02
+		_:
+			return 1.0
+
+func set_world_night_factor(value: float) -> void:
+	world_night_factor = clampf(value, 0.0, 1.0)
+
+func get_active_night_factor() -> float:
+	match day_cycle_mode:
+		DAY_CYCLE_MODE_DAY:
+			return 0.0
+		DAY_CYCLE_MODE_NIGHT:
+			return 1.0
+		_:
+			return clampf(world_night_factor, 0.0, 1.0)
+
+func _update_world_day_cycle(delta: float) -> void:
+	if day_cycle_mode == DAY_CYCLE_MODE_AUTO:
+		world_day_cycle_elapsed_seconds = fposmod(
+			world_day_cycle_elapsed_seconds + maxf(delta, 0.0),
+			WORLD_DAY_CYCLE_DURATION_SECONDS
+		)
+	var state := get_current_world_day_cycle_state()
+	world_daylight_factor = float(state.get("daylight", 1.0))
+	world_night_factor = float(state.get("night", 0.0))
+	world_dawn_factor = float(state.get("dawn", 0.0))
+	world_dusk_factor = float(state.get("dusk", 0.0))
+
+func get_current_world_day_cycle_state() -> Dictionary:
+	match day_cycle_mode:
+		DAY_CYCLE_MODE_DAY:
+			return {"daylight": 1.0, "night": 0.0, "dawn": 0.0, "dusk": 0.0}
+		DAY_CYCLE_MODE_NIGHT:
+			return {"daylight": 0.0, "night": 1.0, "dawn": 0.0, "dusk": 0.0}
+		_:
+			return get_world_day_cycle_state(world_day_cycle_elapsed_seconds)
+
+func get_world_clock_hour() -> float:
+	match day_cycle_mode:
+		DAY_CYCLE_MODE_DAY:
+			return 12.0
+		DAY_CYCLE_MODE_NIGHT:
+			return 0.0
+		_:
+			var phase := fposmod(world_day_cycle_elapsed_seconds, WORLD_DAY_CYCLE_DURATION_SECONDS) / WORLD_DAY_CYCLE_DURATION_SECONDS
+			return fposmod(10.0 + phase * 24.0, 24.0)
+
+func get_current_world_weather_state() -> Dictionary:
+	if not weather_override.is_empty():
+		return _get_weather_override_state(weather_override)
+	var phase := fposmod(world_day_cycle_elapsed_seconds, WORLD_DAY_CYCLE_DURATION_SECONDS) / WORLD_DAY_CYCLE_DURATION_SECONDS
+	var dawn_fog := _weather_window(phase, 0.07, 0.15, 0.24)
+	var heatwave := _weather_window(phase, 0.22, 0.31, 0.41)
+	var rain_front := _weather_window(phase, 0.36, 0.44, 0.54)
+	var thunderstorm := _weather_window(phase, 0.49, 0.58, 0.68)
+	var windy := _weather_window(phase, 0.63, 0.69, 0.76)
+	var night_fog := _weather_window(phase, 0.76, 0.85, 0.95)
+	var mist := clampf(maxf(dawn_fog, night_fog) + rain_front * 0.18 + thunderstorm * 0.14, 0.0, 1.0)
+	# Wind is its own weather state: a breezy day should not spawn rain.
+	var rain := clampf(rain_front * 0.86 + thunderstorm, 0.0, 1.0)
+	var storm := thunderstorm
+	var wind := clampf(0.14 + rain_front * 0.28 + thunderstorm * 0.54 + windy * 0.84 + heatwave * 0.10, 0.0, 1.0)
+	var cloud := clampf(maxf(mist * 0.72, rain_front * 0.86) + thunderstorm * 0.24 + windy * 0.12, 0.0, 1.0)
+	var weather_type := WEATHER_CLEAR
+	var dominant_weight := 0.12
+	var candidates: Array[Dictionary] = [
+		{"type": WEATHER_FOG, "weight": maxf(dawn_fog, night_fog)},
+		{"type": WEATHER_HEATWAVE, "weight": heatwave},
+		{"type": WEATHER_RAIN, "weight": rain_front},
+		{"type": WEATHER_THUNDERSTORM, "weight": thunderstorm},
+		{"type": WEATHER_WINDY, "weight": windy},
+	]
+	for candidate in candidates:
+		var weight := float(candidate.get("weight", 0.0))
+		if weight > dominant_weight:
+			dominant_weight = weight
+			weather_type = String(candidate.get("type", WEATHER_CLEAR))
+	var weather_intensity := dominant_weight
+	if weather_type == WEATHER_CLEAR:
+		weather_intensity = clampf(1.0 - maxf(cloud, heatwave * 0.55), 0.0, 1.0)
+	return {
+		"type": weather_type,
+		"intensity": clampf(weather_intensity, 0.0, 1.0),
+		"clear": clampf(1.0 - maxf(cloud, heatwave * 0.42), 0.0, 1.0),
+		"cloud": cloud,
+		"mist": mist,
+		"rain": rain,
+		"wind": wind,
+		"storm": storm,
+		"lightning": thunderstorm,
+		"heat": heatwave,
+		"windy": windy,
+	}
+
+func _get_weather_override_state(weather_type: String) -> Dictionary:
+	match weather_type:
+		WEATHER_FOG:
+			return {"type": WEATHER_FOG, "intensity": 1.0, "clear": 0.30, "cloud": 0.62, "mist": 0.96, "rain": 0.0, "wind": 0.10, "storm": 0.0, "lightning": 0.0, "heat": 0.0, "windy": 0.0}
+		WEATHER_HEATWAVE:
+			return {"type": WEATHER_HEATWAVE, "intensity": 1.0, "clear": 0.86, "cloud": 0.08, "mist": 0.0, "rain": 0.0, "wind": 0.18, "storm": 0.0, "lightning": 0.0, "heat": 1.0, "windy": 0.0}
+		WEATHER_RAIN:
+			return {"type": WEATHER_RAIN, "intensity": 1.0, "clear": 0.16, "cloud": 0.86, "mist": 0.24, "rain": 0.86, "wind": 0.38, "storm": 0.0, "lightning": 0.0, "heat": 0.0, "windy": 0.0}
+		WEATHER_THUNDERSTORM:
+			return {"type": WEATHER_THUNDERSTORM, "intensity": 1.0, "clear": 0.0, "cloud": 1.0, "mist": 0.38, "rain": 1.0, "wind": 0.78, "storm": 1.0, "lightning": 0.84, "heat": 0.0, "windy": 0.0}
+		WEATHER_WINDY:
+			return {"type": WEATHER_WINDY, "intensity": 1.0, "clear": 0.58, "cloud": 0.30, "mist": 0.08, "rain": 0.0, "wind": 1.0, "storm": 0.0, "lightning": 0.0, "heat": 0.0, "windy": 1.0}
+		_:
+			return {"type": WEATHER_CLEAR, "intensity": 1.0, "clear": 1.0, "cloud": 0.0, "mist": 0.0, "rain": 0.0, "wind": 0.08, "storm": 0.0, "lightning": 0.0, "heat": 0.0, "windy": 0.0}
+
+func _weather_window(phase: float, rise_start: float, peak: float, fall_end: float) -> float:
+	if phase <= rise_start or phase >= fall_end:
+		return 0.0
+	if phase <= peak:
+		return smoothstep(rise_start, peak, phase)
+	return 1.0 - smoothstep(peak, fall_end, phase)
+
+func get_world_day_cycle_state(elapsed_seconds: float, cycle_duration: float = WORLD_DAY_CYCLE_DURATION_SECONDS) -> Dictionary:
+	var safe_duration := maxf(cycle_duration, 1.0)
+	var phase := fposmod(elapsed_seconds, safe_duration) / safe_duration
+	var daylight := 1.0
+	var night := 0.0
+	var dawn := 0.0
+	var dusk := 0.0
+	if phase < WORLD_DAY_FULL_LIGHT_END_RATIO:
+		pass
+	elif phase < WORLD_DAY_TO_EVENING_END_RATIO:
+		var t := inverse_lerp(WORLD_DAY_FULL_LIGHT_END_RATIO, WORLD_DAY_TO_EVENING_END_RATIO, phase)
+		var blend := smoothstep(0.0, 1.0, t)
+		daylight = lerpf(1.0, 0.5, blend)
+		dusk = blend
+	elif phase < WORLD_EVENING_END_RATIO:
+		daylight = 0.5
+		dusk = 1.0
+	elif phase < WORLD_EVENING_TO_NIGHT_END_RATIO:
+		var t := inverse_lerp(WORLD_EVENING_END_RATIO, WORLD_EVENING_TO_NIGHT_END_RATIO, phase)
+		var blend := smoothstep(0.0, 1.0, t)
+		daylight = lerpf(0.5, 0.0, blend)
+		night = blend
+		dusk = 1.0 - blend
+	elif phase < WORLD_FULL_DARK_END_RATIO:
+		daylight = 0.0
+		night = 1.0
+	elif phase < WORLD_NIGHT_TO_MORNING_END_RATIO:
+		var t := inverse_lerp(WORLD_FULL_DARK_END_RATIO, WORLD_NIGHT_TO_MORNING_END_RATIO, phase)
+		var blend := smoothstep(0.0, 1.0, t)
+		daylight = lerpf(0.0, 0.5, blend)
+		night = 1.0 - blend
+		dawn = blend
+	elif phase < WORLD_MORNING_END_RATIO:
+		daylight = 0.5
+		dawn = 1.0
+	else:
+		var t := inverse_lerp(WORLD_MORNING_END_RATIO, 1.0, phase)
+		var blend := smoothstep(0.0, 1.0, t)
+		daylight = lerpf(0.5, 1.0, blend)
+		dawn = 1.0 - blend
+	return {
+		"daylight": daylight,
+		"night": night,
+		"dawn": dawn,
+		"dusk": dusk,
+	}
+
 func _serialize_state() -> Dictionary:
 	return {
 		"player_state": player_state,
@@ -365,6 +763,10 @@ func _serialize_state() -> Dictionary:
 		"tutorial_rimuru_shown": tutorial_rimuru_shown,
 		"tutorial_path1_shown": tutorial_path1_shown,
 		"tutorial_slime_killed": tutorial_slime_killed,
+		"gail_tutorial_stage": gail_tutorial_stage,
+		"gail_intro_complete": gail_intro_complete,
+		"cave_lantern_lit": cave_lantern_lit,
+		"cave_slime_king_defeated": cave_slime_king_defeated,
 		"pending_respawn_death_prompt": pending_respawn_death_prompt,
 		"coins": coins,
 		"taro_highest_defeated_level": taro_highest_defeated_level,
@@ -375,13 +777,26 @@ func _serialize_state() -> Dictionary:
 		"slime_slayer_pending_spawn": slime_slayer_pending_spawn,
 		"gamertag": gamertag,
 		"special_gamertag_unlocked": special_gamertag_unlocked,
+		"lore_npc_states": lore_npc_states,
 		"class_id": class_id,
+		"player_design_mode": player_design_mode,
+		"day_cycle_mode": day_cycle_mode,
+		"weather_override": weather_override,
+		"game_difficulty": game_difficulty,
+		"social_xp": social_xp,
 		"profile_setup_complete": profile_setup_complete,
 		"recent_lobbies": recent_lobbies,
 		"lobby_directory_url_override": lobby_directory_url_override,
 		"visited_scene_paths": visited_scene_paths,
 		"dungeon1_etage_floor": dungeon1_etage_floor,
 		"dungeon1_highest_etage_floor": dungeon1_highest_etage_floor,
+		"rift_session_end_unix": rift_session_end_unix,
+		"rift_time_remaining_seconds": rift_time_remaining_seconds,
+		"rift_reentry_cooldown_end_unix": rift_reentry_cooldown_end_unix,
+		"rift_paid_entry_count": rift_paid_entry_count,
+		"rift_boss_defeated_mask": rift_boss_defeated_mask,
+		"rift_weather_rolled": rift_weather_rolled,
+		"rift_weather_storm": rift_weather_storm,
 		"total_play_time_seconds": total_play_time_seconds,
 	}
 
@@ -413,6 +828,10 @@ func load_from_disk() -> void:
 	tutorial_rimuru_shown = bool(state.get("tutorial_rimuru_shown", false))
 	tutorial_path1_shown = bool(state.get("tutorial_path1_shown", false))
 	tutorial_slime_killed = bool(state.get("tutorial_slime_killed", false))
+	gail_tutorial_stage = clampi(int(state.get("gail_tutorial_stage", 0)), 0, 5)
+	gail_intro_complete = bool(state.get("gail_intro_complete", false))
+	cave_lantern_lit = bool(state.get("cave_lantern_lit", false))
+	cave_slime_king_defeated = bool(state.get("cave_slime_king_defeated", false))
 	pending_respawn_death_prompt = bool(state.get("pending_respawn_death_prompt", false))
 	coins = int(state.get("coins", 0))
 	taro_highest_defeated_level = int(state.get("taro_highest_defeated_level", 0))
@@ -423,7 +842,21 @@ func load_from_disk() -> void:
 	slime_slayer_pending_spawn = bool(state.get("slime_slayer_pending_spawn", false))
 	gamertag = String(state.get("gamertag", ""))
 	special_gamertag_unlocked = bool(state.get("special_gamertag_unlocked", false))
+	lore_npc_states.clear()
+	var lore_states_variant: Variant = state.get("lore_npc_states", {})
+	if lore_states_variant is Dictionary:
+		for lore_quest_id in (lore_states_variant as Dictionary).keys():
+			var lore_state: Variant = (lore_states_variant as Dictionary).get(lore_quest_id, {})
+			if lore_state is Dictionary:
+				lore_npc_states[String(lore_quest_id)] = (lore_state as Dictionary).duplicate(true)
 	class_id = _sanitize_class(String(state.get("class_id", DEFAULT_CLASS_ID)))
+	player_design_mode = sanitize_player_design_mode(String(state.get("player_design_mode", PLAYER_DESIGN_CLASSIC)))
+	day_cycle_mode = sanitize_day_cycle_mode(String(state.get("day_cycle_mode", DAY_CYCLE_MODE_AUTO)))
+	weather_override = sanitize_weather_override(String(state.get("weather_override", "")))
+	game_difficulty = sanitize_game_difficulty(String(state.get("game_difficulty", GAME_DIFFICULTY_EASY)))
+	if game_difficulty.is_empty():
+		game_difficulty = GAME_DIFFICULTY_EASY
+	social_xp = maxi(0, int(state.get("social_xp", 0)))
 	profile_setup_complete = bool(state.get("profile_setup_complete", false))
 	lobby_directory_url_override = String(state.get("lobby_directory_url_override", "")).strip_edges()
 	recent_lobbies.clear()
@@ -446,7 +879,22 @@ func load_from_disk() -> void:
 				visited_scene_paths.append(scene_path)
 	dungeon1_etage_floor = maxi(1, int(state.get("dungeon1_etage_floor", 1)))
 	dungeon1_highest_etage_floor = maxi(dungeon1_etage_floor, int(state.get("dungeon1_highest_etage_floor", dungeon1_etage_floor)))
+	var saved_rift_end := maxi(0, int(state.get("rift_session_end_unix", 0)))
+	if state.has("rift_time_remaining_seconds"):
+		rift_time_remaining_seconds = clampf(float(state.get("rift_time_remaining_seconds", RIFT_RUN_DURATION_SECONDS)), 0.0, float(RIFT_RUN_DURATION_SECONDS))
+	elif saved_rift_end > 0:
+		rift_time_remaining_seconds = clampf(float(saved_rift_end - _get_unix_time_sec()), 0.0, float(RIFT_RUN_DURATION_SECONDS))
+	else:
+		rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+	rift_session_end_unix = 0
+	rift_session_active = false
+	rift_reentry_cooldown_end_unix = maxi(0, int(state.get("rift_reentry_cooldown_end_unix", 0)))
+	rift_paid_entry_count = clampi(int(state.get("rift_paid_entry_count", 0)), 0, RIFT_REENTRY_BUY_COSTS.size())
+	rift_boss_defeated_mask = clampi(int(state.get("rift_boss_defeated_mask", 0)), 0, 7)
+	rift_weather_rolled = bool(state.get("rift_weather_rolled", false))
+	rift_weather_storm = bool(state.get("rift_weather_storm", false))
 	total_play_time_seconds = maxi(0, int(state.get("total_play_time_seconds", 0)))
+	_clear_elapsed_rift_cooldown(false)
 
 func save_to_disk() -> void:
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -460,10 +908,133 @@ func add_play_time_seconds(seconds: int) -> void:
 	total_play_time_seconds += seconds
 	save_to_disk()
 
+func _get_unix_time_sec() -> int:
+	return int(Time.get_unix_time_from_system())
+
+func _clear_elapsed_rift_cooldown(should_save: bool = true) -> void:
+	if rift_reentry_cooldown_end_unix <= 0:
+		return
+	if _get_unix_time_sec() < rift_reentry_cooldown_end_unix:
+		return
+	rift_reentry_cooldown_end_unix = 0
+	rift_paid_entry_count = 0
+	rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+	rift_boss_defeated_mask = 0
+	rift_weather_rolled = false
+	rift_weather_storm = false
+	if should_save:
+		save_to_disk()
+
+func get_rift_remaining_seconds() -> int:
+	if is_rift_debug_mode():
+		return RIFT_RUN_DURATION_SECONDS
+	return maxi(0, ceili(rift_time_remaining_seconds))
+
+func is_rift_session_active() -> bool:
+	return rift_session_active and (rift_time_remaining_seconds > 0.0 or is_rift_debug_mode())
+
+func is_rift_debug_mode() -> bool:
+	return gamertag.strip_edges() == RIFT_DEBUG_GAMERTAG
+
+func get_rift_cooldown_remaining_seconds() -> int:
+	if is_rift_debug_mode():
+		return 0
+	# A partially used run can always be resumed; cooldown only applies after exhaustion.
+	if rift_time_remaining_seconds > 0.0:
+		return 0
+	_clear_elapsed_rift_cooldown()
+	if rift_reentry_cooldown_end_unix <= 0:
+		return 0
+	return maxi(0, rift_reentry_cooldown_end_unix - _get_unix_time_sec())
+
+func can_enter_rift() -> Dictionary:
+	if is_rift_debug_mode():
+		return {"ok": true, "reason": ""}
+	if dungeon1_highest_etage_floor < RIFT_REQUIRED_DUNGEON_FLOOR:
+		return {
+			"ok": false,
+			"reason": "Reach Dungeon Floor %d first." % RIFT_REQUIRED_DUNGEON_FLOOR,
+		}
+	if get_rift_cooldown_remaining_seconds() > 0:
+		return {
+			"ok": false,
+			"reason": "The Foggy is unstable right now.",
+		}
+	return {"ok": true, "reason": ""}
+
+func get_next_rift_buy_cost() -> int:
+	_clear_elapsed_rift_cooldown()
+	if rift_paid_entry_count < 0 or rift_paid_entry_count >= RIFT_REENTRY_BUY_COSTS.size():
+		return -1
+	return int(RIFT_REENTRY_BUY_COSTS[rift_paid_entry_count])
+
+func can_buy_rift_reentry() -> bool:
+	return get_rift_cooldown_remaining_seconds() > 0 and get_next_rift_buy_cost() > 0
+
+func begin_rift_session(paid_entry: bool = false) -> bool:
+	if is_rift_debug_mode():
+		rift_session_active = true
+		rift_session_end_unix = 0
+		save_to_disk()
+		return true
+	if paid_entry:
+		if not can_buy_rift_reentry():
+			return false
+		rift_paid_entry_count = mini(rift_paid_entry_count + 1, RIFT_REENTRY_BUY_COSTS.size())
+		rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+		rift_boss_defeated_mask = 0
+		rift_weather_rolled = false
+	else:
+		if get_rift_cooldown_remaining_seconds() > 0:
+			return false
+	rift_reentry_cooldown_end_unix = 0
+	if rift_time_remaining_seconds <= 0.0:
+		rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+		rift_boss_defeated_mask = 0
+		rift_weather_rolled = false
+	rift_session_active = true
+	rift_session_end_unix = _get_unix_time_sec() + ceili(rift_time_remaining_seconds)
+	save_to_disk()
+	return true
+
+func end_rift_session(_start_cooldown: bool = true) -> void:
+	rift_session_active = false
+	rift_session_end_unix = 0
+	if is_rift_debug_mode():
+		save_to_disk()
+		return
+	if rift_time_remaining_seconds <= 0.0:
+		rift_time_remaining_seconds = 0.0
+		rift_boss_defeated_mask = 0
+		rift_weather_rolled = false
+		rift_weather_storm = false
+		rift_reentry_cooldown_end_unix = _get_unix_time_sec() + RIFT_REENTRY_COOLDOWN_SECONDS
+	else:
+		rift_reentry_cooldown_end_unix = 0
+	save_to_disk()
+
+func mark_rift_boss_defeated(tier: int) -> void:
+	if tier < 1 or tier > 3:
+		return
+	rift_boss_defeated_mask |= 1 << (tier - 1)
+
+func is_rift_boss_defeated(tier: int) -> bool:
+	if tier < 1 or tier > 3:
+		return false
+	return (rift_boss_defeated_mask & (1 << (tier - 1))) != 0
+
 func set_profile(new_gamertag: String, new_class_id: String) -> void:
 	gamertag = new_gamertag
 	class_id = _sanitize_class(new_class_id)
 	profile_setup_complete = true
+	save_to_disk()
+
+func sanitize_player_design_mode(input_mode: String) -> String:
+	var normalized := input_mode.to_lower().strip_edges()
+	return normalized if VALID_PLAYER_DESIGNS.has(normalized) else PLAYER_DESIGN_CLASSIC
+
+func set_player_design_mode(new_mode: String) -> void:
+	player_design_mode = sanitize_player_design_mode(new_mode)
 	save_to_disk()
 
 func unlock_special_gamertag() -> void:
@@ -579,6 +1150,10 @@ func _on_lobby_directory_request_completed(_result: int, response_code: int, _he
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if rift_session_active:
+			rift_session_active = false
+			rift_session_end_unix = 0
+			save_to_disk()
 		stop_public_lobby_advertisement()
 
 func can_change_class_now(in_combat: bool) -> bool:
@@ -737,13 +1312,84 @@ func transition_with_loading(target_scene_path: String, loading_text: String = "
 	, CONNECT_ONE_SHOT)
 	_transition_timer.start()
 
+func start_fast_travel(target_scene_path: String) -> void:
+	if _fast_travel_in_progress or target_scene_path.strip_edges().is_empty():
+		return
+	_fast_travel_in_progress = true
+	var player := _get_current_player()
+	var scene_root := get_tree().current_scene
+	if player != null and scene_root != null:
+		var departure_fx := FAST_TRAVEL_FX_SCRIPT.new()
+		scene_root.add_child(departure_fx)
+		departure_fx.begin_departure(player.global_position)
+		_nudge_camera_upward(player)
+		await get_tree().create_timer(0.20).timeout
+		player.visible = false
+		await departure_fx.finished
+	get_tree().change_scene_to_file(target_scene_path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var arrival_player := _get_current_player()
+	var arrival_scene := get_tree().current_scene
+	if arrival_player != null and arrival_scene != null:
+		arrival_player.visible = false
+		arrival_player.set_physics_process(false)
+		var arrival_fx := FAST_TRAVEL_FX_SCRIPT.new()
+		arrival_scene.add_child(arrival_fx)
+		arrival_fx.begin_arrival(arrival_player.global_position)
+		await arrival_fx.finished
+		arrival_player.visible = true
+		arrival_player.set_physics_process(true)
+	_fast_travel_in_progress = false
+
+func _get_current_player() -> Node2D:
+	var players := get_tree().get_nodes_in_group("player")
+	for candidate in players:
+		if candidate is Node2D and is_instance_valid(candidate):
+			return candidate as Node2D
+	return null
+
+func _nudge_camera_upward(player: Node2D) -> void:
+	if player == null:
+		return
+	var cameras := player.find_children("*", "Camera2D", true, false)
+	if cameras.is_empty():
+		return
+	var camera := cameras[0] as Camera2D
+	if camera == null:
+		return
+	var original_offset := camera.offset
+	var tween := create_tween()
+	tween.tween_property(camera, "offset", original_offset + Vector2(0.0, -66.0), 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(camera, "offset", original_offset, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+func is_transition_in_progress() -> bool:
+	return _transition_in_progress
+
+func queue_scene_spawn_marker(scene_path: String, marker_name: String) -> void:
+	pending_scene_spawn_path = scene_path.strip_edges()
+	pending_scene_spawn_marker = marker_name.strip_edges()
+
+func consume_scene_spawn_marker(scene_path: String) -> String:
+	var normalized_scene_path := scene_path.strip_edges()
+	if pending_scene_spawn_path != normalized_scene_path:
+		return ""
+	var marker_name := pending_scene_spawn_marker
+	pending_scene_spawn_path = ""
+	pending_scene_spawn_marker = ""
+	return marker_name
+
 func _fade_out_music(duration: float) -> void:
 	_kill_music_tween()
+	var fade_background := _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null and _music_player.playing
+	var fade_encounter := _encounter_music_player != null and is_instance_valid(_encounter_music_player) and _encounter_music_player.stream != null and _encounter_music_player.playing
+	if not fade_background and not fade_encounter:
+		return
 	_music_tween = create_tween()
 	var tween_duration := maxf(0.05, duration)
-	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null and _music_player.playing:
+	if fade_background:
 		_music_tween.parallel().tween_property(_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	if _encounter_music_player != null and is_instance_valid(_encounter_music_player) and _encounter_music_player.stream != null and _encounter_music_player.playing:
+	if fade_encounter:
 		_music_tween.parallel().tween_property(_encounter_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 func _kill_music_tween() -> void:
@@ -928,6 +1574,21 @@ func mark_scene_visited(scene_path: String) -> void:
 		visited_scene_paths.append(cleaned)
 		save_to_disk()
 
+func reset_warp_progress_after_rebirth() -> void:
+	visited_scene_paths.clear()
+	visited_scene_paths.append(WARP_SCENE_FORREST)
+	dungeon1_etage_floor = 1
+	dungeon1_highest_etage_floor = 1
+	rift_session_end_unix = 0
+	rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
+	rift_session_active = false
+	rift_reentry_cooldown_end_unix = 0
+	rift_paid_entry_count = 0
+	rift_boss_defeated_mask = 0
+	rift_weather_rolled = false
+	rift_weather_storm = false
+	save_to_disk()
+
 func has_visited_scene(scene_path: String) -> bool:
 	var cleaned := scene_path.strip_edges()
 	if cleaned.is_empty():
@@ -938,6 +1599,9 @@ func get_highest_cleared_dungeon1_floor() -> int:
 	if dungeon1_highest_etage_floor <= 1:
 		return 1
 	return maxi(1, dungeon1_highest_etage_floor - 1)
+
+func has_reached_rift_requirement() -> bool:
+	return is_rift_debug_mode() or dungeon1_highest_etage_floor >= RIFT_REQUIRED_DUNGEON_FLOOR
 
 func get_warp_scene_entries() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -1001,7 +1665,7 @@ func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int 
 	if player_level < min_level:
 		return {"ok": false, "reason": "Required level: %d." % min_level}
 	if needs_rimuru and not rimuru_phase3_defeated:
-		return {"ok": false, "reason": "Defeat Rimuru (Phase 3/3) first."}
+		return {"ok": false, "reason": "Defeat the Slime King (Phase 3/3) first."}
 	if cleaned == WARP_SCENE_DUNGEON_1_ETAGE_X and target_floor > 0:
 		if target_floor > get_highest_cleared_dungeon1_floor():
 			return {"ok": false, "reason": "This floor has not been unlocked yet."}

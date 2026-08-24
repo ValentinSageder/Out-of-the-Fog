@@ -16,7 +16,7 @@ color = Color(0.03, 0.07, 0.11, 1)
 
 [node name="player" parent="Backdrop" instance=ExtResource("2_player")]
 position = Vector2(2191, 1299)
-collision_layer = 3
+collision_layer = 4
 
 [node name="Camera_trial" type="Camera2D" parent="Backdrop/player"]
 position = Vector2(236, 52)
@@ -30,6 +30,7 @@ position = Vector2(2427, 1351)
 
 [node name="Collisions" type="StaticBody2D" parent="."]
 position = Vector2(-1599, -923)
+collision_mask = 6
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Collisions"]
 polygon = PackedVector2Array(4743, 7, 4738, 131, 35, 154, 40, 7)

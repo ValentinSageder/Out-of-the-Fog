@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="SpriteFrames" path="res://art/Lumi/generated/lumi_frames.tres" id="1_frames"]
+[ext_resource type="Script" path="res://scripts/lumi.gd" id="2_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_lumi"]
+radius = 3.0
+
+[node name="Lumi" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -7)
+sprite_frames = ExtResource("1_frames")
+animation = &"idle_front"
+autoplay = "idle_front"
+z_index = 5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_lumi")

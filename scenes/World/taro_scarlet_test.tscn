@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/taro_scarlet_test.gd" id="1_script"]
+
+[node name="TaroScarletTest" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Instructions" type="Label" parent="."]
+offset_left = 36.0
+offset_top = 34.0
+offset_right = 740.0
+offset_bottom = 84.0
+theme_override_colors/font_color = Color(1, 0.68, 0.68, 1)
+theme_override_font_sizes/font_size = 18
+text = "SCARLET END BOSS TARO — Eyes cycle through all directions. Lightning exposes the clones. Hit Taro to trigger Phase 2."

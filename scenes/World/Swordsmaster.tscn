@@ -9,12 +9,14 @@ height = 18.0
 radius = 42.0
 
 [node name="Swordsmaster" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 7
 script = ExtResource("1")
 input_pickable = true
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 position = Vector2(0, -6)
-scale = Vector2(1.15, 1.15)
+scale = Vector2(0.75, 0.75)
 centered = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
@@ -22,6 +24,7 @@ position = Vector2(0, 6)
 shape = SubResource("1")
 
 [node name="trade_trigger" type="Area2D" parent="."]
+collision_layer = 0
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="trade_trigger"]

@@ -43,6 +43,6 @@ func _setup_hint() -> void:
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hint_label.add_theme_font_size_override("font_size", 15)
-	_hint_label.text = "RIMURU TRIAL  |  Defeat 3 phases to unlock PATH_1"
+	_hint_label.text = "RIMURU TRIAL  |  Defeat 3 phases to unlock FOGGY VALLEY"
 	_hint_label.modulate = Color(0.92, 0.95, 1.0, 0.96)
 	panel.add_child(_hint_label)

@@ -1,0 +1,49 @@
+[gd_scene load_steps=8 format=3 uid="uid://cfisd8vla56v5"]
+
+[ext_resource type="Texture2D" uid="uid://b54hmv4n4okbx" path="res://art/mystic_woods_free_2/sprites/objects/The_Eye_of_the_ONE.png" id="1_v8hr3"]
+[ext_resource type="Script" path="res://scripts/the_eye_of_the_one.gd" id="2_gaze"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gvyir"]
+atlas = ExtResource("1_v8hr3")
+region = Rect2(4, 0, 14, 22)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t2qg2"]
+atlas = ExtResource("1_v8hr3")
+region = Rect2(18, 0, 14, 22)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4ncax"]
+atlas = ExtResource("1_v8hr3")
+region = Rect2(32, 0, 14, 22)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n6jfa"]
+atlas = ExtResource("1_v8hr3")
+region = Rect2(46, 0, 14, 22)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_pxima"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gvyir")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t2qg2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4ncax")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n6jfa")
+}],
+"loop": true,
+"name": &"new_animation",
+"speed": 8.0
+}]
+
+[node name="The_Eye_of_the_ONE" type="Node2D"]
+script = ExtResource("2_gaze")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_pxima")
+animation = &"new_animation"
+frame = 3
+frame_progress = 1.0

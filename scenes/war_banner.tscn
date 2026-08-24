@@ -1,0 +1,40 @@
+[gd_scene load_steps=6 format=3 uid="uid://r0ikixe8aowa"]
+
+[ext_resource type="Texture2D" uid="uid://bslomgm8sy1un" path="res://art/mystic_woods_free_2/sprites/objects/War_Banner.png" id="1_j7832"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ppfks"]
+atlas = ExtResource("1_j7832")
+region = Rect2(11, 0, 22, 36)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wep0k"]
+atlas = ExtResource("1_j7832")
+region = Rect2(34, 0, 22, 36)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pge44"]
+atlas = ExtResource("1_j7832")
+region = Rect2(57, 0, 22, 36)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_rhy8n"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ppfks")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wep0k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pge44")
+}],
+"loop": true,
+"name": &"anim1",
+"speed": 6.0
+}]
+
+[node name="War_Banner" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(-1, 0)
+sprite_frames = SubResource("SpriteFrames_rhy8n")
+animation = &"anim1"
+frame_progress = 0.3743857
