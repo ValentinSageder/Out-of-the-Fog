@@ -248,14 +248,18 @@ def mine_entrance():
     hline(img, 30, 49, 43, WOOD)
     vline(img, 30, 46, 70, WOOD_DARK)       # inner posts
     vline(img, 49, 46, 70, WOOD_DARK)
-    for ty in (63, 66, 69):                 # sleepers
-        hline(img, 33, 46, ty, WOOD)
-        px(img, 34, ty, WOOD_LIGHT)
-        px(img, 44, ty, WOOD_LIGHT)
-    for rx in (36, 43):                     # rails vanishing into the dark
-        vline(img, rx, 58, 61, STEEL_DARK)
-        vline(img, rx, 62, 70, STEEL)
-        px(img, rx, 70, STEEL_LIGHT)
+    sleepers = ((63, 34, 45), (66, 33, 46), (69, 32, 47))
+    for ty, xa, xb in sleepers:             # sleepers widen toward the mouth
+        hline(img, xa, xb, ty, WOOD)
+        hline(img, xa + 1, xb - 1, ty + 1, WOOD_DARK)
+        px(img, xa, ty, WOOD_LIGHT)
+        px(img, xb, ty, WOOD_LIGHT)
+    for top_x, bot_x in ((37, 35), (42, 44)):   # rails splay toward viewer
+        for yy in range(58, 71):
+            t = (yy - 58) / 12.0
+            rx = int(round(top_x + (bot_x - top_x) * t))
+            px(img, rx, yy, STEEL_DARK if yy < 63 else STEEL)
+        px(img, bot_x, 70, STEEL_LIGHT)
 
     # --- outer timber frame (black-edged so it pops) ---
     rect(img, 22, 32, 36, 1, BLACK)
@@ -317,9 +321,8 @@ def smithy():
               seed=63)
     _chimney(img, 54, 4, 8, 13, seed=64)
     rect(img, 56, 5, 4, 1, CHAR_BLACK)      # mouth
-    px(img, 57, 5, FIRE_ORANGE)
-    rect(img, 50, 1, 3, 2, ASH)             # drifting smoke puffs
-    rect(img, 57, 2, 3, 1, CLOTH_GREY)
+    px(img, 57, 5, FIRE_ORANGE)             # embers glowing in the flue
+    px(img, 59, 5, EMBER_RED)
     hline(img, 7, 72, 46, WOOD_DARK)        # eave shadow
 
     outline(img)

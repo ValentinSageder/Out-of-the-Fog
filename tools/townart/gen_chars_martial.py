@@ -81,27 +81,35 @@ def _axe_frontback_fix(cell, facing, frame, big):
     else:
         _clear_colors(cell, 31, ty + 12, 38, ty + 19)
     if facing == "front":
+        # Draw haft + head on their own outlined overlay so the swing reads
+        # as an object crossing IN FRONT of the torso (a bare steel patch on
+        # the chest looks like a glitch, not a weapon).
+        ov = C.canvas(C.CELL, C.CELL)
         if frame == 2:  # horizontal sweep across the body, head at the tip
-            C.hline(cell, 25, 30, ty + 13, C.WOOD)
+            C.hline(ov, 25, 30, ty + 13, C.WOOD)
             if big:
-                C.rect(cell, 21, ty + 10, 4, 5, C.STEEL)
-                C.vline(cell, 21, ty + 10, ty + 14, C.STEEL_LIGHT)
+                C.rect(ov, 21, ty + 10, 4, 5, C.STEEL)
+                C.vline(ov, 21, ty + 10, ty + 14, C.STEEL_LIGHT)
             else:
-                C.rect(cell, 22, ty + 11, 3, 4, C.STEEL)
-                C.vline(cell, 22, ty + 11, ty + 14, C.STEEL_LIGHT)
-            C.px(cell, 20, ty + 13, C.CLOTH_WHITE)
-            C.px(cell, 19, ty + 10, C.CLOTH_WHITE)
+                C.rect(ov, 22, ty + 11, 3, 4, C.STEEL)
+                C.vline(ov, 22, ty + 11, ty + 14, C.STEEL_LIGHT)
         else:  # follow-through: down-left over the legs
             for x, y in ((29, ty + 13), (28, ty + 14), (27, ty + 15),
                          (26, ty + 16)):
-                C.px(cell, x, y, C.WOOD)
+                C.px(ov, x, y, C.WOOD)
             if big:
-                C.rect(cell, 22, ty + 14, 4, 4, C.STEEL)
-                C.px(cell, 22, ty + 17, C.STEEL_LIGHT)
-                C.px(cell, 21, ty + 18, C.CLOTH_WHITE)
+                C.rect(ov, 22, ty + 14, 4, 4, C.STEEL)
+                C.px(ov, 22, ty + 17, C.STEEL_LIGHT)
             else:
-                C.rect(cell, 23, ty + 15, 3, 3, C.STEEL)
-                C.px(cell, 22, ty + 17, C.CLOTH_WHITE)
+                C.rect(ov, 23, ty + 15, 3, 3, C.STEEL)
+                C.px(ov, 23, ty + 17, C.STEEL_LIGHT)
+        C.outline(ov)
+        C.paste(cell, ov, 0, 0)
+        if frame == 2:  # motion sparks (unoutlined)
+            C.px(cell, 19, ty + 9, C.CLOTH_WHITE)
+            C.px(cell, 18, ty + 13, C.CLOTH_WHITE)
+        else:
+            C.px(cell, 20 if big else 21, ty + 19, C.CLOTH_WHITE)
     else:  # back: axe head peeks around the silhouette
         if frame == 2:
             if big:
@@ -249,12 +257,15 @@ def _wild_hair(cell, ty, facing):
 
 
 def _carried_axe_head(cell, ty, size):
-    """Beef up the rig's carried-weapon stub into a visible axe head.
+    """Beef up the rig's carried-weapon stub into a readable carried axe:
+    lengthen the haft up past the hip and hang a proper head off it.
     Haft sits at x=32 for broad rigs (cx + bw//2 + 2)."""
-    x = 33 - size
-    y = ty + 12 - size
-    C.rect(cell, x, y, size, size, C.STEEL)
-    C.px(cell, x + size - 1, y + size - 1, C.STEEL_DARK)
+    C.vline(cell, 32, ty + 9, ty + 14, C.WOOD)
+    h = size + 1  # blade height: bigger axe for the chief
+    C.rect(cell, 31, ty + 8, 3, h, C.STEEL)
+    C.px(cell, 33, ty + 8, C.STEEL_LIGHT)
+    C.px(cell, 31, ty + 8 + h - 1, C.STEEL_DARK)
+    C.px(cell, 32, ty + 8 + h - 1, C.STEEL_DARK)
 
 
 def barbarian_post(cell, row, frame):

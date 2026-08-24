@@ -161,6 +161,44 @@ def _apron_backfix(cell, row, frame, shirt, shirt_dark, has_belt=False):
     return cell
 
 
+def _erase(cell, x0, y0, x1, y1):
+    """Clear a rect (inclusive) to transparent."""
+    for y in range(int(y0), int(y1) + 1):
+        for x in range(int(x0), int(x1) + 1):
+            if 0 <= x < cell.width and 0 <= y < cell.height:
+                cell.putpixel((x, y), (0, 0, 0, 0))
+
+
+def _fix_pick(cell, row, frame):
+    """The rig's axe/hammer/pickaxe head blob is placed for side swings;
+    on front/back attack strike (f2) and back follow (f3) it floats
+    disconnected right of the body. Erase the orphan and redraw a pick
+    head that reads as part of the swing."""
+    facing, pose = _facing_pose(row)
+    if pose != "attack" or facing not in ("front", "back"):
+        return cell
+    top = TOP_Y
+    cx = CENTER_X
+    if frame == 2:
+        # orphan blob at (cx+11, top+10) 3x3 (+shade+outline)
+        _erase(cell, cx + 9, top + 8, cx + 15, top + 14)
+        # swipe goes left behind the torso; show the pick head emerging
+        y0 = top + 11 if facing == "front" else top + 7
+        rect(cell, cx - 10, y0, 3, 3, STEEL)
+        px(cell, cx - 8, y0 + 2, STEEL_DARK)
+        px(cell, cx - 12, y0 + 1, CLOTH_WHITE)      # motion fleck
+        outline(cell)
+    elif frame == 3 and facing == "back":
+        # follow-through: blade arcs up-left behind the head; the blob
+        # sits orphaned at the hip. Move the head up over the shoulder.
+        _erase(cell, cx + 7, top + 13, cx + 12, top + 18)
+        rect(cell, cx + 6, top + 4, 3, 3, STEEL)
+        px(cell, cx + 8, top + 6, STEEL_DARK)
+        px(cell, cx + 5, top + 7, WOOD)             # haft link to stub
+        outline(cell)
+    return cell
+
+
 _SOOT_CACHE = {}
 
 
@@ -270,6 +308,7 @@ def miner_m():
         cell = _head_backfill(cell, row, frame, HAIR_BROWN, HAIR_DARK,
                               from_dy=4)
         cell = _miner_lamp(cell, row, frame)
+        cell = _fix_pick(cell, row, frame)
         return _sootify(cell, row, frame, s)
 
     return s, post
@@ -302,7 +341,7 @@ def villager_elder():
     s = common.default_spec()
     s.update({
         "skin": SKIN, "skin_dark": SKIN_DARK,
-        "hair": HAIR_GREY, "hair_dark": STONE_DARK,
+        "hair": HAIR_GREY, "hair_dark": ASH,     # warm grey, not blue-grey
         "hair_style": "long",
         "beard": HAIR_GREY,
         # Brown robe per CONTRACTS section 2d: full-body CLOTH_BROWN with

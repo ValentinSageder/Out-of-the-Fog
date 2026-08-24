@@ -68,6 +68,90 @@ def _cover_back_head(cell, hx, top_y, head_w, color, dark):
     common.hline(cell, hx, hx + head_w - 1, top_y + 5, dark)
 
 
+def _walk_staff(cell, cx, top_y, ty, spec):
+    """Tall walking staff held on the right, for idle/walk rows (the rig
+    only draws a tiny hip stick at rest, which doesn't read as a staff)."""
+    common.vline(cell, cx + 7, top_y + 2, common.FEET_Y - 1, common.WOOD)
+    common.px(cell, cx + 7, top_y + 3, common.WOOD_LIGHT)
+    common.px(cell, cx + 7, top_y + 1, common.GOLD)      # gilded tip
+    common.px(cell, cx + 5, ty + 3, spec["skin"])         # gripping hand
+    common.px(cell, cx + 6, ty + 3, spec["skin"])
+
+
+def _hammer_rest(cell, cx, legs_y):
+    """Chunky steel head on the rig's 1px resting haft so the carried war
+    hammer actually reads (idle/walk rows)."""
+    common.vline(cell, cx + 8, legs_y - 4, legs_y + 1, common.WOOD)
+    common.rect(cell, cx + 7, legs_y - 7, 3, 3, common.STEEL)
+    common.px(cell, cx + 8, legs_y - 6, common.STEEL_DARK)
+    common.px(cell, cx + 9, legs_y - 5, common.STEEL_DARK)
+
+
+_ATTACK_ROWS = (common.ROW_FRONT_ATTACK, common.ROW_SIDE_ATTACK,
+                common.ROW_BACK_ATTACK)
+
+
+def _unarmed_attack(cell, spec, row, frame, cx, ty):
+    """Punch gesture for weaponless characters. The rig gives them no
+    attack motion at all (side attack rows come out 4 identical frames), so
+    draw an animated right arm: cocked fist -> raised -> full thrust ->
+    low follow-through. Coordinates sit just outside the torso so the final
+    outline() wraps the arm in black and it reads against any background."""
+    if row not in _ATTACK_ROWS:
+        return
+    sleeve = spec["sleeves"] or spec["shirt"]
+    skin = spec["skin"]
+    ay = ty + 1  # rig arm top
+    if row == common.ROW_SIDE_ATTACK:  # facing right
+        if frame == 0:      # fist cocked at the shoulder
+            common.px(cell, cx + 5, ty + 2, sleeve)
+            common.px(cell, cx + 5, ty + 1, skin)
+        elif frame == 1:    # fist raised high (1px clear of the face so the
+            # outline pass separates it from the skin-colored head)
+            common.rect(cell, cx + 6, ty - 2, 2, 3, sleeve)
+            common.rect(cell, cx + 6, ty - 4, 2, 2, skin)
+        elif frame == 2:    # full punch forward
+            common.rect(cell, cx + 4, ty + 2, 4, 2, sleeve)
+            common.rect(cell, cx + 8, ty + 2, 2, 2, skin)
+            common.px(cell, cx + 11, ty + 2, common.CLOTH_WHITE)
+            common.px(cell, cx + 10, ty + 4, common.CLOTH_WHITE)
+        else:               # retracting low
+            common.rect(cell, cx + 4, ty + 4, 2, 2, sleeve)
+            common.rect(cell, cx + 6, ty + 5, 2, 2, skin)
+    else:  # front/back rows: swipe out to the character's side
+        if frame == 0:      # fist by the shoulder
+            common.px(cell, cx + 6, ay - 1, skin)
+            common.px(cell, cx + 7, ay, sleeve)
+        elif frame == 1:    # fist raised above the shoulder
+            common.rect(cell, cx + 6, ay - 3, 2, 3, sleeve)
+            common.rect(cell, cx + 6, ay - 5, 2, 2, skin)
+        elif frame == 2:    # arm fully extended sideways
+            common.rect(cell, cx + 5, ay, 4, 2, sleeve)
+            common.rect(cell, cx + 9, ay, 2, 2, skin)
+            common.px(cell, cx + 11, ay + 1, common.CLOTH_WHITE)
+        else:               # swung down
+            common.px(cell, cx + 6, ay + 3, sleeve)
+            common.px(cell, cx + 7, ay + 4, sleeve)
+            common.rect(cell, cx + 8, ay + 5, 2, 2, skin)
+
+
+def _hammer_haft(cell, cx, top_y, frame, handle):
+    """Front/back attack frames 2-3: the rig hides the swing stroke behind
+    the torso, leaving the hammer-head blob floating — connect it to the
+    hands with a diagonal haft."""
+    if frame == 2:
+        pts = ((cx + 5, top_y + 13), (cx + 6, top_y + 12),
+               (cx + 7, top_y + 12), (cx + 8, top_y + 11),
+               (cx + 9, top_y + 11), (cx + 10, top_y + 10))
+    elif frame == 3:
+        pts = ((cx + 6, top_y + 13), (cx + 7, top_y + 13),
+               (cx + 7, top_y + 14))
+    else:
+        return
+    for x, y in pts:
+        common.px(cell, x, y, handle)
+
+
 # ---------------------------------------------------------------------------
 # Merchant — brown backpack + bedroll, staff, purple/gold clothes, red cap
 # ---------------------------------------------------------------------------
@@ -113,6 +197,10 @@ def merchant_post(spec):
             # bedroll above the side-view pack (pack sits at tx-4)
             common.rect(cell, cx - bw // 2 - 4, ty - 3, 5, 2,
                         common.CLOTH_RED_DARK)
+        if row in (common.ROW_FRONT_IDLE, common.ROW_SIDE_IDLE,
+                   common.ROW_BACK_IDLE, common.ROW_FRONT_WALK,
+                   common.ROW_SIDE_WALK, common.ROW_BACK_WALK):
+            _walk_staff(cell, cx, top_y, ty, spec)
         common.outline(cell)
         return cell
     return post
@@ -158,6 +246,10 @@ def venetian_post(spec):
             common.rect(cell, hx, top_y - 1, 5, 1, hat)
             common.rect(cell, hx, top_y - 2, 3, 1, hat)
             common.px(cell, hx + 1, top_y - 3, hatl)
+        # white linen coif band along the cap's lower rim
+        common.hline(cell, hx, hx + head_w - 1, top_y + 2,
+                     common.CLOTH_WHITE)
+        _unarmed_attack(cell, spec, row, frame, cx, ty)
         common.outline(cell)
         return cell
     return post
@@ -216,6 +308,13 @@ def dwarf_post(spec):
             common.rect(cell, cx + 2, top_y + 11, 2, 1, band)
             common.px(cell, cx + 2, top_y + 12, dark)
             common.px(cell, cx + 3, top_y + 12, dark)
+        legs_y = ty + torso_h
+        if row in (common.ROW_FRONT_IDLE, common.ROW_SIDE_IDLE,
+                   common.ROW_BACK_IDLE, common.ROW_FRONT_WALK,
+                   common.ROW_SIDE_WALK, common.ROW_BACK_WALK):
+            _hammer_rest(cell, cx, legs_y)
+        elif row in (common.ROW_FRONT_ATTACK, common.ROW_BACK_ATTACK):
+            _hammer_haft(cell, cx, top_y, frame, common.WOOD)
         common.outline(cell)
         return cell
     return post
@@ -257,10 +356,13 @@ def emperor_post(spec):
             common.hline(cell, tx - 1, tx + bw, ty + torso_h + 1,
                          common.GOLD_DARK)
         else:
-            # gold collar line on the mantle
+            # gold collar line on the mantle + shoulder clasps
             common.hline(cell, tx, tx + bw - 1, ty, common.GOLD_DARK)
+            common.px(cell, tx, ty, common.GOLD_LIGHT)
+            common.px(cell, tx + bw - 1, ty, common.GOLD_LIGHT)
             if facing == "front":
                 common.px(cell, cx, top_y, common.CLOTH_RED)  # crown jewel
+        _unarmed_attack(cell, spec, row, frame, cx, ty)
         common.outline(cell)
         return cell
     return post
@@ -289,13 +391,25 @@ def drachenstein_spec() -> dict:
 def drachenstein_post(spec):
     def post(cell, row, frame):
         facing = _row_facing(row)
+        if facing == "death":
+            return cell
+        cx, hx, top_y, ty, bw, torso_h, head_w, head_h = _geom(
+            spec, row, frame)
+        tx = cx - bw // 2
         if facing in ("front", "side"):
-            cx, hx, top_y, ty, bw, torso_h, head_w, head_h = _geom(
-                spec, row, frame)
-            tx = cx - bw // 2
-            # silver collar trim on the doublet
+            # silver collar trim on the doublet + chest brooch
             common.hline(cell, tx, tx + bw - 1, ty, common.STEEL_LIGHT)
-            common.outline(cell)
+            common.px(cell, cx - 1, ty + 2, common.STEEL_LIGHT)
+        # thin silver circlet across the hair
+        if facing == "front":
+            common.hline(cell, cx - 3, cx + 3, top_y + 2, common.STEEL_LIGHT)
+        elif facing == "side":
+            common.hline(cell, cx - 1, cx + 3, top_y + 2, common.STEEL_LIGHT)
+        else:
+            common.hline(cell, hx + 1, hx + head_w - 2, top_y + 2,
+                         common.STEEL_LIGHT)
+        _unarmed_attack(cell, spec, row, frame, cx, ty)
+        common.outline(cell)
         return cell
     return post
 

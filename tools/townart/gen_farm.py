@@ -1,590 +1,507 @@
-"""Farm-family town buildings: market stall, well, barn, windmill (+blades).
+"""Generator: farm-family town buildings §2a (+ burnt variants).
 
 Writes into art/Towns/generated/ via common.save():
-  market_stall.png 48x48        + market_stall_burnt.png
-  well.png 32x40                + well_burnt.png
-  barn.png 96x88                + barn_burnt.png
-  windmill.png 80x128 (no blades, hub pin visible) + windmill_burnt.png
-  windmill_blades.png 64x64 (4-blade wheel, rotate at runtime)
-  windmill_blades_burnt.png 64x64 (tattered)
+  market_stall.png          48x48   striped-canopy stall, goods on counter (+ _burnt)
+  well.png                  32x40   stone well w/ little roof + bucket     (+ _burnt)
+  barn.png                  96x88   big red-brown barn, double door, hay   (+ _burnt)
+  windmill.png              80x128  stone tower, NO blades, hub pin        (+ _burnt)
+  windmill_blades.png       64x64   4-blade wheel centered (rotates at runtime)
+  windmill_blades_burnt.png 64x64   tattered charred wheel (custom, not
+                                    common.burnt_variant — sails burn away,
+                                    lattice stays)
 
-Deterministic (fixed seeds). python3 runnable.
+Run: python3 gen_farm.py [--preview <dir>]
+--preview additionally writes a 4x contact sheet PNG into <dir> for review.
 """
 
 from __future__ import annotations
 
-import os
 import random
-import sys
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common
+from common import (
+    BLACK, CLOTH_RED, CLOTH_RED_DARK, CLOTH_WHITE, MARBLE, MARBLE_LIGHT,
+    MARBLE_DARK, STONE, STONE_LIGHT, STONE_DARK, THATCH, THATCH_LIGHT,
+    THATCH_DARK, ROOF_RED, ROOF_RED_LIGHT, ROOF_RED_DARK, WOOD, WOOD_LIGHT,
+    WOOD_DARK, WOOD_PLANK, PATH_BROWN, PATH_DARK, GOLD, GOLD_LIGHT, GOLD_DARK,
+    STEEL, STEEL_DARK, WATER, WATER_LIGHT, WATER_DARK, GRASS_BRIGHT,
+    CHAR_BLACK, CHAR_GREY, ASH, EMBER_RED, FIRE_ORANGE,
+    canvas, px, rect, hline, vline, dither_rect, outline, drop_shadow,
+    wall_planks, wall_stone, window, door, burnt_variant, save, preview_scale,
+)
 
 from PIL import Image
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import common  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
 # Private helpers (common.py must not be edited)
 # ---------------------------------------------------------------------------
 
-def _disk(img, cx, cy, r, color):
-    """Filled disk centered on pixel-ish coords (cx, cy may be *.5)."""
-    for yy in range(int(cy - r) - 1, int(cy + r) + 2):
-        for xx in range(int(cx - r) - 1, int(cx + r) + 2):
-            if (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r:
-                common.px(img, xx, yy, color)
-
-
-def _char_texture(img, seed):
-    """Post-pass over common.burnt_variant output: break up the solid
-    CHAR_BLACK mass with grey/ash dithering + low smoldering embers."""
+def _hip_roof(img, x, y, w, h, inset_top, base, light, dark, seed=0):
+    """Front-facing hipped roof trapezoid: narrow lit ridge widening to
+    full-width eaves, shingle course lines, dark sloping hip edges."""
     rng = random.Random(seed)
-    data = img.load()
-    w, h = img.size
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = data[x, y]
-            if a != 255 or (r, g, b) == common.BLACK[:3]:
-                continue
-            if (r, g, b) == common.CHAR_BLACK[:3]:
-                roll = rng.random()
-                if roll < 0.15:
-                    data[x, y] = common.CHAR_GREY
-                elif roll < 0.19:
-                    data[x, y] = common.ASH
-            elif (r, g, b) == common.CHAR_GREY[:3]:
-                if rng.random() < 0.12:
-                    data[x, y] = common.ASH
-    for _ in range(max(8, w * h // 320)):
-        x = rng.randrange(w)
-        y = rng.randrange(h // 2, h)
-        r, g, b, a = data[x, y]
-        if a == 255 and (r, g, b) != common.BLACK[:3]:
-            data[x, y] = (common.EMBER_RED if rng.random() < 0.7
-                          else common.FIRE_ORANGE)
-    return img
-
-
-def _gable_roof(img, y0, y1, ridge_l, ridge_r, full_l, full_r, base, light,
-                dark, flare_rows=None):
-    """Front-facing gable roof: ridge line flaring to full width."""
-    flare = flare_rows or (y1 - y0)
-    for y in range(y0, y1 + 1):
-        t = min(1.0, (y - y0) / max(1, flare))
-        left = round(ridge_l + (full_l - ridge_l) * t)
-        right = round(ridge_r + (full_r - ridge_r) * t)
-        i = y - y0
-        if i == 0:
+    hmax = max(1, h - 1)
+    for i in range(h):
+        yy = y + i
+        t = i / hmax
+        inset = int(round(inset_top * (1.0 - t)))
+        x0, x1 = x + inset, x + w - 1 - inset
+        if i < 2:
             c = light
+        elif i >= h - 2:
+            c = dark
         elif i % 3 == 0:
             c = dark
-        elif i % 3 == 1:
-            c = base
         else:
             c = base
-        common.hline(img, left, right, y, c)
-        # sloped edge shading
-        common.px(img, left, y, light)
-        common.px(img, right, y, dark)
-    common.hline(img, full_l, full_r, y1, dark)
+        hline(img, x0, x1, yy, c)
+        if x1 - x0 > 4 and 1 < i < h - 2 and c == base:
+            for _ in range((x1 - x0) // 9 + 1):
+                px(img, rng.randrange(x0 + 1, x1), yy,
+                   light if rng.random() < 0.55 else dark)
+        px(img, x0, yy, dark)
+        px(img, x1, yy, dark)
 
 
-# ---------------------------------------------------------------------------
-# Market stall 48x48 — striped canopy, goods on the counter
-# ---------------------------------------------------------------------------
-
-def build_market_stall() -> Image.Image:
-    img = common.canvas(48, 48)
-    common.drop_shadow(img, 24, 43, 21)
-
-    # posts (canopy corners down to the ground)
-    for px0 in (3, 43):
-        common.rect(img, px0, 16, 2, 27, common.WOOD)
-        common.vline(img, px0 + 1, 16, 42, common.WOOD_DARK)
-
-    # counter: top surface + plank front
-    common.rect(img, 4, 27, 40, 3, common.WOOD_LIGHT)
-    common.hline(img, 4, 43, 29, common.WOOD)
-    common.wall_planks(img, 5, 30, 38, 12, seed=31)
-    common.hline(img, 4, 43, 42, common.WOOD_DARK)
-
-    # goods on the counter --------------------------------------------------
-    # crate of apples (left)
-    common.rect(img, 7, 21, 10, 7, common.WOOD_PLANK)
-    common.hline(img, 7, 16, 21, common.WOOD_LIGHT)
-    common.vline(img, 7, 21, 27, common.WOOD_DARK)
-    common.vline(img, 16, 21, 27, common.WOOD_DARK)
-    for ax, ay in ((9, 20), (12, 20), (15, 20), (10, 22), (13, 22)):
-        common.px(img, ax, ay, common.CLOTH_RED)
-        common.px(img, ax + 1, ay, common.CLOTH_RED_DARK)
-    # bread / cheese stack (middle)
-    common.rect(img, 20, 23, 8, 3, common.GOLD_LIGHT)
-    common.rect(img, 21, 21, 6, 2, common.GOLD)
-    common.hline(img, 21, 26, 25, common.GOLD_DARK)
-    common.px(img, 23, 20, common.GOLD_LIGHT)
-    # greens basket (right)
-    common.rect(img, 31, 23, 9, 5, common.WOOD)
-    common.hline(img, 31, 39, 27, common.WOOD_DARK)
-    for gx, gy in ((32, 21), (34, 20), (36, 21), (38, 20), (33, 22), (37, 22)):
-        common.px(img, gx, gy, common.GRASS_BRIGHT)
-        common.px(img, gx + 1, gy, common.CLOTH_GREEN)
-        common.px(img, gx, gy + 1, common.CLOTH_GREEN_DARK)
-
-    # striped canopy (drawn last, on top) -----------------------------------
-    full_l, full_r = 1, 46
-    stripe_w = 5
-    for y in range(4, 17):
-        t = min(1.0, (y - 4) / 4.0)
-        left = round(6 + (full_l - 6) * t)
-        right = round(41 + (full_r - 41) * t)
-        for x in range(left, right + 1):
-            red = ((x - full_l) // stripe_w) % 2 == 0
-            if y < 6:
-                c = common.ROOF_RED_LIGHT if red else common.MARBLE_LIGHT
-            elif y >= 15:
-                c = common.ROOF_RED_DARK if red else common.MARBLE
-            else:
-                c = common.ROOF_RED if red else common.CLOTH_WHITE
-            common.px(img, x, y, c)
-    # scalloped hem
-    for x in range(full_l, full_r + 1):
-        k = (x - full_l) % stripe_w
-        red = ((x - full_l) // stripe_w) % 2 == 0
-        if 1 <= k <= 3:
-            common.px(img, x, 17,
-                      common.ROOF_RED_DARK if red else common.MARBLE_DARK)
-
-    common.outline(img)
-    return img
+def _diag(img, x0, y0, x1, y1, color, thick=2):
+    """Stepped diagonal bar (for barn-door X braces)."""
+    steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    for i in range(steps + 1):
+        bx = x0 + (x1 - x0) * i // steps
+        by = y0 + (y1 - y0) * i // steps
+        for k in range(thick):
+            px(img, bx + k, by, color)
 
 
-# ---------------------------------------------------------------------------
-# Well 32x40 — stone ring, little roof, bucket on a rope
-# ---------------------------------------------------------------------------
-
-def build_well() -> Image.Image:
-    img = common.canvas(32, 40)
-    common.drop_shadow(img, 16, 37, 14)
-
-    # stone ring: rim top with water hole, then brick front face
-    common.rect(img, 2, 23, 28, 6, common.STONE)
-    common.hline(img, 3, 28, 23, common.STONE_LIGHT)
-    common.px(img, 2, 23, common.STONE_LIGHT)
-    common.px(img, 29, 23, common.STONE_DARK)
-    # water hole (rounded ends)
-    common.rect(img, 7, 24, 18, 4, common.WATER_DARK)
-    common.px(img, 7, 24, common.STONE)
-    common.px(img, 24, 24, common.STONE)
-    common.px(img, 7, 27, common.STONE)
-    common.px(img, 24, 27, common.STONE)
-    common.hline(img, 9, 22, 24, common.STONE_DARK)
-    common.px(img, 10, 26, common.WATER)
-    common.px(img, 11, 26, common.WATER)
-    common.px(img, 20, 25, common.WATER)
-    # front face
-    common.wall_stone(img, 2, 29, 28, 8, seed=17, brick_w=6, brick_h=4)
-    common.hline(img, 2, 29, 36, common.STONE_DARK)
-
-    # posts (planted on the rim)
-    for px0 in (4, 26):
-        common.rect(img, px0, 9, 2, 15, common.WOOD)
-        common.vline(img, px0 + 1, 9, 23, common.WOOD_DARK)
-
-    # windlass bar + crank handle
-    common.hline(img, 5, 26, 12, common.WOOD)
-    common.hline(img, 5, 26, 13, common.WOOD_DARK)
-    common.px(img, 28, 12, common.WOOD_DARK)
-    common.px(img, 28, 13, common.WOOD_DARK)
-    common.px(img, 28, 14, common.WOOD_LIGHT)
-
-    # rope + hanging bucket (clear gap above the rim)
-    common.vline(img, 15, 14, 16, common.THATCH_DARK)
-    common.rect(img, 12, 17, 7, 5, common.WOOD)
-    common.hline(img, 12, 18, 17, common.WOOD_LIGHT)
-    common.hline(img, 13, 17, 19, common.WOOD_DARK)
-    common.hline(img, 12, 18, 21, common.WOOD_DARK)
-    common.vline(img, 18, 17, 21, common.WOOD_DARK)
-
-    # little gable roof
-    _gable_roof(img, 2, 9, 12, 19, 0, 31, common.ROOF_RED,
-                common.ROOF_RED_LIGHT, common.ROOF_RED_DARK)
-
-    common.outline(img)
-    return img
-
-
-# ---------------------------------------------------------------------------
-# Barn 96x88 — red-brown, gambrel roof, huge double door, hay
-# ---------------------------------------------------------------------------
-
-def _barn_roof(img):
-    rng = random.Random(41)
-    # upper (shallow) slope
-    for y in range(4, 18):
-        t = (y - 4) / 13.0
-        left = round(26 + (8 - 26) * t)
-        right = round(69 + (87 - 69) * t)
-        i = y - 4
-        if i == 0:
-            c = common.WOOD_LIGHT
-        elif i % 3 == 0:
-            c = common.WOOD_DARK
-        else:
-            c = common.WOOD
-        common.hline(img, left, right, y, c)
-        common.px(img, left, y, common.WOOD_LIGHT)
-        common.px(img, right, y, common.WOOD_DARK)
-    common.hline(img, 8, 87, 18, common.WOOD_DARK)  # gambrel break
-    # lower (steep) slope
-    for y in range(19, 36):
-        t = (y - 19) / 16.0
-        left = round(8 + (2 - 8) * t)
-        right = round(87 + (93 - 87) * t)
-        i = y - 19
-        c = common.WOOD_DARK if i % 3 == 2 else common.WOOD
-        common.hline(img, left, right, y, c)
-        common.px(img, left, y, common.WOOD_LIGHT)
-        common.px(img, right, y, common.WOOD_DARK)
-    # shingle flecks (clipped inside the roof slopes)
-    def roof_edges(y):
-        if y < 18:
-            t = (y - 4) / 13.0
-            return (round(26 + (8 - 26) * t), round(69 + (87 - 69) * t))
-        t = (y - 19) / 16.0
-        return (round(8 + (2 - 8) * t), round(87 + (93 - 87) * t))
-
-    for _ in range(60):
-        y = rng.randrange(5, 35)
-        left, right = roof_edges(y)
-        x = left + 1 + rng.randrange(max(1, right - left - 1))
-        common.px(img, x, y,
-                  common.WOOD_LIGHT if rng.random() < 0.5 else common.WOOD_DARK)
-    common.hline(img, 2, 93, 35, common.WOOD_DARK)
-    # hay-loft dormer opening on the lower slope
-    common.rect(img, 40, 20, 16, 14, common.CLOTH_WHITE)
-    common.rect(img, 42, 22, 12, 12, common.WOOD_DARK)
-    common.rect(img, 43, 27, 10, 7, common.THATCH)
-    rng2 = random.Random(43)
-    for _ in range(10):
-        common.px(img, 43 + rng2.randrange(10), 27 + rng2.randrange(7),
-                  common.THATCH_LIGHT if rng2.random() < 0.6
-                  else common.THATCH_DARK)
-    common.hline(img, 43, 52, 27, common.THATCH_DARK)
-    # hay tuft dangling out of the loft
-    common.px(img, 45, 34, common.THATCH)
-    common.px(img, 49, 34, common.THATCH_DARK)
-
-
-def build_barn() -> Image.Image:
-    img = common.canvas(96, 88)
-    common.drop_shadow(img, 48, 81, 44)
-
-    # walls: red-brown vertical boards
-    common.rect(img, 4, 36, 88, 44, common.ROOF_RED)
-    for sx in range(6, 92, 5):
-        common.vline(img, sx, 37, 79, common.ROOF_RED_DARK)
-    rng = random.Random(47)
-    for _ in range(90):
-        x = 5 + rng.randrange(86)
-        y = 38 + rng.randrange(41)
-        common.px(img, x, y,
-                  common.ROOF_RED_LIGHT if rng.random() < 0.4
-                  else common.ROOF_RED_DARK)
-    common.hline(img, 4, 91, 36, common.ROOF_RED_DARK)   # eave shadow
-    common.hline(img, 4, 91, 37, common.ROOF_RED_DARK)
-    common.hline(img, 5, 90, 38, common.ROOF_RED_LIGHT)
-    common.hline(img, 4, 91, 79, common.ROOF_RED_DARK)
-    # white corner trim
-    common.vline(img, 4, 38, 79, common.CLOTH_WHITE)
-    common.vline(img, 91, 38, 79, common.CLOTH_WHITE)
-
-    # huge double door with white frame + X braces
-    common.rect(img, 31, 50, 34, 30, common.CLOTH_WHITE)
-    common.rect(img, 33, 52, 30, 28, common.WOOD_DARK)
-    for x0, x1 in ((33, 46), (49, 62)):
-        for sx in range(x0 + 1, x1, 3):
-            common.vline(img, sx, 52, 79, common.WOOD)
-        # X brace
-        h = 28
-        for i in range(h):
-            t = i / (h - 1)
-            xa = round(x0 + 1 + (x1 - 2 - (x0 + 1)) * t)
-            xb = round(x1 - 2 + ((x0 + 1) - (x1 - 2)) * t)
-            common.px(img, xa, 52 + i, common.CLOTH_WHITE)
-            common.px(img, xb, 52 + i, common.CLOTH_WHITE)
-    # dark gap between the door leaves, hay spilling out at the bottom
-    common.rect(img, 47, 52, 2, 28, common.CHAR_BLACK)
-    rng3 = random.Random(53)
-    for _ in range(26):
-        x = 43 + rng3.randrange(10)
-        y = 73 + rng3.randrange(7)
-        if y > 79:
+def _ellipse_fill(img, cx, cy, rx, ry, color):
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        dy = (y - cy) / ry
+        if dy * dy > 1.0:
             continue
-        roll = rng3.random()
-        c = (common.THATCH_LIGHT if roll < 0.3
-             else common.THATCH if roll < 0.75 else common.THATCH_DARK)
-        common.px(img, x, y, c)
-    common.rect(img, 45, 77, 6, 3, common.THATCH)
-    common.px(img, 46, 76, common.THATCH_LIGHT)
-    common.px(img, 49, 76, common.THATCH)
+        w = int(rx * (1.0 - dy * dy) ** 0.5 + 0.5)
+        hline(img, cx - w, cx + w, y, color)
 
-    # hay bale left of the door (rounded top, strand texture, twine ties)
-    common.hline(img, 11, 22, 63, common.THATCH_LIGHT)
-    common.hline(img, 10, 23, 64, common.THATCH_LIGHT)
-    common.rect(img, 9, 65, 16, 15, common.THATCH)
-    rng4 = random.Random(59)
-    for _ in range(34):
-        x = 9 + rng4.randrange(16)
-        y = 65 + rng4.randrange(14)
-        roll = rng4.random()
-        c = (common.THATCH_LIGHT if roll < 0.4
-             else common.THATCH_DARK if roll < 0.8 else common.GOLD)
-        common.px(img, x, y, c)
-    for tx in (13, 20):  # twine ties
-        common.vline(img, tx, 63 if tx == 13 else 64, 79, common.WOOD_DARK)
-    common.hline(img, 9, 24, 79, common.THATCH_DARK)
-    common.vline(img, 24, 65, 79, common.THATCH_DARK)
-    # loose straw at the bale's foot
-    common.px(img, 7, 79, common.THATCH)
-    common.px(img, 26, 79, common.THATCH_DARK)
 
-    # window right of the door
-    common.rect(img, 70, 54, 12, 12, common.CLOTH_WHITE)
-    common.window(img, 72, 56, 8, 8)
-
-    _barn_roof(img)
-
-    common.outline(img)
-    return img
+def _sill(img, x0, x1, y):
+    hline(img, x0, x1, y, MARBLE)
+    px(img, x0, y, MARBLE_DARK)
+    px(img, x1, y, MARBLE_DARK)
 
 
 # ---------------------------------------------------------------------------
-# Windmill 80x128 — tapered stone tower, wooden cap, hub pin (NO blades)
+# market_stall 48x48 — striped canopy, goods on the counter
 # ---------------------------------------------------------------------------
 
-def _tower_edges(y):
-    """Left/right edge of the tapered tower at row y (28..119)."""
-    t = (y - 28) / 91.0
-    half = 23 + (31 - 23) * t
-    return round(40 - half), round(40 + half - 1)
-
-
-def build_windmill() -> Image.Image:
-    img = common.canvas(80, 128)
-    common.drop_shadow(img, 40, 120, 33)
-
-    # tapered stone tower ---------------------------------------------------
-    for y in range(28, 120):
-        left, right = _tower_edges(y)
-        common.hline(img, left, right, y, common.STONE)
-    # courses + joints, clipped to the taper
-    course_h = 5
-    for ci, y in enumerate(range(30, 120, course_h)):
-        left, right = _tower_edges(y)
-        common.hline(img, left, right, y, common.STONE_DARK)
-        off = 4 if ci % 2 else 0
-        for jx in range(left + 2 + off, right - 1, 8):
-            for jy in range(y + 1, min(y + course_h, 120)):
-                jl, jr = _tower_edges(jy)
-                if jl < jx < jr:
-                    common.px(img, jx, jy, common.STONE_DARK)
-    rng = random.Random(61)
-    for _ in range(170):
-        y = 29 + rng.randrange(90)
-        left, right = _tower_edges(y)
-        x = left + rng.randrange(max(1, right - left))
-        common.px(img, x, y,
-                  common.STONE_LIGHT if rng.random() < 0.6
-                  else common.STONE_DARK)
-    # side shading
-    for y in range(28, 120):
-        left, right = _tower_edges(y)
-        common.px(img, left, y, common.STONE_LIGHT)
-        common.px(img, left + 1, y, common.STONE_LIGHT)
-        common.px(img, right, y, common.STONE_DARK)
-        common.px(img, right - 1, y, common.STONE_DARK)
-    bot_l, bot_r = _tower_edges(119)
-    common.hline(img, bot_l, bot_r, 119, common.STONE_DARK)
-
-    # windows + door
-    common.window(img, 37, 62, 6, 8)
-    common.window(img, 37, 86, 6, 8, glow=True)
-    common.rect(img, 32, 100, 16, 20, common.STONE_DARK)   # door surround
-    common.rect(img, 34, 102, 12, 18, common.WOOD_DARK)
-    common.hline(img, 35, 44, 102, common.WOOD)
-    for sx in range(35, 46, 3):
-        common.vline(img, sx, 103, 119, common.WOOD)
-    common.px(img, 43, 111, common.GOLD)
-    common.hline(img, 33, 46, 119, common.STONE_LIGHT)     # doorstep
-
-    # wooden cap ------------------------------------------------------------
-    for y in range(6, 26):
-        t = (y - 6) / 19.0
-        half = 6 + (22 - 6) * t
-        left = round(40 - half)
-        right = round(40 + half - 1)
-        i = y - 6
-        if i < 2:
-            c = common.WOOD_LIGHT
-        elif i % 3 == 0:
-            c = common.WOOD_DARK
-        else:
-            c = common.WOOD
-        common.hline(img, left, right, y, c)
-        common.px(img, left, y, common.WOOD_LIGHT)
-        common.px(img, right, y, common.WOOD_DARK)
-    # cap seams
-    for sx in (32, 40, 48):
-        for y in range(10, 26):
-            t = (y - 6) / 19.0
-            half = 6 + (22 - 6) * t
-            if 40 - half < sx < 40 + half - 1:
-                common.px(img, sx, y, common.WOOD_DARK)
-    common.px(img, 39, 4, common.WOOD_DARK)                # finial
-    common.px(img, 40, 4, common.WOOD_DARK)
-    common.px(img, 39, 5, common.WOOD)
-    common.px(img, 40, 5, common.WOOD)
-    # brim over the tower top
-    common.hline(img, 16, 63, 26, common.WOOD_DARK)
-    common.hline(img, 16, 63, 27, common.WOOD)
-    common.hline(img, 17, 62, 28, common.WOOD_DARK)
-
-    # hub pin (blade wheel mounts here at runtime) --------------------------
-    _disk(img, 40, 43, 6, common.WOOD_DARK)
-    _disk(img, 40, 43, 4.2, common.WOOD)
-    common.px(img, 37, 41, common.WOOD_LIGHT)
-    common.rect(img, 39, 42, 3, 3, common.GOLD)
-    common.px(img, 39, 42, common.GOLD_LIGHT)
-    common.px(img, 41, 44, common.GOLD_DARK)
-
-    common.outline(img)
-    return img
-
-
-# ---------------------------------------------------------------------------
-# Windmill blades 64x64 — 4-blade wheel centered, rotated at runtime
-# ---------------------------------------------------------------------------
-
-def _blade_up(seed: int, burnt: bool) -> Image.Image:
-    """One blade pointing up on a 64x64 canvas, centered on (31.5, 31.5)."""
-    img = common.canvas(64, 64)
-    rng = random.Random(seed)
-    spar = common.CHAR_BLACK if burnt else common.WOOD
-    spar_d = common.CHAR_GREY if burnt else common.WOOD_DARK
-
-    # spar (2px, straddling the rotation center column)
-    common.vline(img, 31, 5, 30, spar)
-    common.vline(img, 32, 5, 30, spar_d)
-    # tip crossbar
-    common.hline(img, 30, 41, 5, spar)
-    common.hline(img, 30, 41, 6, spar_d)
-
-    # sail lattice to the right of the spar (pinwheel layout)
-    def sail_w(y):
-        if y < 16:
-            return 9
-        if y < 22:
-            return 7
-        return 5
-
-    holes = set()
-    if burnt:
-        for _ in range(7):
-            hx = 33 + rng.randrange(8)
-            hy = 8 + rng.randrange(18)
-            hw = 2 + rng.randrange(3)
-            hh = 2 + rng.randrange(3)
-            for yy in range(hy, hy + hh):
-                for xx in range(hx, hx + hw):
-                    holes.add((xx, yy))
-
-    for y in range(7, 28):
-        w = sail_w(y)
-        for x in range(33, 33 + w):
-            if burnt:
-                if (x, y) in holes or rng.random() < 0.18:
-                    continue
-                roll = rng.random()
-                c = (common.EMBER_RED if roll < 0.06
-                     else common.ASH if roll < 0.5 else common.CHAR_GREY)
+def market_stall():
+    img = canvas(48, 48)
+    # side posts (behind the counter, holding the canopy)
+    for pxx in (3, 43):
+        rect(img, pxx, 16, 2, 28, WOOD_DARK)
+        vline(img, pxx, 16, 43, WOOD)
+    # shaded stall interior behind the goods (keeps outline() from drawing
+    # a noisy black band between canopy and counter)
+    rect(img, 5, 21, 38, 11, WOOD_DARK)
+    hline(img, 5, 42, 21, WOOD)
+    # counter: light plank front + countertop strip
+    wall_planks(img, 5, 33, 38, 11, base=WOOD_PLANK, light=WOOD_LIGHT,
+                dark=WOOD_DARK, seed=51)
+    rect(img, 4, 31, 40, 1, WOOD_LIGHT)
+    hline(img, 4, 43, 32, WOOD)
+    hline(img, 5, 42, 43, WOOD_DARK)          # ground sill
+    # goods sitting on the countertop -------------------------------------
+    # crate of apples
+    rect(img, 7, 25, 10, 6, WOOD_PLANK)
+    hline(img, 7, 16, 25, WOOD_LIGHT)
+    vline(img, 7, 25, 30, WOOD_DARK)
+    vline(img, 16, 25, 30, WOOD_DARK)
+    hline(img, 7, 16, 30, WOOD_DARK)
+    for ax in (8, 11, 14):
+        rect(img, ax, 23, 2, 2, CLOTH_RED)
+        px(img, ax + 1, 23, CLOTH_RED_DARK)
+    px(img, 9, 22, GRASS_BRIGHT)
+    px(img, 15, 22, GRASS_BRIGHT)
+    # cheese wheel
+    rect(img, 20, 27, 8, 4, GOLD)
+    hline(img, 21, 26, 26, GOLD_LIGHT)
+    px(img, 20, 30, GOLD_DARK); px(img, 27, 30, GOLD_DARK)
+    px(img, 22, 28, GOLD_DARK); px(img, 25, 29, GOLD_DARK)
+    px(img, 26, 26, GOLD_DARK)                 # cut notch
+    # grain sack with tied neck (pale so it pops on the dark interior)
+    rect(img, 33, 22, 3, 2, THATCH)
+    hline(img, 33, 35, 23, WOOD_DARK)          # tie
+    rect(img, 31, 24, 7, 7, THATCH)
+    hline(img, 31, 37, 24, THATCH_LIGHT)
+    vline(img, 37, 24, 30, THATCH_DARK)
+    hline(img, 31, 37, 30, THATCH_DARK)
+    px(img, 33, 26, MARBLE_LIGHT); px(img, 34, 26, MARBLE_LIGHT)  # patch
+    # striped canopy (trapezoid, seen from above-front) --------------------
+    for i in range(16):
+        yy = 4 + i
+        t = i / 15.0
+        inset = int(round(6 * (1.0 - t)))
+        x0, x1 = 2 + inset, 45 - inset
+        for x in range(x0, x1 + 1):
+            red = ((x - 2) // 4) % 2 == 0
+            if i == 0:
+                c = ROOF_RED_LIGHT if red else MARBLE_LIGHT
+            elif i >= 14:
+                c = CLOTH_RED_DARK if red else MARBLE
             else:
-                edge = x == 32 + w
-                grid = (y - 7) % 5 == 4
-                c = (common.MARBLE_DARK if (edge or grid)
-                     else common.CLOTH_WHITE)
-            common.px(img, x, y, c)
-    if not burnt:
-        # canvas highlight strip near the spar
-        common.vline(img, 33, 8, 26, common.MARBLE_LIGHT)
+                c = CLOTH_RED if red else CLOTH_WHITE
+            px(img, x, yy, c)
+    # scalloped hanging edge
+    for s in range(2, 45, 4):
+        red = ((s - 2) // 4) % 2 == 0
+        c = CLOTH_RED_DARK if red else MARBLE
+        px(img, s + 1, 20, c)
+        px(img, s + 2, 20, c)
+    outline(img)
+    drop_shadow(img, 24, 46, 21)
     return img
 
 
-def build_blades(burnt: bool = False) -> Image.Image:
-    img = common.canvas(64, 64)
-    for i in range(4):
-        blade = _blade_up(seed=71 + i * 13, burnt=burnt)
-        for _ in range(i):
-            blade = blade.transpose(Image.ROTATE_90)
-        common.paste(img, blade, 0, 0)
-    # hub (centered on the true rotation center 31.5, 31.5)
-    if burnt:
-        _disk(img, 31.5, 31.5, 6.2, common.CHAR_BLACK)
-        _disk(img, 31.5, 31.5, 4.0, common.CHAR_GREY)
-        common.rect(img, 31, 31, 2, 2, common.EMBER_RED)
+# ---------------------------------------------------------------------------
+# well 32x40 — stone ring, thatch roof, rope + bucket
+# ---------------------------------------------------------------------------
+
+def well():
+    img = canvas(32, 40)
+    # posts
+    for pxx in (5, 25):
+        rect(img, pxx, 9, 2, 19, WOOD_DARK)
+        vline(img, pxx, 9, 27, WOOD)
+    # crossbar + rope drum + crank handle
+    rect(img, 5, 12, 22, 2, WOOD)
+    hline(img, 5, 26, 13, WOOD_DARK)
+    rect(img, 13, 11, 6, 3, WOOD_LIGHT)
+    hline(img, 13, 18, 13, WOOD_DARK)
+    px(img, 27, 12, STEEL_DARK); px(img, 28, 12, STEEL_DARK)
+    px(img, 28, 13, STEEL_DARK); px(img, 28, 14, STEEL_DARK)
+    # stone ring: front face, then top rim ellipse + dark mouth
+    wall_stone(img, 4, 27, 25, 10, seed=52, brick_w=5, brick_h=4)
+    px(img, 4, 36, (0, 0, 0, 0)); px(img, 28, 36, (0, 0, 0, 0))
+    _ellipse_fill(img, 16, 26, 13, 4, STONE)
+    rng = random.Random(52)
+    for _ in range(16):
+        fx = 5 + rng.randrange(23)
+        fy = 23 + rng.randrange(6)
+        px(img, fx, fy, STONE_LIGHT if rng.random() < 0.6 else STONE_DARK)
+    hline(img, 11, 21, 22, STONE_LIGHT)        # lit top arc
+    px(img, 8, 23, STONE_LIGHT); px(img, 24, 23, STONE_LIGHT)
+    _ellipse_fill(img, 16, 26, 9, 2, BLACK)    # mouth
+    hline(img, 12, 20, 27, WATER_DARK)
+    px(img, 13, 27, WATER); px(img, 14, 27, WATER_LIGHT)
+    px(img, 18, 27, WATER)
+    # rope + hanging bucket (raised so the dark mouth stays visible)
+    vline(img, 16, 14, 15, PATH_DARK)
+    rect(img, 13, 16, 6, 1, STEEL_DARK)
+    rect(img, 13, 17, 6, 4, WOOD)
+    vline(img, 14, 17, 20, WOOD_LIGHT)
+    vline(img, 17, 17, 20, WOOD_DARK)
+    hline(img, 13, 18, 20, WOOD_DARK)
+    # little thatch roof
+    for i in range(9):
+        yy = 1 + i
+        t = i / 8.0
+        inset = int(round(11 * (1.0 - t)))
+        x0, x1 = 2 + inset, 29 - inset
+        if i == 0:
+            c = THATCH_LIGHT
+        elif i % 3 == 2:
+            c = THATCH_DARK
+        else:
+            c = THATCH
+        hline(img, x0, x1, yy, c)
+        px(img, x0, yy, THATCH_DARK)
+        px(img, x1, yy, THATCH_DARK)
+    outline(img)
+    drop_shadow(img, 16, 38, 14)
+    return img
+
+
+# ---------------------------------------------------------------------------
+# barn 96x88 — red-brown barn, huge white-trim double door, hay peeking
+# ---------------------------------------------------------------------------
+
+def barn():
+    img = canvas(96, 88)
+    # barn-red plank walls
+    rect(img, 5, 38, 86, 47, ROOF_RED)
+    rng = random.Random(53)
+    for sx in range(11, 89, 6):
+        vline(img, sx, 39, 83, ROOF_RED_DARK)
+    for _ in range(150):
+        px(img, 7 + rng.randrange(82), 39 + rng.randrange(45),
+           ROOF_RED_LIGHT if rng.random() < 0.45 else ROOF_RED_DARK)
+    hline(img, 5, 90, 84, ROOF_RED_DARK)       # ground sill
+    # white corner trim
+    rect(img, 5, 38, 2, 47, MARBLE)
+    vline(img, 6, 38, 84, MARBLE_DARK)
+    rect(img, 89, 38, 2, 47, MARBLE)
+    vline(img, 89, 38, 84, MARBLE_DARK)
+    # hayloft opening w/ hay bulging out
+    rect(img, 39, 41, 18, 11, MARBLE)
+    rect(img, 40, 42, 16, 9, WOOD_DARK)
+    dither_rect(img, 40, 45, 16, 6, THATCH, THATCH_DARK, density=0.35, seed=6)
+    px(img, 43, 44, THATCH_LIGHT); px(img, 48, 45, THATCH_LIGHT)
+    px(img, 52, 44, THATCH_LIGHT); px(img, 45, 46, THATCH_LIGHT)
+    hline(img, 41, 54, 51, THATCH)             # spill over the lip
+    px(img, 44, 51, THATCH_LIGHT); px(img, 50, 51, THATCH_LIGHT)
+    vline(img, 43, 52, 53, THATCH_DARK)        # hanging strands
+    vline(img, 50, 52, 54, THATCH)
+    px(img, 47, 52, THATCH_LIGHT)
+    # side windows
+    window(img, 14, 58, w=7, h=8)
+    _sill(img, 13, 21, 66)
+    window(img, 75, 58, w=7, h=8, glow=True)
+    _sill(img, 74, 82, 66)
+    # huge double door with white trim + X braces
+    rect(img, 30, 52, 36, 2, MARBLE)
+    rect(img, 30, 54, 2, 30, MARBLE)
+    rect(img, 64, 54, 2, 30, MARBLE)
+    hline(img, 31, 64, 53, MARBLE_DARK)
+    for dx in (32, 48):                        # two 16px-wide door leaves
+        rect(img, dx, 54, 16, 30, WOOD_PLANK)
+        for sx in range(dx + 4, dx + 16, 4):
+            vline(img, sx, 55, 82, WOOD_DARK)
+        hline(img, dx, dx + 15, 54, WOOD_DARK)
+        hline(img, dx, dx + 15, 83, WOOD_DARK)
+        vline(img, dx, 54, 83, WOOD_DARK)
+        vline(img, dx + 15, 54, 83, WOOD_DARK)
+        _diag(img, dx + 1, 56, dx + 13, 81, MARBLE)
+        _diag(img, dx + 13, 56, dx + 1, 81, MARBLE)
+    px(img, 46, 69, GOLD); px(img, 49, 69, GOLD)   # handles
+    for hx, hy in ((32, 57), (32, 79), (63, 57), (63, 79)):
+        px(img, hx, hy, STEEL_DARK)            # hinges
+    # haystack leaning on the left wall
+    for y in range(73, 85):
+        t = (y - 73) / 11.0
+        half = int(2 + 9 * t)
+        c = THATCH_LIGHT if y < 75 else THATCH
+        hline(img, 15 - half, 15 + half, y, c)
+    for _ in range(26):
+        hy = 74 + rng.randrange(10)
+        half = int(2 + 9 * ((hy - 73) / 11.0)) - 1
+        px(img, 15 - half + rng.randrange(max(1, half * 2)), hy, THATCH_DARK)
+    px(img, 13, 72, THATCH); px(img, 17, 72, THATCH_DARK)  # loose tufts
+    # roof + weathervane
+    _hip_roof(img, 1, 4, 94, 34, inset_top=26,
+              base=WOOD, light=WOOD_LIGHT, dark=WOOD_DARK, seed=54)
+    vline(img, 47, 0, 3, STEEL_DARK)
+    hline(img, 44, 49, 1, STEEL_DARK)
+    px(img, 43, 1, STEEL)
+    px(img, 47, 0, GOLD)
+    hline(img, 5, 90, 38, ROOF_RED_DARK)       # eave shadow on the wall top
+    outline(img)
+    drop_shadow(img, 48, 86, 45)
+    return img
+
+
+# ---------------------------------------------------------------------------
+# windmill 80x128 — tapered stone tower, wooden cap, hub pin (NO blades)
+# ---------------------------------------------------------------------------
+
+def windmill():
+    img = canvas(80, 128)
+    cx = 40
+    top_y, base_y = 31, 123
+
+    def half_at(y):
+        t = (y - top_y) / float(base_y - top_y)
+        return int(round(14 + 12 * t))
+
+    # tapered stone body with coursed bricks clipped to the taper
+    for y in range(top_y, base_y + 1):
+        half = half_at(y)
+        x0, x1 = cx - half, cx + half - 1
+        hline(img, x0, x1, y, STONE)
+        i = y - top_y
+        if i % 5 == 0:
+            hline(img, x0, x1, y, STONE_DARK)
+        else:
+            off = 4 if (i // 5) % 2 else 0
+            for sx in range(off, 80, 8):
+                if x0 + 1 <= sx <= x1 - 1:
+                    px(img, sx, y, STONE_DARK)
+        px(img, x0, y, STONE_DARK)
+        px(img, x1, y, STONE_DARK)
+    rng = random.Random(55)
+    for _ in range(240):
+        y = top_y + rng.randrange(base_y - top_y + 1)
+        half = half_at(y) - 2
+        px(img, cx - half + rng.randrange(half * 2), y,
+           STONE_LIGHT if rng.random() < 0.6 else STONE_DARK)
+    # hub: big round axle mount near the top (blades attach here at runtime)
+    for y in range(30, 43):
+        for x in range(34, 47):
+            d2 = (x - 40) ** 2 + (y - 36) ** 2
+            if d2 <= 5.4 ** 2:
+                px(img, x, y, BLACK)           # outline ring so the hub pops
+            if d2 <= 4.4 ** 2:
+                px(img, x, y, STEEL_DARK)
+            if d2 <= 2.9 ** 2:
+                px(img, x, y, WOOD)
+    for bx, by in ((40, 32), (44, 36), (40, 40), (36, 36)):
+        px(img, bx, by, STEEL)                 # rim bolts
+    rect(img, 39, 35, 3, 3, WOOD_DARK)
+    px(img, 40, 36, GOLD)                      # the pin itself
+    # windows + arrow slit
+    window(img, cx - 3, 50, w=7, h=8, glow=True)
+    _sill(img, cx - 4, cx + 4, 58)
+    window(img, cx - 3, 76, w=7, h=8)
+    _sill(img, cx - 4, cx + 4, 84)
+    rect(img, cx - 1, 90, 2, 6, WOOD_DARK)
+    hline(img, cx - 2, cx + 1, 89, STONE_LIGHT)
+    # door with stone arch lintel
+    hline(img, 36, 43, 101, STONE_LIGHT)
+    hline(img, 34, 45, 102, STONE_LIGHT)
+    hline(img, 33, 46, 103, STONE_LIGHT)
+    px(img, 37, 102, STONE_DARK); px(img, 42, 102, STONE_DARK)
+    px(img, 35, 103, STONE_DARK); px(img, 44, 103, STONE_DARK)
+    door(img, 34, 104, w=12, h=20)
+    # wooden ledge ring where the cap sits
+    hline(img, cx - 17, cx + 16, 29, WOOD_DARK)
+    hline(img, cx - 17, cx + 16, 30, WOOD)
+    # wooden cap (dome-ish, overhangs the tower)
+    for i in range(23):
+        yy = 6 + i
+        t = i / 22.0
+        half = int(round(4 + 14 * (t ** 0.55)))
+        x0, x1 = cx - half, cx + half - 1
+        if i < 2:
+            c = WOOD_LIGHT
+        elif i % 3 == 0:
+            c = WOOD_DARK
+        else:
+            c = WOOD
+        hline(img, x0, x1, yy, c)
+        if x1 - x0 > 5 and c == WOOD:
+            for _ in range((x1 - x0) // 10 + 1):
+                px(img, rng.randrange(x0 + 1, x1), yy,
+                   WOOD_LIGHT if rng.random() < 0.5 else WOOD_DARK)
+        px(img, x0, yy, WOOD_DARK)
+        px(img, x1, yy, WOOD_DARK)
+    rect(img, 39, 3, 2, 2, GOLD)               # finial
+    px(img, 39, 2, GOLD_LIGHT); px(img, 40, 2, GOLD_LIGHT)
+    outline(img)
+    drop_shadow(img, 40, 125, 28)
+    return img
+
+
+# ---------------------------------------------------------------------------
+# windmill_blades 64x64 — 4-blade wheel centered (rotated at runtime)
+# ---------------------------------------------------------------------------
+
+def _blade_up(img, charred, seed):
+    """One blade pointing up from the center: radial spar with a cloth sail
+    on its left side (pinwheel layout). charred=True: sail burnt to rags."""
+    rng = random.Random(seed)
+    spar_c = CHAR_GREY if charred else WOOD
+    spar_d = CHAR_BLACK if charred else WOOD_DARK
+    rect(img, 31, 4, 2, 26, spar_c)            # spar y=4..29 -> hub
+    vline(img, 32, 4, 29, spar_d)
+    hline(img, 31, 32, 4, spar_d)
+    if not charred:
+        rect(img, 24, 6, 7, 19, CLOTH_WHITE)   # sail x=24..30, y=6..24
+        vline(img, 24, 6, 24, MARBLE_DARK)     # outer hem
+        vline(img, 30, 6, 24, MARBLE)          # shade toward the spar
+        for yy in (11, 16, 21):
+            hline(img, 25, 30, yy, MARBLE_DARK)
+        hline(img, 24, 30, 24, MARBLE_DARK)
+        hline(img, 25, 30, 6, MARBLE_LIGHT)
     else:
-        _disk(img, 31.5, 31.5, 6.2, common.WOOD_DARK)
-        _disk(img, 31.5, 31.5, 4.0, common.WOOD)
-        common.rect(img, 31, 31, 2, 2, common.GOLD)
-        common.px(img, 31, 31, common.GOLD_LIGHT)
-    common.outline(img)
-    return img
+        for yy in (8, 13, 18, 23):             # bare lattice crossbars
+            hline(img, 25, 30, yy, spar_d)
+        for yy in range(6, 25):                # clinging rag remnants
+            if rng.random() < 0.45:
+                w = rng.randrange(1, 6)
+                for x in range(31 - w, 31):
+                    if rng.random() < 0.8:
+                        px(img, x, yy, ASH if rng.random() < 0.6 else CHAR_GREY)
+        px(img, 31, 5, EMBER_RED)
+        px(img, 32, rng.randrange(8, 26), EMBER_RED)
+        px(img, rng.randrange(26, 31), rng.randrange(7, 24), FIRE_ORANGE)
+
+
+def windmill_blades(charred=False):
+    img = canvas(64, 64)
+    for k in range(4):
+        layer = canvas(64, 64)
+        _blade_up(layer, charred, seed=60 + k)
+        for _ in range(k):
+            layer = layer.transpose(Image.ROTATE_90)
+        img.alpha_composite(layer)
+    # hub disc
+    hub = CHAR_BLACK if charred else WOOD_DARK
+    rim = CHAR_GREY if charred else WOOD
+    for y in range(26, 38):
+        for x in range(26, 38):
+            d2 = (x - 31.5) ** 2 + (y - 31.5) ** 2
+            if d2 <= 5.3 ** 2:
+                px(img, x, y, hub)
+    for y in range(26, 38):
+        for x in range(26, 38):
+            d2 = (x - 31.5) ** 2 + (y - 31.5) ** 2
+            if 4.0 ** 2 <= d2 <= 5.3 ** 2 and (x + y) < 61:
+                px(img, x, y, rim)
+    rect(img, 30, 30, 4, 4, STEEL_DARK)
+    for cxx, cyy in ((30, 30), (33, 30), (30, 33), (33, 33)):
+        px(img, cxx, cyy, hub)
+    rect(img, 31, 31, 2, 2, EMBER_RED if charred else GOLD)
+    outline(img)
+    return img       # no drop shadow: the wheel is rotated at runtime
 
 
 # ---------------------------------------------------------------------------
-# Main
+# Build + save
 # ---------------------------------------------------------------------------
 
-def build_all() -> dict:
-    """Build every sprite; returns {filename: Image} after saving."""
-    out = {}
+BUILDINGS = [
+    ("market_stall", market_stall, (48, 48), 15),
+    ("well", well, (32, 40), 16),
+    ("barn", barn, (96, 88), 17),
+    ("windmill", windmill, (80, 128), 18),
+]
 
-    stall = build_market_stall()
-    common.save(stall, "market_stall.png", expect_size=(48, 48))
-    stall_b = _char_texture(common.burnt_variant(stall, seed=101), 201)
-    common.save(stall_b, "market_stall_burnt.png", expect_size=(48, 48))
-    out["market_stall.png"] = stall
-    out["market_stall_burnt.png"] = stall_b
 
-    well = build_well()
-    common.save(well, "well.png", expect_size=(32, 40))
-    well_b = _char_texture(common.burnt_variant(well, seed=103), 203)
-    common.save(well_b, "well_burnt.png", expect_size=(32, 40))
-    out["well.png"] = well
-    out["well_burnt.png"] = well_b
+def main() -> int:
+    made = []            # (name, intact, burnt)
+    for name, fn, size, burn_seed in BUILDINGS:
+        img = fn()
+        save(img, f"{name}.png", expect_size=size)
+        burnt = burnt_variant(img, seed=burn_seed)
+        save(burnt, f"{name}_burnt.png", expect_size=size)
+        made.append((name, img, burnt))
+    blades = windmill_blades(False)
+    save(blades, "windmill_blades.png", expect_size=(64, 64))
+    blades_burnt = windmill_blades(True)
+    save(blades_burnt, "windmill_blades_burnt.png", expect_size=(64, 64))
+    made.append(("windmill_blades", blades, blades_burnt))
 
-    barn = build_barn()
-    common.save(barn, "barn.png", expect_size=(96, 88))
-    barn_b = _char_texture(common.burnt_variant(barn, seed=107), 207)
-    common.save(barn_b, "barn_burnt.png", expect_size=(96, 88))
-    out["barn.png"] = barn
-    out["barn_burnt.png"] = barn_b
-
-    mill = build_windmill()
-    common.save(mill, "windmill.png", expect_size=(80, 128))
-    mill_b = _char_texture(common.burnt_variant(mill, seed=109), 209)
-    common.save(mill_b, "windmill_burnt.png", expect_size=(80, 128))
-    out["windmill.png"] = mill
-    out["windmill_burnt.png"] = mill_b
-
-    blades = build_blades(burnt=False)
-    common.save(blades, "windmill_blades.png", expect_size=(64, 64))
-    blades_b = build_blades(burnt=True)
-    common.save(blades_b, "windmill_blades_burnt.png", expect_size=(64, 64))
-    out["windmill_blades.png"] = blades
-    out["windmill_blades_burnt.png"] = blades_b
-
-    return out
+    if "--preview" in sys.argv:
+        out_dir = sys.argv[sys.argv.index("--preview") + 1]
+        pad, scale = 12, 4
+        cols_w = [im.width * scale for _, im, _ in made]
+        row_h = [max(im.height for _, im, _ in made) * scale,
+                 max(b.height for _, _, b in made) * scale]
+        sheet = Image.new(
+            "RGBA",
+            (sum(cols_w) + pad * (len(made) + 1), sum(row_h) + pad * 3),
+            (106, 106, 106, 255))
+        x = pad
+        for i, (_, im, b) in enumerate(made):
+            sheet.alpha_composite(preview_scale(im, scale), (x, pad))
+            sheet.alpha_composite(preview_scale(b, scale),
+                                  (x, pad * 2 + row_h[0]))
+            x += cols_w[i] + pad
+        os.makedirs(out_dir, exist_ok=True)
+        p = os.path.join(out_dir, "farm_contact_sheet.png")
+        sheet.save(p)
+        print(f"wrote preview {p}")
+    return 0
 
 
 if __name__ == "__main__":
-    build_all()
+    raise SystemExit(main())

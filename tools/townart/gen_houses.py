@@ -1,329 +1,463 @@
-"""Generator: town buildings §2a (houses + town hall) and burnt variants.
+"""Houses + town hall (art manifest section 2a subset).
 
-Writes into art/Towns/generated/ via common.save():
-  house_wood_a.png  64x80   timber cottage, thatch roof   (+ _burnt)
-  house_wood_b.png  64x80   variant: red tile roof, door right (+ _burnt)
-  house_stone_a.png 64x88   stone house, slate roof        (+ _burnt)
-  town_hall.png     96x104  half-timber hall, notice-board porch (+ _burnt)
+Generates into art/Towns/generated/:
+  house_wood_a.png  64x80   timber cottage, thatch roof
+  house_wood_b.png  64x80   variant: red shingle roof, door left, shutters
+  house_stone_a.png 64x88   stone house, slate roof
+  town_hall.png     96x104  half-timber hall with notice-board porch
+plus matching <name>_burnt.png at identical canvas sizes.
 
-Run: python3 gen_houses.py [--preview <dir>]
---preview additionally writes a 4x contact sheet PNG into <dir> for review.
+Run: python3 tools/townart/gen_houses.py
 """
 
 from __future__ import annotations
 
+import os
 import random
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
 import common
 from common import (
-    BLACK, GRASS_BRIGHT, GRASS_DARK, GOLD, GOLD_LIGHT, MARBLE, MARBLE_LIGHT,
-    MARBLE_DARK, STONE, STONE_LIGHT, STONE_DARK, THATCH, THATCH_LIGHT,
-    THATCH_DARK, ROOF_RED, ROOF_RED_LIGHT, ROOF_RED_DARK, ROOF_SLATE,
-    ROOF_SLATE_LIGHT, ROOF_SLATE_DARK, ROOF_BLUE, ROOF_BLUE_LIGHT,
-    ROOF_BLUE_DARK, WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_PLANK, CLOTH_RED,
-    CLOTH_WHITE, canvas, px, rect, hline, vline, outline, drop_shadow,
-    wall_planks, wall_stone, window, door, burnt_variant, save, preview_scale,
+    WOOD, WOOD_LIGHT, WOOD_DARK, WOOD_PLANK,
+    STONE, STONE_LIGHT, STONE_DARK,
+    THATCH, THATCH_LIGHT, THATCH_DARK,
+    ROOF_RED, ROOF_RED_LIGHT, ROOF_RED_DARK,
+    ROOF_SLATE, ROOF_SLATE_LIGHT, ROOF_SLATE_DARK,
+    ROOF_BLUE, ROOF_BLUE_LIGHT, ROOF_BLUE_DARK,
+    MARBLE, MARBLE_LIGHT, MARBLE_DARK,
+    GOLD, GOLD_LIGHT, GOLD_DARK,
+    GRASS_BRIGHT, CLOTH_RED, CLOTH_RED_DARK, CLOTH_GREEN, CLOTH_WHITE,
+    CHAR_BLACK, CHAR_GREY, ASH, EMBER_RED, FIRE_ORANGE,
+    canvas, px, rect, hline, vline, outline, drop_shadow,
+    wall_planks, wall_stone, window, door, banner, burnt_variant, save,
 )
 
-from PIL import Image
-
 
 # ---------------------------------------------------------------------------
-# Private helpers (common.py must not be edited)
+# Private helpers (this file only — common.py stays untouched)
 # ---------------------------------------------------------------------------
 
-def _hip_roof(img, x, y, w, h, inset_top, base, light, dark, seed=0,
-              streaks=False):
-    """Front-facing hipped roof trapezoid: narrow ridge on top widening to
-    full-width eaves, shingle courses, dark hip edges. streaks=True adds
-    short vertical thatch straws."""
+def _hip_roof(img, x, y, w, h, base, light, dark, inset_top, style, seed):
+    """Front-facing hip roof: trapezoid with straight diagonal sides,
+    shingle/thatch/plain texture, light ridge and dark eaves."""
     rng = random.Random(seed)
-    hmax = max(1, h - 1)
+
+    def ins(i):
+        t = (h - 1 - i) / max(1, (h - 1))
+        return int(round(inset_top * t))
+
     for i in range(h):
-        yy = y + i
-        t = i / hmax
-        inset = int(round(inset_top * (1.0 - t)))
-        x0, x1 = x + inset, x + w - 1 - inset
-        if i < 2:
-            c = light                       # sun-hit ridge cap
-        elif i >= h - 2:
-            c = dark                        # eave underside
-        elif i % 3 == 0:
-            c = dark                        # course line
+        x0, x1 = x + ins(i), x + w - 1 - ins(i)
+        if i <= 1:
+            c = light
+        elif i == h - 1 or (i % 3 == 0):
+            c = dark
         else:
             c = base
-        hline(img, x0, x1, yy, c)
-        # texture flecks inside the row
-        if x1 - x0 > 4 and 1 < i < h - 2:
-            for _ in range((x1 - x0) // 9 + 1):
-                fx = rng.randrange(x0 + 1, x1)
-                if c == base:
-                    px(img, fx, yy, light if rng.random() < 0.55 else dark)
-        # dark sloping hip edges
-        px(img, x0, yy, dark)
-        px(img, x1, yy, dark)
-    if streaks:  # thatch straw strands hanging down the courses
-        for _ in range(w // 3):
-            i = rng.randrange(3, h - 3)
-            t = i / hmax
-            inset = int(round(inset_top * (1.0 - t)))
-            sx = rng.randrange(x + inset + 2, x + w - inset - 2)
-            vline(img, sx, y + i, y + i + rng.randrange(1, 3), THATCH_DARK)
+        hline(img, x0, x1, y + i, c)
+    # hip edge shading
+    for i in range(2, h):
+        px(img, x + ins(i), y + i, dark)
+        px(img, x + w - 1 - ins(i), y + i, dark)
+
+    if style == "thatch":
+        for _ in range((w * h) // 12):
+            i = rng.randrange(3, h - 1)
+            x0, x1 = x + ins(i) + 1, x + w - 2 - ins(i)
+            if x1 <= x0:
+                continue
+            xx = rng.randrange(x0, x1)
+            c = light if rng.random() < (0.65 if i < h // 2 else 0.3) else dark
+            px(img, xx, y + i, c)
+            if xx + 1 <= x1:
+                px(img, xx + 1, y + i, c)
+        # a few vertical straw streaks
+        for _ in range(w // 6):
+            i = rng.randrange(4, h - 5)
+            x0, x1 = x + ins(i) + 1, x + w - 2 - ins(i)
+            if x1 <= x0:
+                continue
+            xx = rng.randrange(x0, x1)
+            vline(img, xx, y + i, y + i + 2, dark)
+        # ragged overhang below the eaves
+        for xx in range(x + 3, x + w - 3, 4):
+            if rng.random() < 0.85:
+                px(img, xx, y + h, THATCH_DARK)
+    elif style == "shingle":
+        for i in range(3, h - 3, 3):
+            off = 3 if (i // 3) % 2 else 0
+            bound = ins(i + 2)
+            for xx in range(x + bound + 2 + off, x + w - 2 - bound, 6):
+                vline(img, xx, y + i + 1, y + i + 2, dark)
 
 
-def _chimney(img, x, y, w=6, h=10):
-    """Stone chimney WITHOUT the soft smoke pixels of common.chimney
-    (those would violate the hard-pixel rule enforced by common.save)."""
-    wall_stone(img, x, y, w, h, brick_w=3, brick_h=3, seed=9)
-    hline(img, x - 1, x + w, y, STONE_DARK)      # cap lip
-    hline(img, x, x + w - 1, y + 1, STONE_LIGHT)  # lit rim
+def _chimney(img, x, y, w, h):
+    """Stone chimney stack (no soft smoke pixels — hard-pixel rule)."""
+    rect(img, x - 1, y, w + 2, 2, STONE_LIGHT)
+    hline(img, x - 1, x + w, y + 1, STONE_DARK)
+    wall_stone(img, x, y + 2, w, h - 2, brick_w=3, brick_h=3, seed=9)
 
 
-def _flower_box(img, x, y, w):
-    """Wooden box with flowers on top; y = top row of the box."""
-    rect(img, x, y, w, 3, WOOD_DARK)
-    hline(img, x, x + w - 1, y, WOOD)
-    for i, fx in enumerate(range(x + 1, x + w - 1, 2)):
-        px(img, fx, y - 1, (CLOTH_RED, GOLD_LIGHT, MARBLE_LIGHT)[i % 3])
-        px(img, fx + 1, y - 1, GRASS_BRIGHT)
-        if i % 2 == 0:
-            px(img, fx, y - 2, GRASS_DARK)
+def _flower_box(img, x, y, w, seed):
+    rng = random.Random(seed)
+    for xx in range(x + 1, x + w - 1):
+        if rng.random() < 0.85:
+            px(img, xx, y - 1, GRASS_BRIGHT)
+    i = 0
+    for xx in range(x + 1, x + w - 1, 2):
+        px(img, xx, y - 2, CLOTH_RED if i % 2 == 0 else GOLD_LIGHT)
+        i += 1
+    rect(img, x, y, w, 2, WOOD)
+    hline(img, x, x + w - 1, y + 1, WOOD_DARK)
 
 
 def _step_stones(img, cx, y):
-    """Flat stone doorstep slab centered under a door bottom at row y."""
-    rect(img, cx - 6, y, 12, 2, STONE)
-    hline(img, cx - 6, cx + 5, y, STONE_LIGHT)
-    px(img, cx - 3, y + 1, STONE_DARK)
-    px(img, cx + 2, y + 1, STONE_DARK)
+    rect(img, cx - 4, y, 5, 2, STONE_LIGHT)
+    px(img, cx - 4, y, STONE)
+    px(img, cx, y + 1, STONE)
+    rect(img, cx + 2, y + 1, 4, 2, STONE)
+    px(img, cx + 5, y + 1, STONE_LIGHT)
 
 
-def _framed_door(img, x, y, w, h):
-    """common.door with a 1px black frame so it pops on wooden walls."""
-    rect(img, x - 1, y - 1, w + 2, h + 1, BLACK)
-    door(img, x, y, w=w, h=h)
+def _woodpile(img, x, base_y):
+    for lx, ly in ((x, base_y - 3), (x + 4, base_y - 3), (x + 8, base_y - 3),
+                   (x + 2, base_y - 6), (x + 6, base_y - 6)):
+        rect(img, lx, ly, 4, 3, WOOD_DARK)
+        px(img, lx + 1, ly + 1, WOOD_LIGHT)
+        px(img, lx + 2, ly + 1, WOOD_LIGHT)
 
 
-def _beam_h(img, x0, x1, y):
-    rect(img, x0, y, x1 - x0 + 1, 2, WOOD_DARK)
-    hline(img, x0, x1, y, WOOD)
+def _plaster_wall(img, x, y, w, h, seed):
+    rect(img, x, y, w, h, MARBLE)
+    rng = random.Random(seed)
+    for _ in range(int(w * h * 0.05)):
+        xx, yy = x + rng.randrange(w), y + rng.randrange(h)
+        px(img, xx, yy, MARBLE_DARK if rng.random() < 0.7 else MARBLE_LIGHT)
 
 
-def _beam_v(img, x, y0, y1):
-    rect(img, x, y0, 2, y1 - y0 + 1, WOOD_DARK)
-    vline(img, x, y0, y1, WOOD)
+def _timber_grid(img, x, y, w, h, vxs, hys):
+    for hy in hys:
+        rect(img, x, hy, w, 2, WOOD_DARK)
+    for vx in vxs:
+        rect(img, vx, y, 2, h, WOOD_DARK)
 
 
-def _brace(img, x0, y0, x1, y1):
-    """1px stepped diagonal timber brace between two points."""
-    steps = max(abs(x1 - x0), abs(y1 - y0))
-    for i in range(steps + 1):
-        bx = x0 + (x1 - x0) * i // steps
-        by = y0 + (y1 - y0) * i // steps
-        px(img, bx, by, WOOD_DARK)
-        px(img, bx, by + 1, WOOD_DARK)
+def _line(img, x0, y0, x1, y1, c, thick=1):
+    dx, dy = abs(x1 - x0), abs(y1 - y0)
+    sx, sy = (1 if x1 >= x0 else -1), (1 if y1 >= y0 else -1)
+    err, x, y = dx - dy, x0, y0
+    while True:
+        for t in range(thick):
+            px(img, x + t, y, c)
+        if x == x1 and y == y1:
+            break
+        e2 = 2 * err
+        if e2 > -dy:
+            err -= dy
+            x += sx
+        if e2 < dx:
+            err += dx
+            y += sy
+
+
+def _notice_board(img, x, y, w, h):
+    rect(img, x, y, w, h, WOOD_DARK)
+    rect(img, x + 1, y + 1, w - 2, h - 2, WOOD)
+    hline(img, x + 1, x + w - 2, y + 1, WOOD_LIGHT)
+    for pxx, pyy, pw, ph in ((x + 3, y + 3, 4, 6), (x + 9, y + 4, 5, 5),
+                             (x + 16, y + 3, 3, 6)):
+        rect(img, pxx, pyy, pw, ph, CLOTH_WHITE)
+        for k in range(1, ph - 1, 2):
+            hline(img, pxx + 1, pxx + pw - 2, pyy + k, STONE_DARK)
+    px(img, x + 11, y + 4, GOLD)  # wax seal on the middle notice
 
 
 # ---------------------------------------------------------------------------
 # Buildings
 # ---------------------------------------------------------------------------
 
-def house_wood_a():
-    """64x80 timber cottage with hipped thatch roof, door left."""
+def build_house_wood_a():
+    """Timber cottage with thatch roof. 64x80."""
     img = canvas(64, 80)
-    # walls (lighter planks so the dark door pops)
-    wall_planks(img, 7, 46, 50, 31, base=WOOD_PLANK, light=WOOD_LIGHT,
-                dark=WOOD_DARK, seed=21)
-    rect(img, 7, 46, 2, 31, WOOD_DARK)    # corner posts
-    rect(img, 55, 46, 2, 31, WOOD_DARK)
-    hline(img, 7, 56, 76, WOOD_DARK)      # ground sill
-    # windows + details
-    window(img, 30, 55, w=7, h=8)
-    _flower_box(img, 29, 64, 9)
-    window(img, 44, 55, w=7, h=8, glow=True)
-    _framed_door(img, 15, 62, 10, 15)
-    _step_stones(img, 20, 77)
-    # roof over walls
-    _hip_roof(img, 3, 10, 58, 36, inset_top=14,
-              base=THATCH, light=THATCH_LIGHT, dark=THATCH_DARK,
-              seed=31, streaks=True)
-    _chimney(img, 42, 3, 6, 10)
-    hline(img, 7, 56, 46, WOOD_DARK)      # eave shadow beam on wall top
+    drop_shadow(img, 32, 76, 28)
+
+    wx, wy, ww, wh = 8, 42, 48, 34            # walls y 42..75
+    wall_planks(img, wx, wy, ww, wh, base=WOOD_LIGHT, light=THATCH,
+                dark=WOOD, seed=11)
+    rect(img, wx, wy + wh - 2, ww, 2, WOOD_DARK)      # foundation
+    rng = random.Random(111)
+    for _ in range(8):
+        px(img, wx + rng.randrange(ww), wy + wh - 1, STONE_DARK)
+    rect(img, wx, wy, 2, wh, WOOD_DARK)               # corner posts
+    rect(img, wx + ww - 2, wy, 2, wh, WOOD_DARK)
+    hline(img, wx, wx + ww - 1, 54, WOOD_DARK)        # mid timber beam
+    hline(img, wx + 2, wx + ww - 3, 44, WOOD_DARK)    # eaves shadow
+
+    _hip_roof(img, 4, 6, 56, 38, THATCH, THATCH_LIGHT, THATCH_DARK,
+              inset_top=15, style="thatch", seed=11)
+    _chimney(img, 38, 10, 6, 10)
+
+    rect(img, 25, 58, 14, 2, WOOD_DARK)               # door lintel + frame
+    vline(img, 25, 60, 75, WOOD_DARK)
+    vline(img, 38, 60, 75, WOOD_DARK)
+    door(img, 26, 60, 12, 16)                         # centered door
+    window(img, 14, 55, 6, 7, glow=True)
+    window(img, 44, 55, 6, 7)
+    _flower_box(img, 43, 64, 8, seed=11)
+    _step_stones(img, 32, 76)
+
     outline(img)
-    drop_shadow(img, 32, 78, 29)
     return img
 
 
-def house_wood_b():
-    """64x80 variant: red tile roof, door on the right."""
+def build_house_wood_b():
+    """Timber cottage variant: red shingle roof, door on the left. 64x80."""
     img = canvas(64, 80)
-    wall_planks(img, 7, 46, 50, 31, base=WOOD_PLANK, light=WOOD_LIGHT,
-                dark=WOOD_DARK, seed=22)
-    rect(img, 7, 46, 2, 31, WOOD_DARK)
-    rect(img, 55, 46, 2, 31, WOOD_DARK)
-    rect(img, 31, 46, 2, 31, WOOD_DARK)   # mid post
-    hline(img, 7, 56, 76, WOOD_DARK)
-    window(img, 12, 55, w=7, h=8)
-    _flower_box(img, 11, 64, 9)
-    window(img, 23, 55, w=7, h=8, glow=True)
-    _framed_door(img, 38, 62, 10, 15)
-    _step_stones(img, 43, 77)
-    _hip_roof(img, 3, 10, 58, 36, inset_top=8,
-              base=ROOF_RED, light=ROOF_RED_LIGHT, dark=ROOF_RED_DARK,
-              seed=32)
-    _chimney(img, 14, 3, 6, 10)
-    hline(img, 7, 56, 46, WOOD_DARK)
+    drop_shadow(img, 32, 76, 28)
+
+    wx, wy, ww, wh = 8, 44, 48, 32            # walls y 44..75
+    wall_planks(img, wx, wy, ww, wh, base=WOOD_PLANK, light=WOOD_LIGHT,
+                dark=WOOD, seed=22)
+    rect(img, wx, wy + wh - 2, ww, 2, WOOD_DARK)
+    rect(img, wx, wy, 2, wh, WOOD_DARK)
+    rect(img, wx + ww - 2, wy, 2, wh, WOOD_DARK)
+    hline(img, wx, wx + ww - 1, 58, WOOD_DARK)
+    hline(img, wx + 2, wx + ww - 3, 46, WOOD_DARK)    # eaves shadow
+
+    _hip_roof(img, 4, 6, 56, 40, ROOF_RED, ROOF_RED_LIGHT, ROOF_RED_DARK,
+              inset_top=10, style="shingle", seed=22)
+    _chimney(img, 17, 10, 6, 10)
+
+    rect(img, 11, 58, 14, 2, WOOD_DARK)               # door lintel + frame
+    vline(img, 11, 60, 75, WOOD_DARK)
+    vline(img, 24, 60, 75, WOOD_DARK)
+    door(img, 12, 60, 12, 16)                         # door on the LEFT
+    window(img, 30, 51, 6, 7)
+    rect(img, 28, 51, 2, 7, CLOTH_GREEN)              # shutters
+    rect(img, 36, 51, 2, 7, CLOTH_GREEN)
+    window(img, 44, 51, 6, 7, glow=True)
+    _flower_box(img, 29, 60, 8, seed=22)
+    _woodpile(img, 44, 76)
+    _step_stones(img, 18, 76)
+
     outline(img)
-    drop_shadow(img, 32, 78, 29)
     return img
 
 
-def house_stone_a():
-    """64x88 stone house with steep slate roof."""
+def build_house_stone_a():
+    """Stone house with slate roof. 64x88."""
     img = canvas(64, 88)
-    wall_stone(img, 6, 50, 52, 35, seed=23)
-    # corner quoins
-    for yy in range(50, 84, 4):
-        px(img, 6, yy, STONE_LIGHT); px(img, 7, yy + 1, STONE_LIGHT)
-        px(img, 57, yy, STONE_LIGHT); px(img, 56, yy + 1, STONE_LIGHT)
-    hline(img, 6, 57, 84, STONE_DARK)     # ground course
-    # door with lintel
-    rect(img, 15, 68, 12, 2, STONE_LIGHT)
-    door(img, 16, 70, w=10, h=15, wood=WOOD_DARK, wood_light=WOOD)
-    _step_stones(img, 21, 85)
-    # windows: glowing one + shuttered one w/ flower box
-    window(img, 36, 60, w=7, h=8, glow=True)
-    hline(img, 35, 43, 68, STONE_LIGHT)   # sill
-    window(img, 47, 60, w=7, h=8)
-    _flower_box(img, 46, 69, 9)
-    _hip_roof(img, 2, 8, 60, 42, inset_top=18,
-              base=ROOF_SLATE, light=ROOF_SLATE_LIGHT, dark=ROOF_SLATE_DARK,
-              seed=33)
-    _chimney(img, 45, 2, 6, 10)
-    hline(img, 6, 57, 50, ROOF_SLATE_DARK)  # eave shadow
+    drop_shadow(img, 32, 84, 28)
+
+    wx, wy, ww, wh = 8, 46, 48, 38            # walls y 46..83
+    wall_stone(img, wx, wy, ww, wh, seed=33)
+    rect(img, wx, wy + wh - 2, ww, 2, STONE_DARK)     # foundation
+    hline(img, wx + 2, wx + ww - 3, 48, STONE_DARK)   # eaves shadow
+
+    _hip_roof(img, 4, 6, 56, 42, ROOF_SLATE, ROOF_SLATE_LIGHT,
+              ROOF_SLATE_DARK, inset_top=16, style="shingle", seed=33)
+    _chimney(img, 20, 9, 7, 11)
+
+    # stone-framed door
+    rect(img, 27, 66, 16, 2, STONE_LIGHT)             # lintel
+    vline(img, 28, 68, 83, STONE_LIGHT)
+    vline(img, 41, 68, 83, STONE_LIGHT)
+    door(img, 29, 68, 12, 16)
+    window(img, 14, 58, 6, 7, glow=True)
+    window(img, 44, 58, 6, 7)
+    _flower_box(img, 43, 67, 8, seed=33)
+    _step_stones(img, 34, 84)
+
     outline(img)
-    drop_shadow(img, 32, 86, 29)
     return img
 
 
-def town_hall():
-    """96x104 half-timber hall: dark beam grid over light plaster,
-    blue hipped roof with a small ridge turret, notice-board porch."""
+def build_town_hall():
+    """Half-timber hall with notice-board porch. 96x104."""
     img = canvas(96, 104)
-    # plaster wall
-    rect(img, 6, 52, 84, 48, MARBLE)
-    rng = random.Random(41)
-    for _ in range(90):
-        px(img, 6 + rng.randrange(84), 52 + rng.randrange(48), MARBLE_DARK)
-    # half-timber beam grid
-    _beam_h(img, 6, 89, 52)               # eaves beam
-    _beam_h(img, 6, 89, 70)               # storey divider
-    rect(img, 6, 98, 84, 2, WOOD_DARK)    # ground sill
-    for bx in (6, 30, 62, 88):            # posts
-        _beam_v(img, bx, 52, 99)
-    # chevron braces flanking the upper side windows (clear of the glass)
-    _brace(img, 9, 56, 12, 60); _brace(img, 9, 66, 12, 62)
-    _brace(img, 86, 56, 83, 60); _brace(img, 86, 66, 83, 62)
-    # short corner braces where interior posts meet the storey beam
-    _brace(img, 29, 69, 26, 67); _brace(img, 33, 69, 36, 67)
-    _brace(img, 61, 69, 58, 67); _brace(img, 65, 69, 68, 67)
-    # lower-left panel brace under the window
-    _brace(img, 24, 92, 28, 88)
-    # upper-storey windows (middle one glowing)
-    window(img, 36, 58, w=7, h=8)
-    window(img, 45, 58, w=7, h=8, glow=True)
-    window(img, 70, 58, w=7, h=8)
-    window(img, 14, 58, w=7, h=8)
-    # lower storey: double door w/ lintel beam, left window + flower box
-    _beam_h(img, 38, 57, 74)
-    door(img, 40, 76, w=8, h=22)
-    door(img, 48, 76, w=8, h=22)
-    px(img, 45, 87, GOLD)                 # shared knobs centered
-    px(img, 50, 87, GOLD)
-    _step_stones(img, 48, 100)
-    window(img, 14, 78, w=7, h=8)
-    _flower_box(img, 13, 87, 9)
-    # ---- notice-board porch (right, protrudes toward viewer) ----
-    # porch roof: slanted wood shingles over the wall
-    for i in range(7):
-        yy = 76 + i
-        c = WOOD_LIGHT if i == 0 else (WOOD_DARK if i in (3, 6) else WOOD_PLANK)
-        hline(img, 60 + (0 if i > 1 else 2 - i), 91 - (0 if i > 1 else 2 - i),
-              yy, c)
-    _beam_v(img, 62, 83, 99)              # porch posts
-    _beam_v(img, 86, 83, 99)
-    # notice board with pinned papers
-    rect(img, 65, 85, 20, 12, WOOD)
-    rect(img, 66, 86, 18, 10, WOOD_PLANK)
-    hline(img, 65, 84, 85, WOOD_LIGHT)
-    rect(img, 68, 88, 4, 6, CLOTH_WHITE)
-    rect(img, 74, 87, 4, 5, MARBLE_LIGHT)
-    rect(img, 79, 88, 3, 6, CLOTH_WHITE)
-    px(img, 69, 88, GOLD); px(img, 75, 87, CLOTH_RED); px(img, 80, 88, GOLD)
-    hline(img, 69, 70, 91, MARBLE_DARK)   # writing scribbles
-    hline(img, 75, 76, 90, MARBLE_DARK)
-    # ---- roof ----
-    _hip_roof(img, 2, 10, 92, 42, inset_top=20,
-              base=ROOF_BLUE, light=ROOF_BLUE_LIGHT, dark=ROOF_BLUE_DARK,
-              seed=34)
-    # small ridge turret with gold finial
-    rect(img, 42, 4, 12, 7, MARBLE)
-    rect(img, 46, 6, 4, 5, WOOD_DARK)     # louvre opening
-    rect(img, 41, 2, 14, 2, ROOF_BLUE_DARK)
-    hline(img, 42, 53, 2, ROOF_BLUE_LIGHT)
-    px(img, 47, 1, GOLD); px(img, 48, 1, GOLD); px(img, 47, 0, GOLD_LIGHT)
-    _chimney(img, 72, 4, 6, 10)
-    hline(img, 6, 89, 52, WOOD_DARK)      # eave shadow
+    drop_shadow(img, 48, 98, 42)
+
+    wx, wy, ww, wh = 7, 52, 82, 46            # walls y 52..97
+    _plaster_wall(img, wx, wy, ww, wh, seed=44)
+    rect(img, wx, wy + wh - 2, ww, 2, WOOD_DARK)      # foundation beam
+    _timber_grid(img, wx, wy, ww, wh - 2,
+                 vxs=[7, 20, 33, 46, 59, 72, 87], hys=[52, 66, 80])
+    # diagonal braces in the middle band (left panels)
+    _line(img, 10, 78, 18, 68, WOOD_DARK, thick=2)
+    _line(img, 23, 68, 31, 78, WOOD_DARK, thick=2)
+
+    _hip_roof(img, 3, 6, 90, 47, ROOF_BLUE, ROOF_BLUE_LIGHT, ROOF_BLUE_DARK,
+              inset_top=22, style="shingle", seed=44)
+    rect(img, 46, 3, 4, 3, GOLD)                      # ridge finial
+    px(img, 46, 3, GOLD_LIGHT)
+    px(img, 47, 3, GOLD_LIGHT)
+    _chimney(img, 62, 10, 7, 10)
+
+    # upper story windows (one glowing, above the door)
+    for wx2 in (11, 24, 37, 50, 63, 77):
+        window(img, wx2, 56, 7, 8, glow=(wx2 == 50))
+    # town banner on a beam
+    banner(img, 18, 68, 12, CLOTH_RED, CLOTH_RED_DARK, emblem=GOLD)
+    # gold crest above the door
+    rect(img, 42, 70, 8, 7, GOLD_DARK)
+    rect(img, 43, 71, 6, 5, GOLD)
+    rect(img, 45, 72, 2, 2, CLOTH_RED)
+    px(img, 45, 77, GOLD_DARK)
+    px(img, 46, 77, GOLD_DARK)
+
+    # lower story: windows + wide double door
+    window(img, 11, 84, 7, 8)
+    window(img, 24, 84, 7, 8)
+    door(img, 38, 80, 16, 18)
+    px(img, 51, 89, WOOD_DARK)                        # drop default knob
+    vline(img, 46, 81, 97, WOOD_DARK)                 # double-door seam
+    px(img, 43, 89, GOLD)
+    px(img, 48, 89, GOLD)
+
+    # notice-board porch (awning + posts + board), right of the door
+    _hip_roof(img, 56, 72, 33, 7, ROOF_SLATE, ROOF_SLATE_LIGHT,
+              ROOF_SLATE_DARK, inset_top=2, style="plain", seed=44)
+    rect(img, 57, 79, 2, 17, WOOD_DARK)
+    vline(img, 57, 79, 95, WOOD)
+    rect(img, 85, 79, 2, 17, WOOD_DARK)
+    vline(img, 85, 79, 95, WOOD)
+    _notice_board(img, 62, 82, 21, 12)
+
+    _step_stones(img, 45, 98)
+
     outline(img)
-    drop_shadow(img, 48, 101, 44)
     return img
 
 
 # ---------------------------------------------------------------------------
-# Build + save
+# Structured burnt variant for the small houses
 # ---------------------------------------------------------------------------
 
-BUILDINGS = [
-    ("house_wood_a", house_wood_a, (64, 80), 11),
-    ("house_wood_b", house_wood_b, (64, 80), 12),
-    ("house_stone_a", house_stone_a, (64, 88), 13),
-    ("town_hall", town_hall, (96, 104), 14),
-]
+_DOOR_HOLE = (16, 14, 14, 255)
 
 
-def main() -> int:
-    made = []
-    for name, fn, size, burn_seed in BUILDINGS:
+def _char_house(base, seed, roof, wall, door_r, windows):
+    """Burnt house that still reads as the same house: ash-grey wall mass
+    under a charred-black roof with exposed rafters and collapsed holes,
+    a black burnt-out door hole, window-frame remnants, ember accents.
+
+    roof = (x, y, w, h, inset_top) of the hip-roof trapezoid,
+    wall = (x, y, w, h), door_r = (x, y, w, h), windows = [(x, y, w, h)].
+    """
+    img = burnt_variant(base, seed=seed)
+    rng = random.Random(seed * 31 + 5)
+    data = img.load()
+    W, H = img.size
+    rx, ry, rw, rh, inset_top = roof
+    wx, wy, ww, wh = wall
+
+    def ins(i):  # same trapezoid inset as _hip_roof
+        t = (rh - 1 - i) / max(1, (rh - 1))
+        return int(round(inset_top * t))
+
+    # 1. lift the wall mass to smoke-grey so the black roof reads as a roof
+    for yy in range(max(0, ry + rh), min(H, wy + wh)):
+        for xx in range(wx, min(W, wx + ww)):
+            r, g, b, a = data[xx, yy]
+            if a >= 200 and (r, g, b) == CHAR_BLACK[:3]:
+                roll = rng.random()
+                if roll < 0.55:
+                    data[xx, yy] = CHAR_GREY
+                elif roll < 0.63:
+                    data[xx, yy] = ASH
+
+    # 2. exposed rafters on the roof: vertical grey beams inside the trapezoid
+    n_rafters = max(3, rw // 14)
+    for k in range(n_rafters):
+        fx = rx + 3 + (rw - 6) * k // max(1, n_rafters - 1)
+        for i in range(2, rh - 1):
+            x0, x1 = rx + ins(i), rx + rw - 1 - ins(i)
+            if x0 + 1 <= fx <= x1 - 1 and data[fx, ry + i][3] >= 200:
+                data[fx, ry + i] = CHAR_GREY if (i + k) % 5 else ASH
+    # ridge remnant
+    for xx in range(rx + ins(0), rx + rw - ins(0)):
+        if 0 <= xx < W and data[xx, ry + 1][3] >= 200:
+            data[xx, ry + 1] = CHAR_GREY
+
+    # 3. two big collapsed holes between rafters (transparent, ragged edges)
+    holes = []
+    for _ in range(2):
+        hw = rng.randrange(6, 10)
+        hh = rng.randrange(4, 7)
+        hy = ry + rng.randrange(4, max(5, rh - hh - 4))
+        lo = rx + ins(hy - ry) + 2
+        hi = rx + rw - 2 - ins(hy - ry) - hw
+        if hi <= lo:
+            continue
+        hx = rng.randrange(lo, hi)
+        holes.append((hx, hy, hw, hh))
+        for yy in range(hy, hy + hh):
+            jag = rng.randrange(0, 2)
+            for xx in range(hx + jag, hx + hw - rng.randrange(0, 2)):
+                if 0 <= xx < W and 0 <= yy < H:
+                    data[xx, yy] = (0, 0, 0, 0)
+
+    # 4. burnt-out doorway: black hole with charred jambs
+    dx, dy, dw, dh = door_r
+    rect(img, dx, dy, dw, dh, _DOOR_HOLE)
+    vline(img, dx, dy, dy + dh - 1, CHAR_GREY)
+    vline(img, dx + dw - 1, dy, dy + dh - 1, CHAR_GREY)
+    hline(img, dx, dx + dw - 1, dy, CHAR_GREY)
+    px(img, dx + dw // 2, dy, ASH)                    # cracked lintel
+
+    # 5. window remnants: charred frames, dark interiors
+    for (vx, vy, vw, vh) in windows:
+        rect(img, vx, vy, vw, vh, _DOOR_HOLE)
+        hline(img, vx, vx + vw - 1, vy, CHAR_GREY)
+        hline(img, vx, vx + vw - 1, vy + vh - 1, CHAR_GREY)
+        vline(img, vx, vy, vy + vh - 1, CHAR_GREY)
+        vline(img, vx + vw - 1, vy, vy + vh - 1, CHAR_GREY)
+
+    # 6. embers: glowing rims on the roof holes + smoulder at the wall base
+    for (hx, hy, hw, hh) in holes:
+        for _ in range(3):
+            ex = hx + rng.randrange(-1, hw + 1)
+            ey = hy + hh + rng.randrange(0, 2)
+            if 0 <= ex < W and 0 <= ey < H and data[ex, ey][3] >= 200:
+                data[ex, ey] = EMBER_RED if rng.random() < 0.7 else FIRE_ORANGE
+    for _ in range(8):
+        ex = wx + rng.randrange(ww)
+        ey = wy + wh - 1 - rng.randrange(4)
+        if 0 <= ex < W and 0 <= ey < H and data[ex, ey][3] >= 200:
+            data[ex, ey] = EMBER_RED if rng.random() < 0.6 else ASH
+
+    outline(img)
+    return img
+
+
+# ---------------------------------------------------------------------------
+
+def main():
+    # (name, builder, size, burn_seed, roof(x,y,w,h,inset_top),
+    #  wall(x,y,w,h), door(x,y,w,h), windows[(x,y,w,h)])
+    houses = [
+        ("house_wood_a", build_house_wood_a, (64, 80), 21,
+         (4, 6, 56, 38, 15), (8, 42, 48, 34), (26, 60, 12, 16),
+         [(14, 55, 6, 7), (44, 55, 6, 7)]),
+        ("house_wood_b", build_house_wood_b, (64, 80), 22,
+         (4, 6, 56, 40, 10), (8, 44, 48, 32), (12, 60, 12, 16),
+         [(30, 51, 6, 7), (44, 51, 6, 7)]),
+        ("house_stone_a", build_house_stone_a, (64, 88), 23,
+         (4, 6, 56, 42, 16), (8, 46, 48, 38), (29, 68, 12, 16),
+         [(14, 58, 6, 7), (44, 58, 6, 7)]),
+    ]
+    for name, fn, size, burn_seed, roof, wall, door_r, windows in houses:
         img = fn()
-        save(img, f"{name}.png", expect_size=size)
-        burnt = burnt_variant(img, seed=burn_seed)
-        save(burnt, f"{name}_burnt.png", expect_size=size)
-        made.append((img, burnt))
+        save(img, name + ".png", expect_size=size)
+        save(_char_house(img, burn_seed, roof, wall, door_r, windows),
+             name + "_burnt.png", expect_size=size)
 
-    if "--preview" in sys.argv:
-        out_dir = sys.argv[sys.argv.index("--preview") + 1]
-        pad, scale = 12, 4
-        cols_w = [im.width * scale for im, _ in made]
-        row_h = [max(im.height for im, _ in made) * scale,
-                 max(b.height for _, b in made) * scale]
-        sheet = Image.new(
-            "RGBA",
-            (sum(cols_w) + pad * (len(made) + 1),
-             sum(row_h) + pad * 3),
-            (106, 106, 106, 255))
-        x = pad
-        for i, (im, b) in enumerate(made):
-            sheet.alpha_composite(preview_scale(im, scale), (x, pad))
-            sheet.alpha_composite(preview_scale(b, scale),
-                                  (x, pad * 2 + row_h[0]))
-            x += cols_w[i] + pad
-        os.makedirs(out_dir, exist_ok=True)
-        p = os.path.join(out_dir, "houses_contact_sheet.png")
-        sheet.save(p)
-        print(f"wrote preview {p}")
-    return 0
+    img = build_town_hall()
+    save(img, "town_hall.png", expect_size=(96, 104))
+    save(burnt_variant(img, seed=24), "town_hall_burnt.png",
+         expect_size=(96, 104))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

@@ -137,20 +137,23 @@ def gen_field():
     for (x, y, kind) in _tuft_positions(202):
         if not inside(x, y):
             continue
-        # golden wheat: slim stalk + clumped head, three variants
+        # golden wheat: slim stalk + full clumped head, three variants
         px(img, x, y + 1, common.THATCH_DARK)          # stalk base
         px(img, x, y, common.THATCH)
-        if kind == 0:                                  # tall stalk
+        if kind == 0:                                  # tall heavy head
             px(img, x, y - 1, common.THATCH_LIGHT)
-            px(img, x, y - 2, common.GOLD_LIGHT)
             px(img, x + 1, y - 1, common.THATCH)
+            px(img, x, y - 2, common.GOLD_LIGHT)
+            px(img, x + 1, y - 2, common.THATCH_LIGHT)
         elif kind == 1:                                # leaning tuft
             px(img, x, y - 1, common.THATCH_LIGHT)
             px(img, x - 1, y - 1, common.THATCH)
             px(img, x - 1, y - 2, common.GOLD_LIGHT)
-        else:                                          # short clump
-            px(img, x, y - 1, common.THATCH_LIGHT)
-            px(img, x + 1, y, common.THATCH_DARK)
+            px(img, x, y - 2, common.THATCH_LIGHT)
+        else:                                          # short bushy clump
+            px(img, x, y - 1, common.GOLD_LIGHT)
+            px(img, x + 1, y - 1, common.THATCH_LIGHT)
+            px(img, x + 1, y, common.THATCH)
     common.save(img, "decor_field.png", expect_size=(_FIELD_W, _FIELD_H))
     return img
 
@@ -189,7 +192,7 @@ def gen_plaza_stone():
         [8, 7, 9, 8, 9, 7, 8, 8],
     ]
     bodies = [common.STONE, common.STONE, common.STONE, common.STONE,
-              common.STONE_LIGHT, common.STONE_LIGHT, common.CLOTH_GREY]
+              common.STONE, common.STONE, common.STONE_LIGHT]
     row_h = 8
     for r in range(H // row_h):
         y0 = r * row_h
@@ -301,32 +304,31 @@ def gen_road_dirt():
     for _ in range(3):
         x, y = rng.randrange(W), rng.randrange(H)
         _wpx(img, x, y, common.STONE_DARK)
-    # a few packed-earth clod clusters (non-directional, wraps)
-    for _ in range(4):
+        _wpx(img, x + 1, y, common.STONE)          # 2px so it reads as a pebble
+        _wpx(img, x, y + 1, common.PATH_DARK)      # grounding shadow
+    # packed-earth clod clusters (non-directional, wraps — the tile is used
+    # for roads running any direction, so keep it isotropic)
+    for _ in range(5):
         x, y = rng.randrange(W), rng.randrange(H)
         _wpx(img, x, y, common.PATH_DARK)
         _wpx(img, x + 1, y, common.PATH_DARK)
         _wpx(img, x, y + 1, common.PATH_DARK)
         if rng.random() < 0.5:
             _wpx(img, x + 1, y + 1, common.WOOD_DARK)
-    # manifest 2c: two wavy PATH_DARK wheel ruts (vertical; wobble period
-    # divides 32 so the tile stays seamless in both directions)
-    wob = (0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, -1, -1, -1, -1, 0)
-    for rut_x in (9, 21):
-        for y in range(H):
-            o = wob[y % len(wob)]
-            _wpx(img, rut_x + o, y, common.PATH_DARK)
-            _wpx(img, rut_x + o + 1, y, common.PATH_DARK)
-            if rng.random() < 0.2:                     # deep pressed spots
-                _wpx(img, rut_x + o + rng.choice((0, 1)), y, common.WOOD_DARK)
-    # manifest 2c: a few grass pixels creeping in at the road edges
-    for xs in ((0, 1), (W - 2, W - 1)):
-        for _ in range(6):
-            gy = rng.randrange(H)
-            gr = rng.random()
-            _wpx(img, rng.choice(xs), gy,
-                 common.GRASS if gr < 0.5 else
-                 (common.GRASS_BRIGHT if gr < 0.8 else common.GRASS_DARK))
+    # soft trodden patches: sparse 3x3 darker mottles
+    for _ in range(3):
+        x, y = rng.randrange(W), rng.randrange(H)
+        for dy in range(3):
+            for dx in range(3):
+                if rng.random() < 0.55:
+                    _wpx(img, x + dx, y + dy, common.PATH_DARK)
+    # a couple of tiny weeds poking through (2px tufts, not lone stray pixels)
+    for _ in range(3):
+        x, y = rng.randrange(W), rng.randrange(H)
+        _wpx(img, x, y, common.GRASS_DARK)
+        _wpx(img, x, y - 1, common.GRASS_BRIGHT)
+        if rng.random() < 0.5:
+            _wpx(img, x + 1, y, common.GRASS_DARK)
     common.save(img, "decor_road_dirt.png", expect_size=(W, H))
     return img
 
@@ -387,9 +389,9 @@ def gen_scorched():
     cx = cy = (W - 1) / 2.0
 
     def rmax(theta):
-        return (17.0 + 3.0 * math.sin(3 * theta + 1.2)
-                + 2.2 * math.sin(5 * theta + 0.4)
-                + 1.3 * math.sin(8 * theta + 2.0))
+        return (18.5 + 2.2 * math.sin(3 * theta + 1.2)
+                + 1.5 * math.sin(5 * theta + 0.4)
+                + 0.9 * math.sin(8 * theta + 2.0))
 
     rng = random.Random(808)
     for y in range(H):
@@ -397,38 +399,51 @@ def gen_scorched():
             dx, dy = x - cx, y - cy
             r = math.hypot(dx, dy)
             t = r / rmax(math.atan2(dy, dx))
-            if t >= 1.08:
+            if t >= 1.06:
                 continue
-            if t < 0.52:                              # charred core
-                c = common.CHAR_BLACK
-                roll = rng.random()
-                if roll < 0.05:
+            roll = rng.random()
+            if t < 0.45:                              # charred core, textured
+                if roll < 0.04:
                     c = common.EMBER_RED
-                elif roll < 0.07:
+                elif roll < 0.055:
                     c = common.FIRE_ORANGE
-                elif roll < 0.14:
-                    c = common.CHAR_GREY
-                px(img, x, y, c)
-            elif t < 0.82:                            # graded char/grey mix
-                p_black = 0.15 + 0.75 * (0.82 - t) / 0.30
-                roll = rng.random()
-                if roll < p_black:
-                    c = common.CHAR_BLACK
-                elif roll < p_black + 0.02:
-                    c = common.EMBER_RED
-                elif roll < 0.93:
+                elif roll < 0.06:
+                    c = common.FIRE_YELLOW
+                elif roll < 0.24:
                     c = common.CHAR_GREY
                 else:
-                    c = common.ASH
+                    c = common.CHAR_BLACK
                 px(img, x, y, c)
-            elif t < 0.97:                            # solid ash ring
-                c = common.ASH if rng.random() < 0.75 else common.CHAR_GREY
+            elif t < 0.72:                            # black -> grey gradient
+                p_black = 0.85 * (0.72 - t) / 0.27
+                if roll < p_black:
+                    c = common.CHAR_BLACK
+                elif roll < p_black + 0.015:
+                    c = common.EMBER_RED
+                else:
+                    c = common.CHAR_GREY
                 px(img, x, y, c)
-            else:                                     # narrow dithered fade
-                fade = (1.08 - t) / 0.11
-                if rng.random() < fade * 0.8:
-                    px(img, x, y, common.ASH if rng.random() < 0.85
-                       else common.CHAR_GREY)
+            elif t < 0.90:                            # grey -> ash gradient
+                p_ash = 0.2 + 0.7 * (t - 0.72) / 0.18
+                c = common.ASH if roll < p_ash else common.CHAR_GREY
+                px(img, x, y, c)
+            elif t < 1.0:                             # solid ash rim
+                c = common.ASH if roll < 0.85 else common.CHAR_GREY
+                px(img, x, y, c)
+            else:                                     # tight dithered fade
+                fade = (1.06 - t) / 0.06
+                if roll < fade * 0.55:
+                    px(img, x, y, common.ASH)
+    # a few deliberate ember clusters still glowing in the core
+    for _ in range(5):
+        ang = rng.random() * math.tau
+        rr = rng.random() * 6.5
+        ex = int(cx + math.cos(ang) * rr)
+        ey = int(cy + math.sin(ang) * rr)
+        px(img, ex, ey, common.EMBER_RED)
+        px(img, ex + 1, ey, common.FIRE_ORANGE)
+        if rng.random() < 0.5:
+            px(img, ex, ey - 1, common.EMBER_RED)
     common.save(img, "decor_scorched.png", expect_size=(W, H))
     return img
 
@@ -444,8 +459,8 @@ def gen_carpet_red():
     rng = random.Random(909)
     # subtle weave flecks
     for y in range(H):
-        for x in range(4, W - 4):
-            if rng.random() < 0.03:
+        for x in range(6, W - 6):
+            if rng.random() < 0.015:
                 px(img, x, y, common.CLOTH_RED_DARK)
     # gold borders on the LONG (left/right) edges only — tiles as a runner
     for x0, x1, x2 in ((0, 1, 2), (W - 1, W - 2, W - 3)):

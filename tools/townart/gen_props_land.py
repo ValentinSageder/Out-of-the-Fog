@@ -203,15 +203,17 @@ def prop_scarecrow():
     hline(img, 8, 15, 2, THATCH_LIGHT)
     hline(img, 8, 15, 5, CLOTH_RED)
     hline(img, 5, 18, 6, THATCH_DARK)
-    # crow perched on the left arm
-    rect(img, 3, 11, 4, 3, HAIR_DARK)          # body
-    px(img, 2, 10, HAIR_DARK)                  # head
-    px(img, 3, 10, HAIR_DARK)
-    px(img, 1, 11, GOLD)                       # beak
-    px(img, 7, 11, HAIR_DARK)                  # tail
-    px(img, 5, 12, STONE_DARK)                 # wing sheen
-    px(img, 3, 14, HAIR_DARK)                  # legs
-    px(img, 5, 14, HAIR_DARK)
+    # crow perched on the left arm (lifted clear of the sleeve so the
+    # outline pass separates bird from arm)
+    rect(img, 4, 10, 4, 3, HAIR_DARK)          # body
+    rect(img, 2, 9, 3, 2, HAIR_DARK)           # head
+    px(img, 1, 10, GOLD)                       # beak
+    px(img, 3, 9, STEEL_LIGHT)                 # eye glint
+    px(img, 8, 9, HAIR_DARK)                   # upturned tail
+    px(img, 8, 10, HAIR_DARK)
+    px(img, 6, 12, STONE_DARK)                 # wing sheen
+    px(img, 5, 13, HAIR_DARK)                  # legs
+    px(img, 7, 13, HAIR_DARK)
     outline(img)
     return img
 
@@ -249,12 +251,16 @@ def prop_cart():
     rect(img, 31, 10, 2, 10, WOOD)
     # undercarriage axle
     rect(img, 5, 20, 26, 2, WOOD_DARK)
-    # handles (to the right)
+    # handles: two clear shafts sloping gently to the right
     for i in range(6):
-        px(img, 33 + i, 12 + i // 2, WOOD)
-        px(img, 33 + i, 13 + i // 2, WOOD_DARK)
-        px(img, 33 + i, 16 + i // 2, WOOD)
-        px(img, 33 + i, 17 + i // 2, WOOD_DARK)
+        hx = 33 + i
+        dy = (i + 1) // 3
+        px(img, hx, 11 + dy, WOOD_LIGHT)
+        px(img, hx, 12 + dy, WOOD_DARK)
+        px(img, hx, 16 + dy, WOOD)
+        px(img, hx, 17 + dy, WOOD_DARK)
+    vline(img, 38, 13, 18, WOOD_DARK)          # grip bar joining the shafts
+    px(img, 38, 13, WOOD)
     outline(img)
     # wheels in front (pre-outlined for clean seams against the bed)
     wheel = _wheel_sprite(6)
@@ -270,10 +276,10 @@ def prop_orecart():
     for tx in (3, 12, 21, 28):
         rect(img, tx, 19, 2, 8, WOOD_DARK)
         px(img, tx, 19, WOOD)
-    hline(img, 0, 31, 20, STEEL)               # far rail
-    hline(img, 0, 31, 21, STEEL_DARK)
-    hline(img, 0, 31, 24, STEEL_LIGHT)         # near rail
-    hline(img, 0, 31, 25, STEEL_DARK)
+    hline(img, 1, 30, 20, STEEL)               # far rail
+    hline(img, 1, 30, 21, STEEL_DARK)
+    hline(img, 1, 30, 24, STEEL_LIGHT)         # near rail
+    hline(img, 1, 30, 25, STEEL_DARK)
     # ore heaped above the rim
     for i, (ox, oy, orr) in enumerate(((11, 6, 2), (16, 4, 2), (21, 6, 2),
                                        (14, 6, 2), (19, 5, 2), (8, 7, 1),
@@ -432,6 +438,7 @@ def prop_town_board():
     # pinned papers
     _paper(img, 5, 12, 6, 8, CLOTH_WHITE, CLOTH_RED)
     _paper(img, 13, 11, 7, 6, MARBLE_LIGHT, GOLD)
+    hline(img, 14, 18, 13, GOLD)               # gilded header on the decree
     _paper(img, 22, 12, 5, 7, CLOTH_WHITE, CLOTH_BLUE)
     _paper(img, 7, 21, 8, 6, MARBLE_LIGHT, CLOTH_RED)
     rect(img, 12, 24, 2, 2, GOLD)              # wax seal
@@ -447,6 +454,11 @@ def prop_town_board():
         px(img, ax + 1, 4, THATCH_LIGHT)
     hline(img, 1, 30, 2, THATCH_LIGHT)
     hline(img, 0, 31, 7, WOOD_DARK)            # shade under the eave
+    # welcoming rosette pinned under the eave, centered
+    px(img, 14, 8, CLOTH_RED)
+    px(img, 16, 8, CLOTH_RED)
+    px(img, 15, 8, GOLD)
+    px(img, 15, 9, CLOTH_RED_DARK)
     outline(img)
     return img
 
