@@ -20,6 +20,7 @@ config/icon="res://art/icon.svg"
 
 global="*res://scripts/global.gd"
 weather_fx="*res://scripts/world_weather_fx.gd"
+towns="*res://scripts/town/town_manager.gd"
 
 [display]
 

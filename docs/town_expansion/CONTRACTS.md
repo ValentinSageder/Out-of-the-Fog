@@ -24,6 +24,12 @@ deviating side, not by editing this file mid-flight.
   primary "[E] …" + secondary "[F] Leave" buttons, rebind primary per state.
 - New PNGs: drop in place; project defaults (nearest filter, lossless) apply.
   After adding art run the headless `--quit` pass once so .import/.uid exist.
+- NEVER rely on `class_name` resolution for NEW town classes (the global class
+  cache only refreshes on editor scans, so headless runs break): every script
+  referencing a new town class declares
+  `const TownRegistry := preload("res://scripts/town/town_registry.gd")` etc.
+  Autoload `towns` resolves fine by name. Existing old classes
+  (CollisionLayers, Combatant) are cached and safe to reference directly.
 
 ## 1. New file layout
 
@@ -39,6 +45,7 @@ scripts/town/
   town_builder.gd               builds a town at an anchor (class_name TownBuilder)
   town_building.gd              one building (sprite, collision, door, burn states)
   villager_npc.gd               villager with dialogue/trade/quests
+  town_board.gd                 interactable notice board (opens town_ui panels)
   town_knight.gd                city ruler; duel + oath logic (extends Combatant)
   barbarian.gd                  raider (extends enemy.gd)  + barbarian_chief.gd
   raid_director.gd              warband spawner/brain (Node)

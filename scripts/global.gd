@@ -15,6 +15,7 @@ const WARP_SCENE_DUNGEON_1 := "res://scenes/dungeon_1.tscn"
 const WARP_SCENE_DUNGEON_1_ETAGE_X := "res://scenes/dungeon_1_etage_x.tscn"
 const WARP_SCENE_RIFT_PATH_2 := "res://scenes/World/rift_(path_2).tscn"
 const UNDERGROUND_SCENE := "res://scenes/World/underground.tscn"
+const WARP_SCENE_FARMLANDS := "res://scenes/World/farmlands.tscn"
 const DAY_CYCLE_MODE_AUTO := "auto"
 const DAY_CYCLE_MODE_DAY := "day"
 const DAY_CYCLE_MODE_NIGHT := "night"
@@ -99,6 +100,13 @@ const WARP_SCENES: Array[Dictionary] = [
 		"min_level": 4,
 		"needs_rimuru_phase3": true,
 	},
+	{
+		"id": "farmlands",
+		"name": FOGGY_FARMLANDS_NAME,
+		"path": WARP_SCENE_FARMLANDS,
+		"min_level": 4,
+		"needs_rimuru_phase3": true,
+	},
 ]
 
 var player_current_attack = false
@@ -127,6 +135,7 @@ var slime_slayer_pending_spawn: bool = false
 var gamertag: String = ""
 var special_gamertag_unlocked: bool = false
 var lore_npc_states: Dictionary = {}
+var town_states: Dictionary = {}
 var class_id: String = DEFAULT_CLASS_ID
 var player_design_mode: String = PLAYER_DESIGN_CLASSIC
 var day_cycle_mode: String = DAY_CYCLE_MODE_AUTO
@@ -416,6 +425,7 @@ func reset_all_progress() -> void:
 	slime_slayer_pending_spawn = false
 	gamertag = ""
 	lore_npc_states.clear()
+	town_states.clear()
 	class_id = DEFAULT_CLASS_ID
 	player_design_mode = PLAYER_DESIGN_CLASSIC
 	weather_override = ""
@@ -778,6 +788,7 @@ func _serialize_state() -> Dictionary:
 		"gamertag": gamertag,
 		"special_gamertag_unlocked": special_gamertag_unlocked,
 		"lore_npc_states": lore_npc_states,
+		"town_states": town_states,
 		"class_id": class_id,
 		"player_design_mode": player_design_mode,
 		"day_cycle_mode": day_cycle_mode,
@@ -849,6 +860,13 @@ func load_from_disk() -> void:
 			var lore_state: Variant = (lore_states_variant as Dictionary).get(lore_quest_id, {})
 			if lore_state is Dictionary:
 				lore_npc_states[String(lore_quest_id)] = (lore_state as Dictionary).duplicate(true)
+	town_states.clear()
+	var town_states_variant: Variant = state.get("town_states", {})
+	if town_states_variant is Dictionary:
+		for town_id in (town_states_variant as Dictionary).keys():
+			var town_state: Variant = (town_states_variant as Dictionary).get(town_id, {})
+			if town_state is Dictionary:
+				town_states[String(town_id)] = (town_state as Dictionary).duplicate(true)
 	class_id = _sanitize_class(String(state.get("class_id", DEFAULT_CLASS_ID)))
 	player_design_mode = sanitize_player_design_mode(String(state.get("player_design_mode", PLAYER_DESIGN_CLASSIC)))
 	day_cycle_mode = sanitize_day_cycle_mode(String(state.get("day_cycle_mode", DAY_CYCLE_MODE_AUTO)))
