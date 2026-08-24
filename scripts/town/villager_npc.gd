@@ -584,10 +584,28 @@ func _open_quest() -> void:
 	var completed := bool(quest_state.get("completed", false))
 	var progress := _quest_progress(def)
 	var target := int(def.get("target", 1))
+	if completed:
+		var done_config := _base_ui_config()
+		done_config["body"] = "You already settled that matter. %s remembers." % npc_name
+		done_config["options"] = []
+		if not _open_ui_panel("open_dialogue", done_config):
+			global.queue_tutorial_text("%s nods — that favor is already settled." % npc_name)
+		return
+	# Quest view shaped for town_ui.open_quest_offer (state/progress keys).
+	var quest_view := def.duplicate(true)
+	quest_view["desc"] = String(def.get("text", ""))
+	quest_view["target"] = target
+	quest_view["progress"] = progress
+	if not accepted:
+		quest_view["state"] = "offer"
+	elif progress >= target:
+		quest_view["state"] = "active_complete"
+	else:
+		quest_view["state"] = "active_incomplete"
 	var config := _base_ui_config()
 	config["quest_id"] = quest_id
-	config["quest"] = def
-	config["quest_def"] = def
+	config["quest"] = quest_view
+	config["quest_def"] = quest_view
 	config["title"] = String(def.get("title", "A Favor"))
 	config["body"] = String(def.get("text", ""))
 	config["text"] = config["body"]
@@ -599,9 +617,7 @@ func _open_quest() -> void:
 	config["on_accept"] = Callable(self, "_accept_quest")
 	config["on_complete"] = Callable(self, "_complete_quest")
 	var options: Array = []
-	if completed:
-		config["body"] = "You already settled that matter. %s remembers." % npc_name
-	elif not accepted:
+	if not accepted:
 		options.append({"label": "Accept quest", "action": Callable(self, "_accept_quest")})
 	elif progress >= target:
 		options.append({"label": "Complete quest", "action": Callable(self, "_complete_quest")})

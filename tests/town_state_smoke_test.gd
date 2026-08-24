@@ -29,6 +29,39 @@ func _reset(town_id: String) -> void:
 	global.town_states.erase(town_id)
 
 
+## Minimal duck-typed player stand-in (coins wallet + group "player").
+class StubPlayer:
+	extends Node
+	var coins := 0
+
+	func add_coins(amount: int) -> void:
+		coins += amount
+
+	func spend_coins(amount: int) -> bool:
+		if coins < amount:
+			return false
+		coins -= amount
+		return true
+
+	func get_coins() -> int:
+		return coins
+
+
+func _spawn_stub_player(starting_coins: int) -> StubPlayer:
+	var stub := StubPlayer.new()
+	stub.name = "StubPlayer"
+	stub.coins = starting_coins
+	stub.add_to_group("player")
+	add_child(stub)
+	return stub
+
+
+func _free_stub_player(stub: StubPlayer) -> void:
+	stub.remove_from_group("player")
+	remove_child(stub)
+	stub.free()
+
+
 func _test_registry_integrity() -> void:
 	assert(TownRegistry.town_ids().size() >= 6, "expected at least 6 towns")
 	var anchors := {}
@@ -67,6 +100,9 @@ func _test_registry_integrity() -> void:
 	for town_type in [TownRegistry.TYPE_FARMING, TownRegistry.TYPE_MINING, TownRegistry.TYPE_FISHING]:
 		assert(not TownRegistry.trade_stock_for_type(town_type).is_empty(),
 			"missing trade stock for %s" % town_type)
+	# All three capitals are registered so town state tracks them too.
+	for capital_id in ["velmare", "khaz_mordain", "hohenfels"]:
+		assert(TownRegistry.TOWNS.has(capital_id), "missing capital %s" % capital_id)
 
 
 func _test_stance_ladder() -> void:
@@ -125,9 +161,20 @@ func _test_taxes() -> void:
 	towns.accrue_taxes()
 	assert(int(state.get("treasury", 0)) == towns.TAX_PER_DAY_CITY * 2,
 		"expected 2 days of city taxes, got %d" % int(state.get("treasury", 0)))
+	# Collecting pays the player node when one exists.
+	var stub := _spawn_stub_player(0)
 	var collected: int = towns.collect_taxes("muehlbach")
 	assert(collected == towns.TAX_PER_DAY_CITY * 2)
+	assert(stub.coins == collected, "collect_taxes must pay the player")
 	assert(int(state.get("treasury", 0)) == 0)
+	_free_stub_player(stub)
+	# Damage scales tax income down: 50% average damage -> 50% tax per day.
+	var building_count: int = TownRegistry.building_entries("muehlbach").size()
+	for index in range(building_count):
+		towns.damage_building("muehlbach", index, 0.5)
+	var damaged_tax: int = towns.get_tax_per_day("muehlbach")
+	assert(damaged_tax == int(round(towns.TAX_PER_DAY_CITY * 0.5)),
+		"expected damage-halved city tax, got %d" % damaged_tax)
 	# Non-ruled towns accrue nothing.
 	_reset("halmstead")
 	var halm_state: Dictionary = towns.get_state("halmstead")
@@ -150,6 +197,18 @@ func _test_damage_raze_rebuild() -> void:
 	assert(towns.is_razed("halmstead"), "all buildings burnt -> razed")
 	# Rebuild without a player node fails gracefully (no coins source).
 	assert(not towns.rebuild_building("halmstead", 0))
+	# With a funded player, rebuilding lifts the town out of the razed state.
+	var stub := _spawn_stub_player(building_count * towns.REBUILD_COST_VILLAGE + 10)
+	var coins_before := stub.coins
+	for index in range(building_count):
+		if not towns.is_razed("halmstead"):
+			break
+		assert(towns.rebuild_building("halmstead", index), "funded rebuild must succeed")
+		assert(is_zero_approx(towns.get_building_damage("halmstead", index)))
+	assert(not towns.is_razed("halmstead"), "rebuilding must restore the town")
+	assert(towns.get_stance("halmstead") != towns.STANCE_RAZED)
+	assert(stub.coins < coins_before, "rebuilding must cost coins")
+	_free_stub_player(stub)
 	_reset("halmstead")
 
 

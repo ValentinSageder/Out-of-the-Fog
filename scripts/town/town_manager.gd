@@ -73,12 +73,18 @@ const SAVE_DEBOUNCE_SECONDS := 2.0
 
 var _tax_timer: Timer
 var _save_timer: Timer
+# World-clock day tracking: the global clock only exposes an hour-of-day
+# (get_world_clock_hour, 0..24 over the 20-minute cycle), so elapsed days are
+# tracked by counting midnight wrap-arounds and adding the fractional hour.
+var _world_day_counter: int = 0
+var _last_observed_clock_hour: float = -1.0
 
 
 func _ready() -> void:
 	# global (autoloaded before towns) has already restored town_states from
 	# disk; get_state merges registry defaults over every loaded entry, so
 	# touching each registry town here completes the restore/merge up front.
+	_observe_world_clock()
 	for town_id in TownRegistry.town_ids():
 		get_state(String(town_id))
 	_tax_timer = Timer.new()
@@ -136,8 +142,8 @@ func _default_state(town_id: String) -> Dictionary:
 		"building_damage": {},
 		"tax_rate": "normal",
 		"treasury": 0,
+		"last_tax_day": _current_world_days(),
 		"last_tax_stamp": _play_time_now(),
-		"last_tax_day": _play_time_now() / GAME_DAY_SECONDS,
 		"last_raid_unix": 0,
 		"pre_occupation_stance": "",
 		"pre_razed_stance": "",
@@ -150,6 +156,24 @@ func _default_state(town_id: String) -> Dictionary:
 
 func _play_time_now() -> float:
 	return float(global.total_play_time_seconds)
+
+
+## Total elapsed world-clock time in fractional days since the manager started
+## (persisted stamps older than the current value simply accrue; stamps ahead of
+## it — e.g. after loading a save from a longer session — are clamped forward).
+func _current_world_days() -> float:
+	_observe_world_clock()
+	return float(_world_day_counter) + maxf(_last_observed_clock_hour, 0.0) / 24.0
+
+
+func _observe_world_clock() -> void:
+	var hour := clampf(float(global.get_world_clock_hour()), 0.0, 24.0)
+	if _last_observed_clock_hour < 0.0:
+		_last_observed_clock_hour = hour
+		return
+	if hour < _last_observed_clock_hour - 0.001:
+		_world_day_counter += 1  # clock wrapped past midnight
+	_last_observed_clock_hour = hour
 
 
 func get_stance(town_id: String) -> String:
@@ -268,7 +292,7 @@ func set_ruler_player(town_id: String, via_conquest: bool) -> void:
 		if TownRegistry.has_knight(town_id):
 			state["knight_status"] = KNIGHT_SUBORDINATE
 	reputation_changed.emit(town_id, int(state.get("reputation", 0)))
-	_stamp_tax_time(state, _play_time_now())
+	_stamp_tax_time(state, _current_world_days(), _play_time_now())
 	_set_stance(town_id, STANCE_RULED)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("You now rule %s! Visit the town board to govern it." % town_name)
@@ -301,21 +325,35 @@ func get_tax_per_day(town_id: String) -> int:
 
 
 ## Called on the 30 s timer (and directly by tests). One game day = one full
-## world-clock cycle = GAME_DAY_SECONDS of play time, so play-time deltas track
-## elapsed world-clock days; whole days accrue, the remainder carries over in
-## the stamp.
+## world-clock cycle (20 real minutes). Elapsed days are the larger of two
+## trackers that both stamp together on every accrual, so nothing double-counts:
+## the wrap-counting world-clock day counter (primary; also runs while no player
+## exists) and total play time / GAME_DAY_SECONDS (covers pinned-clock modes and
+## lets tests backdate last_tax_stamp). Whole days accrue; the fractional
+## remainder carries over in the stamps.
 func accrue_taxes() -> void:
+	var now_days := _current_world_days()
+	var play_now := _play_time_now()
 	var changed := false
 	for town_id in _all_town_ids():
 		var state := get_state(town_id)
 		if String(state.get("stance", "")) != STANCE_RULED:
 			continue
-		var stamp := float(state.get("last_tax_stamp", _play_time_now()))
-		var elapsed := _play_time_now() - stamp
-		if elapsed < GAME_DAY_SECONDS:
+		var day_stamp := float(state.get("last_tax_day", now_days))
+		var play_stamp := float(state.get("last_tax_stamp", play_now))
+		# Stale stamps ahead of the current trackers (save from a longer
+		# session, clock reset) restart from now instead of blocking forever.
+		var clock_elapsed := maxf(0.0, now_days - day_stamp)
+		var play_elapsed := maxf(0.0, (play_now - play_stamp) / GAME_DAY_SECONDS)
+		var elapsed := maxf(clock_elapsed, play_elapsed)
+		if elapsed < 1.0:
+			if day_stamp > now_days or play_stamp > play_now:
+				_stamp_tax_time(state, now_days, play_now)
+				changed = true
 			continue
-		var days := int(elapsed / GAME_DAY_SECONDS)
-		_stamp_tax_time(state, stamp + days * GAME_DAY_SECONDS)
+		var days := int(elapsed)
+		var remainder := elapsed - float(days)
+		_stamp_tax_time(state, now_days - remainder, play_now - remainder * GAME_DAY_SECONDS)
 		var per_day := get_tax_per_day(town_id)
 		var cap := int(round(per_day * TREASURY_CAP_DAYS))
 		var before := int(state.get("treasury", 0))
@@ -333,6 +371,11 @@ func accrue_taxes() -> void:
 		_sync_to_global()
 
 
+func _stamp_tax_time(state: Dictionary, day_stamp: float, play_stamp: float) -> void:
+	state["last_tax_day"] = day_stamp
+	state["last_tax_stamp"] = play_stamp
+
+
 func _all_town_ids() -> Array:
 	var ids: Array = TownRegistry.town_ids().duplicate()
 	for key in global.town_states.keys():
@@ -341,11 +384,6 @@ func _all_town_ids() -> Array:
 			continue
 		ids.append(key_str)
 	return ids
-
-
-func _stamp_tax_time(state: Dictionary, stamp: float) -> void:
-	state["last_tax_stamp"] = stamp
-	state["last_tax_day"] = stamp / GAME_DAY_SECONDS
 
 
 func collect_taxes(town_id: String) -> int:

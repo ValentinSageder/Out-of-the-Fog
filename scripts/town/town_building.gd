@@ -1,89 +1,96 @@
-class_name TownBuilding
-extends StaticBody2D
+extends Node2D
 
-## One town building: sprite (intact/burnt), collision footprint, burn/fire
-## visuals, and raid durability. Anchored at bottom-center (position = ground
-## contact point) so Y-sorting behaves like other world objects.
+## One town building: sprite (intact/burnt swap), collision footprint, fire +
+## smoke visuals, and damage-state bookkeeping against the `towns` autoload.
+## The node origin is the building's ground contact point (sprite bottom-center)
+## so Y-sorting behaves like other world objects. Scene:
+## scenes/Town/town_building.tscn — but the script also self-assembles missing
+## children so bare .new() instances work in isolated tests.
 
 const TownRegistry := preload("res://scripts/town/town_registry.gd")
 
 const FIRE_SHEET_PATH := "res://art/Dungeon 1/PNG/fire_animation.png"
-const FIRE_FRAME := Vector2i(44, 48)  # 4 cols x 6 rows sheet; row 0 = loop
-const FIRE_COLUMNS := 4
+# fire_animation.png measures 176x288 -> 4 columns x 6 rows of 44x48 cells
+# (verified with PIL); we loop the 4 frames of the top row.
+const FIRE_CELL := Vector2i(44, 48)
+const FIRE_FPS := 8.0
+
+const BLADES_TEXTURE_PATH := "res://art/Towns/generated/windmill_blades.png"
+# Axle hub painted at (40, 37) on the 80x128 windmill canvas -> local (0, -91)
+# with the sprite bottom-center anchored at the node origin.
+const WINDMILL_HUB_OFFSET := Vector2(0, -91)
+const BLADES_SPIN_RAD_PER_SEC := 0.8
+
+const RUINED_THRESHOLD := 0.999
 
 var town_id: String = ""
 var building_index: int = -1
 var building_id: String = ""
 
 var _sprite: Sprite2D
-var _fire_sprites: Array[AnimatedSprite2D] = []
+var _body: StaticBody2D
+var _footprint: CollisionShape2D
+var _blades: Sprite2D
+var _fire_sprites: Array[Sprite2D] = []
+var _smoke: CPUParticles2D
 var _size: Vector2 = Vector2(64, 80)
 var _burning := false
+var _fire_time := 0.0
+var _towns_connected := false
 
 
-func configure(p_town_id: String, p_index: int, p_building_id: String) -> void:
+func _ready() -> void:
+	_ensure_children()
+	_connect_towns()
+	set_process(_blades != null or _burning)
+	if not building_id.is_empty():
+		_refresh_from_state()
+
+
+## Primary entry point (called by TownBuilder right after instancing).
+func setup(building_key: String, p_town_id: String, index: int) -> void:
+	building_id = building_key
 	town_id = p_town_id
-	building_index = p_index
-	building_id = p_building_id
-	var def: Dictionary = TownRegistry.BUILDING_DEFS.get(building_id, {})
-	_size = def.get("size", Vector2(64, 80))
-	name = "Building_%s_%d" % [building_id, p_index]
-	collision_layer = CollisionLayers.WORLD
-	collision_mask = 0
+	building_index = index
+	name = "Building_%s_%d" % [building_id, index]
 	add_to_group("town_building")
+	_ensure_children()
 
-	_sprite = Sprite2D.new()
-	_sprite.name = "Sprite"
+	var def: Dictionary = TownRegistry.BUILDING_DEFS.get(building_id, {})
+	if def.is_empty():
+		push_warning("TownBuilding: unknown building id %s" % building_id)
+	_size = def.get("size", Vector2(64, 80))
 	_sprite.centered = false
 	_sprite.offset = Vector2(-_size.x / 2.0, -_size.y)
-	add_child(_sprite)
+	_apply_texture(false)
 
-	var shape := CollisionShape2D.new()
-	shape.name = "Footprint"
+	# Footprint rect is defined relative to the sprite base (bottom-center).
+	var foot: Rect2 = def.get("footprint",
+		Rect2(-_size.x / 2.0 + 5.0, -minf(26.0, _size.y * 0.3),
+			_size.x - 10.0, minf(26.0, _size.y * 0.3)))
 	var rect := RectangleShape2D.new()
-	var foot_h := minf(26.0, _size.y * 0.3)
-	rect.size = Vector2(maxf(12.0, _size.x - 10.0), foot_h)
-	shape.shape = rect
-	shape.position = Vector2(0, -foot_h / 2.0)
-	add_child(shape)
+	rect.size = foot.size
+	_footprint.shape = rect
+	_footprint.position = foot.position + foot.size / 2.0
 
-	if towns != null:
-		towns.building_state_changed.connect(_on_building_state_changed)
-	refresh_visuals()
-
-
-func _on_building_state_changed(changed_town: String, changed_index: int) -> void:
-	if changed_town == town_id and changed_index == building_index:
-		refresh_visuals()
+	if building_id == "windmill":
+		_ensure_blades()
+	_connect_towns()
+	_refresh_from_state()
 
 
-func get_damage() -> float:
-	if towns == null or town_id.is_empty():
-		return 0.0
-	return towns.get_building_damage(town_id, building_index)
+## Back-compat alias for the earlier nucleus convention.
+func configure(p_town_id: String, p_index: int, p_building_id: String) -> void:
+	setup(p_building_id, p_town_id, p_index)
 
 
-func is_ruined() -> bool:
-	return get_damage() >= 0.999
-
-
-func apply_raid_damage(amount_ratio: float) -> void:
-	if towns == null:
-		return
-	towns.damage_building(town_id, building_index, amount_ratio)
-	set_burning(true)
-
-
-func refresh_visuals() -> void:
-	var damage := get_damage()
-	var texture_path := TownRegistry.building_texture_path(building_id, damage >= 0.999)
-	if ResourceLoader.exists(texture_path):
-		_sprite.texture = load(texture_path)
-	elif ResourceLoader.exists(TownRegistry.building_texture_path(building_id, false)):
-		_sprite.texture = load(TownRegistry.building_texture_path(building_id, false))
-	# Partial damage tints the building sooty before it fully burns down.
-	if damage >= 0.999:
-		_sprite.modulate = Color(1, 1, 1)
+## Swaps to the burnt sprite at damage >= 1.0; before that the walls darken
+## progressively with soot.
+func apply_damage_state(damage: float) -> void:
+	damage = clampf(damage, 0.0, 1.0)
+	var ruined := damage >= RUINED_THRESHOLD
+	_apply_texture(ruined)
+	if ruined:
 		set_burning(false)
 	elif damage > 0.0:
 		var soot := 1.0 - 0.45 * damage
@@ -91,47 +98,215 @@ func refresh_visuals() -> void:
 	else:
 		_sprite.modulate = Color(1, 1, 1)
 		set_burning(false)
+	if _blades != null:
+		_blades.visible = not ruined
+		_blades.modulate = _sprite.modulate
 
 
-func set_burning(burning: bool) -> void:
-	if burning == _burning:
+## Shows/hides the looping fire animation + smoke column while raiders torch
+## the building. The damage value itself lives in the `towns` autoload.
+func set_burning(active: bool) -> void:
+	if active == _burning:
 		return
-	_burning = burning
-	if burning:
+	_burning = active
+	if active:
 		_spawn_fire_sprites()
+		_spawn_smoke()
 	else:
 		for fire in _fire_sprites:
 			if is_instance_valid(fire):
 				fire.queue_free()
 		_fire_sprites.clear()
+		if _smoke != null:
+			_smoke.emitting = false
+	set_process(_blades != null or _burning)
+
+
+func is_burning() -> bool:
+	return _burning
+
+
+func get_damage() -> float:
+	var towns_node := _get_towns()
+	if towns_node == null or town_id.is_empty() or building_index < 0:
+		return 0.0
+	if not towns_node.has_method("get_building_damage"):
+		return 0.0
+	return float(towns_node.call("get_building_damage", town_id, building_index))
+
+
+func is_ruined() -> bool:
+	return get_damage() >= RUINED_THRESHOLD
+
+
+## Convenience for raiders: routes damage through the towns autoload (which
+## echoes it back to us via building_state_changed) and lights the fire.
+func apply_raid_damage(amount_ratio: float) -> void:
+	var towns_node := _get_towns()
+	if towns_node == null or not towns_node.has_method("damage_building"):
+		return
+	towns_node.call("damage_building", town_id, building_index, amount_ratio)
+	if not is_ruined():
+		set_burning(true)
+
+
+## Back-compat alias.
+func refresh_visuals() -> void:
+	_refresh_from_state()
+
+
+func _process(delta: float) -> void:
+	if _blades != null and _blades.visible:
+		_blades.rotation += BLADES_SPIN_RAD_PER_SEC * delta
+	if _burning and not _fire_sprites.is_empty():
+		_fire_time += delta
+		for fire in _fire_sprites:
+			if not is_instance_valid(fire) or fire.hframes <= 0:
+				continue
+			var col := int(_fire_time * FIRE_FPS + fire.get_meta("phase", 0)) % fire.hframes
+			fire.frame_coords = Vector2i(col, 0)
+
+
+# ---------------------------------------------------------------------------
+# Internals
+# ---------------------------------------------------------------------------
+
+func _ensure_children() -> void:
+	_sprite = get_node_or_null(^"sprite") as Sprite2D
+	if _sprite == null:
+		_sprite = Sprite2D.new()
+		_sprite.name = "sprite"
+		add_child(_sprite)
+	_sprite.centered = false
+	_body = get_node_or_null(^"body") as StaticBody2D
+	if _body == null:
+		_body = StaticBody2D.new()
+		_body.name = "body"
+		add_child(_body)
+	_body.collision_layer = CollisionLayers.WORLD
+	_body.collision_mask = 0
+	_footprint = _body.get_node_or_null(^"footprint") as CollisionShape2D
+	if _footprint == null:
+		_footprint = CollisionShape2D.new()
+		_footprint.name = "footprint"
+		_body.add_child(_footprint)
+
+
+func _ensure_blades() -> void:
+	if _blades != null or not ResourceLoader.exists(BLADES_TEXTURE_PATH):
+		return
+	_blades = Sprite2D.new()
+	_blades.name = "blades"
+	_blades.texture = load(BLADES_TEXTURE_PATH)
+	_blades.position = WINDMILL_HUB_OFFSET
+	_blades.z_index = 1
+	add_child(_blades)
+	set_process(true)
+
+
+func _apply_texture(burnt: bool) -> void:
+	_sprite.modulate = Color(1, 1, 1)
+	var path := TownRegistry.building_texture_path(building_id, burnt)
+	if ResourceLoader.exists(path):
+		_sprite.texture = load(path)
+		return
+	var intact := TownRegistry.building_texture_path(building_id, false)
+	if ResourceLoader.exists(intact):
+		_sprite.texture = load(intact)
+		if burnt:
+			# No burnt art yet: keep the intact sprite but char it near-black.
+			_sprite.modulate = Color(0.28, 0.25, 0.24)
+		return
+	push_warning("TownBuilding: missing texture for %s (%s)" % [building_id, path])
+	_sprite.texture = _fallback_texture()
+
+
+func _fallback_texture() -> Texture2D:
+	var image := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	image.fill(Color(1.0, 0.0, 1.0, 1.0))
+	return ImageTexture.create_from_image(image)
+
+
+func _refresh_from_state() -> void:
+	apply_damage_state(get_damage())
+
+
+func _connect_towns() -> void:
+	if _towns_connected:
+		return
+	var towns_node := _get_towns()
+	if towns_node == null or not towns_node.has_signal("building_state_changed"):
+		return
+	towns_node.connect("building_state_changed", _on_building_state_changed)
+	_towns_connected = true
+
+
+func _on_building_state_changed(changed_town: String, changed_index: int) -> void:
+	if changed_town == town_id and changed_index == building_index:
+		_refresh_from_state()
+
+
+## Resolves the `towns` autoload without referencing it by identifier, so the
+## script parses and runs even in isolated test setups without the autoload.
+func _get_towns() -> Node:
+	var tree := get_tree()
+	if tree == null:
+		tree = Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null(^"towns")
 
 
 func _spawn_fire_sprites() -> void:
 	if not ResourceLoader.exists(FIRE_SHEET_PATH):
+		push_warning("TownBuilding: missing fire sheet %s" % FIRE_SHEET_PATH)
 		return
 	var texture: Texture2D = load(FIRE_SHEET_PATH)
-	var columns := FIRE_COLUMNS
+	if texture == null:
+		return
+	var hframes := maxi(1, texture.get_width() / FIRE_CELL.x)
+	var vframes := maxi(1, texture.get_height() / FIRE_CELL.y)
 	var spots := [
-		Vector2(-_size.x * 0.28, -_size.y * 0.75),
-		Vector2(_size.x * 0.22, -_size.y * 0.55),
-		Vector2(0, -_size.y * 0.35),
+		Vector2(-_size.x * 0.28, -_size.y * 0.72),
+		Vector2(_size.x * 0.22, -_size.y * 0.52),
+		Vector2(0, -_size.y * 0.30),
 	]
-	for spot in spots:
-		var fire := AnimatedSprite2D.new()
-		var frames := SpriteFrames.new()
-		frames.remove_animation(&"default")
-		frames.add_animation(&"burn")
-		frames.set_animation_speed(&"burn", 8.0)
-		frames.set_animation_loop(&"burn", true)
-		for column in range(columns):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = texture
-			atlas.region = Rect2(column * FIRE_FRAME.x, 0, FIRE_FRAME.x, FIRE_FRAME.y)
-			frames.add_frame(&"burn", atlas)
-		fire.sprite_frames = frames
-		fire.position = spot
+	var phase := 0
+	for spot_variant in spots:
+		var fire := Sprite2D.new()
+		fire.name = "fire_%d" % phase
+		fire.texture = texture
+		fire.hframes = hframes
+		fire.vframes = vframes
+		fire.frame_coords = Vector2i(phase % hframes, 0)
+		fire.set_meta("phase", phase)
+		fire.position = spot_variant
 		fire.scale = Vector2(0.6, 0.6)
-		fire.z_index = 1
+		fire.z_index = 2
 		add_child(fire)
-		fire.play(&"burn")
 		_fire_sprites.append(fire)
+		phase += 1
+	_fire_time = 0.0
+
+
+func _spawn_smoke() -> void:
+	if _smoke == null:
+		_smoke = CPUParticles2D.new()
+		_smoke.name = "smoke"
+		_smoke.amount = 14
+		_smoke.lifetime = 1.8
+		_smoke.explosiveness = 0.0
+		_smoke.direction = Vector2(0, -1)
+		_smoke.spread = 16.0
+		_smoke.gravity = Vector2(0, -22)
+		_smoke.initial_velocity_min = 8.0
+		_smoke.initial_velocity_max = 20.0
+		_smoke.scale_amount_min = 2.0
+		_smoke.scale_amount_max = 4.0
+		_smoke.color = Color(0.26, 0.25, 0.24, 0.55)
+		_smoke.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_smoke.emission_sphere_radius = maxf(6.0, _size.x * 0.2)
+		_smoke.z_index = 2
+		add_child(_smoke)
+	_smoke.position = Vector2(0, -_size.y * 0.85)
+	_smoke.emitting = true
