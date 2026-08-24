@@ -10,57 +10,122 @@ const ART_DIR := "res://art/Towns/generated/"
 const TYPE_FARMING := "farming"
 const TYPE_MINING := "mining"
 const TYPE_FISHING := "fishing"
+const TYPE_CAPITAL := "capital"
 
 const SIZE_VILLAGE := "village"
 const SIZE_CITY := "city"
+const SIZE_CAPITAL := "capital"
+
+const HP_VILLAGE_GRADE := 100
+const HP_FORT_GRADE := 220
 
 # ---------------------------------------------------------------------------
 # Building catalog. size = sprite canvas px (w, h). Sprites anchor at
-# bottom-center. hp is shared raid durability reference.
+# bottom-center. footprint = StaticBody2D rect relative to the sprite base
+# (bottom-center origin) covering the lower wall band. hp: village grade 100,
+# fort grade 220 (raid durability reference).
 # ---------------------------------------------------------------------------
 const BUILDING_DEFS := {
-	"house_wood_a": {"size": Vector2(64, 80), "hp": 100},
-	"house_wood_b": {"size": Vector2(64, 80), "hp": 100},
-	"house_stone_a": {"size": Vector2(64, 88), "hp": 140},
-	"town_hall": {"size": Vector2(96, 104), "hp": 220},
-	"market_stall": {"size": Vector2(48, 48), "hp": 60},
-	"well": {"size": Vector2(32, 40), "hp": 80},
-	"barn": {"size": Vector2(96, 88), "hp": 160},
-	"windmill": {"size": Vector2(80, 128), "hp": 180},
-	"mine_entrance": {"size": Vector2(80, 72), "hp": 200},
-	"smithy": {"size": Vector2(80, 80), "hp": 160},
-	"dock_house": {"size": Vector2(72, 72), "hp": 100},
-	"lighthouse": {"size": Vector2(48, 112), "hp": 180},
-	"fort_keep": {"size": Vector2(128, 136), "hp": 400},
-	"fort_gate": {"size": Vector2(96, 80), "hp": 300},
-	"fort_wall_h": {"size": Vector2(32, 48), "hp": 150},
-	"fort_wall_v": {"size": Vector2(32, 64), "hp": 150},
-	"fort_tower": {"size": Vector2(48, 88), "hp": 220},
+	"house_wood_a": {
+		"texture": ART_DIR + "house_wood_a.png", "burnt": ART_DIR + "house_wood_a_burnt.png",
+		"size": Vector2(64, 80), "footprint": Rect2(-24, -14, 48, 22), "hp": HP_VILLAGE_GRADE},
+	"house_wood_b": {
+		"texture": ART_DIR + "house_wood_b.png", "burnt": ART_DIR + "house_wood_b_burnt.png",
+		"size": Vector2(64, 80), "footprint": Rect2(-24, -14, 48, 22), "hp": HP_VILLAGE_GRADE},
+	"house_stone_a": {
+		"texture": ART_DIR + "house_stone_a.png", "burnt": ART_DIR + "house_stone_a_burnt.png",
+		"size": Vector2(64, 88), "footprint": Rect2(-24, -16, 48, 24), "hp": HP_VILLAGE_GRADE},
+	"town_hall": {
+		"texture": ART_DIR + "town_hall.png", "burnt": ART_DIR + "town_hall_burnt.png",
+		"size": Vector2(96, 104), "footprint": Rect2(-40, -20, 80, 28), "hp": HP_VILLAGE_GRADE},
+	"market_stall": {
+		"texture": ART_DIR + "market_stall.png", "burnt": ART_DIR + "market_stall_burnt.png",
+		"size": Vector2(48, 48), "footprint": Rect2(-18, -10, 36, 16), "hp": HP_VILLAGE_GRADE},
+	"well": {
+		"texture": ART_DIR + "well.png", "burnt": ART_DIR + "well_burnt.png",
+		"size": Vector2(32, 40), "footprint": Rect2(-12, -10, 24, 15), "hp": HP_VILLAGE_GRADE},
+	"barn": {
+		"texture": ART_DIR + "barn.png", "burnt": ART_DIR + "barn_burnt.png",
+		"size": Vector2(96, 88), "footprint": Rect2(-40, -18, 80, 26), "hp": HP_VILLAGE_GRADE},
+	"windmill": {
+		"texture": ART_DIR + "windmill.png", "burnt": ART_DIR + "windmill_burnt.png",
+		"size": Vector2(80, 128), "footprint": Rect2(-28, -16, 56, 24), "hp": HP_VILLAGE_GRADE},
+	"mine_entrance": {
+		"texture": ART_DIR + "mine_entrance.png", "burnt": ART_DIR + "mine_entrance_burnt.png",
+		"size": Vector2(80, 72), "footprint": Rect2(-34, -18, 68, 26), "hp": HP_VILLAGE_GRADE},
+	"smithy": {
+		"texture": ART_DIR + "smithy.png", "burnt": ART_DIR + "smithy_burnt.png",
+		"size": Vector2(80, 80), "footprint": Rect2(-32, -16, 64, 24), "hp": HP_VILLAGE_GRADE},
+	"dock_house": {
+		"texture": ART_DIR + "dock_house.png", "burnt": ART_DIR + "dock_house_burnt.png",
+		"size": Vector2(72, 72), "footprint": Rect2(-28, -14, 56, 22), "hp": HP_VILLAGE_GRADE},
+	"lighthouse": {
+		"texture": ART_DIR + "lighthouse.png", "burnt": ART_DIR + "lighthouse_burnt.png",
+		"size": Vector2(48, 112), "footprint": Rect2(-18, -12, 36, 18), "hp": HP_VILLAGE_GRADE},
+	"fort_keep": {
+		"texture": ART_DIR + "fort_keep.png", "burnt": ART_DIR + "fort_keep_burnt.png",
+		"size": Vector2(128, 136), "footprint": Rect2(-56, -24, 112, 34), "hp": HP_FORT_GRADE},
+	"fort_gate": {
+		"texture": ART_DIR + "fort_gate.png", "burnt": ART_DIR + "fort_gate_burnt.png",
+		"size": Vector2(96, 80), "footprint": Rect2(-44, -16, 88, 24), "hp": HP_FORT_GRADE},
+	"fort_wall_h": {
+		"texture": ART_DIR + "fort_wall_h.png", "burnt": ART_DIR + "fort_wall_h_burnt.png",
+		"size": Vector2(32, 48), "footprint": Rect2(-16, -12, 32, 18), "hp": HP_FORT_GRADE},
+	"fort_wall_v": {
+		"texture": ART_DIR + "fort_wall_v.png", "burnt": ART_DIR + "fort_wall_v_burnt.png",
+		"size": Vector2(32, 64), "footprint": Rect2(-16, -20, 32, 26), "hp": HP_FORT_GRADE},
+	"fort_tower": {
+		"texture": ART_DIR + "fort_tower.png", "burnt": ART_DIR + "fort_tower_burnt.png",
+		"size": Vector2(48, 88), "footprint": Rect2(-20, -16, 40, 24), "hp": HP_FORT_GRADE},
 }
 
-# Buildings that never burn (windmill blades are a separate rotating sprite).
+# Sprites that never burn (windmill blades are a separate rotating sprite).
 const NO_BURNT_VARIANT := {"windmill_blades": true}
 
+# Props: ysort sprites; solid ones (well-like street furniture) carry a small
+# base footprint so actors bump into them.
 const PROP_DEFS := {
-	"prop_hay": Vector2(24, 24), "prop_scarecrow": Vector2(24, 40),
-	"prop_cart": Vector2(40, 32), "prop_orecart": Vector2(32, 28),
-	"prop_lantern_post": Vector2(16, 40), "prop_crates": Vector2(24, 24),
-	"prop_barrel": Vector2(16, 24), "prop_fishrack": Vector2(32, 32),
-	"prop_net": Vector2(32, 24), "prop_sign": Vector2(16, 32),
-	"prop_town_board": Vector2(32, 40), "prop_banner_falkenrath": Vector2(16, 40),
-	"prop_banner_drachenstein": Vector2(16, 40), "prop_rubble": Vector2(32, 24),
-	"prop_mooring_pole": Vector2(8, 32), "prop_gondola": Vector2(48, 24),
-	"boat_row": Vector2(40, 24), "boat_sail": Vector2(64, 88),
-	"prop_forge_anvil": Vector2(24, 24), "prop_brazier": Vector2(16, 28),
-	"prop_dwarf_statue": Vector2(32, 56), "prop_fountain": Vector2(48, 48),
-	"prop_throne": Vector2(32, 48),
+	"prop_hay": {"texture": ART_DIR + "prop_hay.png", "size": Vector2(24, 24)},
+	"prop_scarecrow": {"texture": ART_DIR + "prop_scarecrow.png", "size": Vector2(24, 40)},
+	"prop_cart": {"texture": ART_DIR + "prop_cart.png", "size": Vector2(40, 32)},
+	"prop_orecart": {"texture": ART_DIR + "prop_orecart.png", "size": Vector2(32, 28)},
+	"prop_lantern_post": {"texture": ART_DIR + "prop_lantern_post.png", "size": Vector2(16, 40),
+		"footprint": Rect2(-4, -5, 8, 8)},
+	"prop_crates": {"texture": ART_DIR + "prop_crates.png", "size": Vector2(24, 24)},
+	"prop_barrel": {"texture": ART_DIR + "prop_barrel.png", "size": Vector2(16, 24)},
+	"prop_fishrack": {"texture": ART_DIR + "prop_fishrack.png", "size": Vector2(32, 32)},
+	"prop_net": {"texture": ART_DIR + "prop_net.png", "size": Vector2(32, 24)},
+	"prop_sign": {"texture": ART_DIR + "prop_sign.png", "size": Vector2(16, 32)},
+	"prop_town_board": {"texture": ART_DIR + "prop_town_board.png", "size": Vector2(32, 40),
+		"footprint": Rect2(-14, -6, 28, 10)},
+	"prop_banner_falkenrath": {"texture": ART_DIR + "prop_banner_falkenrath.png", "size": Vector2(16, 40)},
+	"prop_banner_drachenstein": {"texture": ART_DIR + "prop_banner_drachenstein.png", "size": Vector2(16, 40)},
+	"prop_rubble": {"texture": ART_DIR + "prop_rubble.png", "size": Vector2(32, 24)},
+	"prop_mooring_pole": {"texture": ART_DIR + "prop_mooring_pole.png", "size": Vector2(8, 32)},
+	"prop_gondola": {"texture": ART_DIR + "prop_gondola.png", "size": Vector2(48, 24)},
+	"boat_row": {"texture": ART_DIR + "boat_row.png", "size": Vector2(40, 24)},
+	"boat_sail": {"texture": ART_DIR + "boat_sail.png", "size": Vector2(64, 88)},
+	"prop_forge_anvil": {"texture": ART_DIR + "prop_forge_anvil.png", "size": Vector2(24, 24)},
+	"prop_brazier": {"texture": ART_DIR + "prop_brazier.png", "size": Vector2(16, 28),
+		"footprint": Rect2(-7, -6, 14, 10)},
+	"prop_dwarf_statue": {"texture": ART_DIR + "prop_dwarf_statue.png", "size": Vector2(32, 56),
+		"footprint": Rect2(-12, -8, 24, 12)},
+	"prop_fountain": {"texture": ART_DIR + "prop_fountain.png", "size": Vector2(48, 48),
+		"footprint": Rect2(-20, -10, 40, 16)},
+	"prop_throne": {"texture": ART_DIR + "prop_throne.png", "size": Vector2(32, 48),
+		"footprint": Rect2(-14, -6, 28, 10)},
 }
 
+# Flat ground decor, drawn under actors.
 const DECOR_DEFS := {
-	"decor_field": Vector2(64, 48), "decor_field_young": Vector2(64, 48),
-	"decor_plaza_stone": Vector2(64, 64), "decor_dock_planks": Vector2(64, 32),
-	"decor_road_dirt": Vector2(32, 32), "decor_canal_edge": Vector2(64, 32),
-	"decor_scorched": Vector2(48, 48), "decor_carpet_red": Vector2(32, 32),
+	"decor_field": {"texture": ART_DIR + "decor_field.png", "size": Vector2(64, 48)},
+	"decor_field_young": {"texture": ART_DIR + "decor_field_young.png", "size": Vector2(64, 48)},
+	"decor_plaza_stone": {"texture": ART_DIR + "decor_plaza_stone.png", "size": Vector2(64, 64)},
+	"decor_dock_planks": {"texture": ART_DIR + "decor_dock_planks.png", "size": Vector2(64, 32)},
+	"decor_road_dirt": {"texture": ART_DIR + "decor_road_dirt.png", "size": Vector2(32, 32)},
+	"decor_canal_edge": {"texture": ART_DIR + "decor_canal_edge.png", "size": Vector2(64, 32)},
+	"decor_scorched": {"texture": ART_DIR + "decor_scorched.png", "size": Vector2(48, 48)},
+	"decor_carpet_red": {"texture": ART_DIR + "decor_carpet_red.png", "size": Vector2(32, 32)},
 }
 
 const CHAR_SHEETS := {
@@ -80,8 +145,13 @@ const CHAR_SHEETS := {
 #   {"decor": id, "offset": Vector2}             -> flat under-actor sprite
 #   {"decor": id, "offset": Vector2, "repeat": Vector2i(nx, ny)} -> tiled decor
 #   {"wall_run": true, "from": Vector2, "to": Vector2} -> fort wall segments
+#     (expanded deterministically into fort_wall_h/v building entries by
+#      buildings_for(); indices are stable for damage bookkeeping)
 # NPC entries: {"kind": sheet key, "name": display, "offset": Vector2,
 #   "quest_id": optional, "trades": optional bool, "steward": optional bool}
+# The three capitals build their own scenery inside their region scenes, so
+# their layout/npcs stay empty here — the entries exist so the `towns`
+# autoload tracks state (stance, quests, popularity) for them too.
 # ---------------------------------------------------------------------------
 const TOWNS := {
 	"halmstead": {
@@ -301,6 +371,41 @@ const TOWNS := {
 			{"kind": "farmer_m", "name": "Dietmar", "offset": Vector2(120, 10)},
 		],
 	},
+	# --- Capitals: scenery is built by their own region scripts; entries exist
+	# so town_manager tracks stance/quests/popularity for them. ---------------
+	"velmare": {
+		"name": "Velmare",
+		"type": TYPE_CAPITAL,
+		"size": SIZE_CAPITAL,
+		"region_scene": "res://scenes/World/velmare.tscn",
+		"anchor": Vector2(0, 0),
+		"initial_stance": "neutral",
+		"knight": {},
+		"layout": [],
+		"npcs": [],
+	},
+	"khaz_mordain": {
+		"name": "Khaz Mordain",
+		"type": TYPE_CAPITAL,
+		"size": SIZE_CAPITAL,
+		"region_scene": "res://scenes/World/khaz_mordain.tscn",
+		"anchor": Vector2(0, 0),
+		"initial_stance": "neutral",
+		"knight": {},
+		"layout": [],
+		"npcs": [],
+	},
+	"hohenfels": {
+		"name": "Hohenfels",
+		"type": TYPE_CAPITAL,
+		"size": SIZE_CAPITAL,
+		"region_scene": "res://scenes/World/hohenfels.tscn",
+		"anchor": Vector2(0, 0),
+		"initial_stance": "neutral",
+		"knight": {},
+		"layout": [],
+		"npcs": [],
+	},
 }
 
 # ---------------------------------------------------------------------------
@@ -394,6 +499,9 @@ const MERCHANT_STOCK := [
 	{"id": "swift_feather", "price": 900},
 ]
 
+# Wall runs expand into segments every WALL_STEP px (inclusive endpoints).
+const WALL_STEP := 32.0
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -418,15 +526,18 @@ static func has_knight(town_id: String) -> bool:
 	return not (get_town(town_id).get("knight", {}) as Dictionary).is_empty()
 
 static func building_texture_path(building_id: String, burnt: bool = false) -> String:
+	var def: Dictionary = BUILDING_DEFS.get(building_id, {})
 	if burnt and not NO_BURNT_VARIANT.has(building_id):
-		return ART_DIR + building_id + "_burnt.png"
-	return ART_DIR + building_id + ".png"
+		return String(def.get("burnt", ART_DIR + building_id + "_burnt.png"))
+	return String(def.get("texture", ART_DIR + building_id + ".png"))
 
 static func prop_texture_path(prop_id: String) -> String:
-	return ART_DIR + prop_id + ".png"
+	var def: Dictionary = PROP_DEFS.get(prop_id, {})
+	return String(def.get("texture", ART_DIR + prop_id + ".png"))
 
 static func decor_texture_path(decor_id: String) -> String:
-	return ART_DIR + decor_id + ".png"
+	var def: Dictionary = DECOR_DEFS.get(decor_id, {})
+	return String(def.get("texture", ART_DIR + decor_id + ".png"))
 
 static func char_sheet_path(kind: String) -> String:
 	return ART_DIR + String(CHAR_SHEETS.get(kind, "char_farmer_m.png"))
@@ -444,10 +555,33 @@ static func quests_for_town(town_id: String) -> Array:
 static func trade_stock_for_type(town_type: String) -> Array:
 	return TRADE_STOCK.get(town_type, [])
 
-## Count of buildings in a town's layout (indexing basis for damage tracking).
-static func building_entries(town_id: String) -> Array:
+## Fully expanded, deterministic list of building entries for a town —
+## [{"building": id, "offset": Vector2}, ...] with wall_run entries unrolled
+## into individual fort_wall_h/v segments. Array position == building index
+## used by the builder AND by town_manager damage bookkeeping.
+static func buildings_for(town_id: String) -> Array:
 	var out: Array = []
-	for entry in (get_town(town_id).get("layout", []) as Array):
-		if (entry as Dictionary).has("building"):
+	for entry_variant in (get_town(town_id).get("layout", []) as Array):
+		var entry := entry_variant as Dictionary
+		if entry.has("building"):
 			out.append(entry)
+		elif entry.has("wall_run"):
+			out.append_array(_expand_wall_run(entry))
+	return out
+
+## Back-compat alias (same index basis as buildings_for).
+static func building_entries(town_id: String) -> Array:
+	return buildings_for(town_id)
+
+static func _expand_wall_run(entry: Dictionary) -> Array:
+	var from: Vector2 = entry.get("from", Vector2.ZERO)
+	var to: Vector2 = entry.get("to", Vector2.ZERO)
+	var horizontal: bool = absf(to.x - from.x) >= absf(to.y - from.y)
+	var segment_id := "fort_wall_h" if horizontal else "fort_wall_v"
+	var length := (to - from).length()
+	var steps := maxi(1, int(round(length / WALL_STEP)))
+	var direction := (to - from).normalized() if length > 0.0 else Vector2.RIGHT
+	var out: Array = []
+	for step in range(steps + 1):
+		out.append({"building": segment_id, "offset": from + direction * WALL_STEP * step})
 	return out

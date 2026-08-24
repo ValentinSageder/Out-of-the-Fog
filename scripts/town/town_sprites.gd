@@ -23,6 +23,7 @@ const ROW_PLAN := [
 ]
 
 static var _cache: Dictionary = {}
+static var _placeholder: Texture2D
 
 
 static func build_frames(sheet_path: String) -> SpriteFrames:
@@ -31,12 +32,15 @@ static func build_frames(sheet_path: String) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	var texture: Texture2D = load(sheet_path) if ResourceLoader.exists(sheet_path) else null
+	if texture == null:
+		push_warning("TownSprites: missing character sheet %s — using placeholder" % sheet_path)
 	for entry in ROW_PLAN:
 		var anim := StringName(entry["name"])
 		frames.add_animation(anim)
 		frames.set_animation_speed(anim, float(entry["fps"]))
 		frames.set_animation_loop(anim, bool(entry["loop"]))
 		if texture == null:
+			frames.add_frame(anim, _placeholder_texture())
 			continue
 		for frame in range(int(entry["frames"])):
 			var atlas := AtlasTexture.new()
@@ -47,8 +51,21 @@ static func build_frames(sheet_path: String) -> SpriteFrames:
 	return frames
 
 
+## Character sheet path for an actor kind (e.g. "farmer_m", "elder", "knight").
+static func character_sheet(kind: String) -> String:
+	return TownRegistry.char_sheet_path(kind)
+
+
 static func build_frames_for_kind(kind: String) -> SpriteFrames:
-	return build_frames(TownRegistry.char_sheet_path(kind))
+	return build_frames(character_sheet(kind))
+
+
+static func _placeholder_texture() -> Texture2D:
+	if _placeholder == null:
+		var image := Image.create(CELL, CELL, false, Image.FORMAT_RGBA8)
+		image.fill(Color(1.0, 0.0, 1.0, 1.0))
+		_placeholder = ImageTexture.create_from_image(image)
+	return _placeholder
 
 
 ## Picks the animation + flip for a facing direction and motion state.

@@ -2,7 +2,8 @@ extends Node
 
 ## Autoload "towns" — persistent town state and the town-control state machine.
 ## State lives in global.town_states (one Dictionary per town id) so it rides
-## the existing savegame.json flow. All mutations go through this API.
+## the existing savegame.json flow. All mutations go through this API and are
+## persisted via a debounced save (see _sync_to_global).
 
 # Explicit preload instead of relying on the global class cache (which only
 # refreshes on editor scans) so headless runs always resolve it.
@@ -34,23 +35,33 @@ const REP_OATH_THRESHOLD := 75
 const CONQUEST_REP_PENALTY := 30
 const OATH_REP_BONUS := 10
 const RAID_SAVED_REP_BONUS := 15
-const LIBERATE_REP_BONUS := 15
+const LIBERATE_REP_BONUS := 20
 
 const TRADE_REP_PER_EXCHANGE := 2
-const TRADE_REP_BIG_BONUS := 3        # extra when a single exchange >= 150 coins
-const TRADE_SOCIAL_XP := 15
+const TRADE_REP_COIN_STEP := 25       # +1 rep per full 25 coins of trade value
+const TRADE_SOCIAL_XP := 2
 
-const GAME_DAY_SECONDS := 20.0 * 60.0  # matches global world day cycle
+const GAME_DAY_SECONDS := 20.0 * 60.0  # matches global world day cycle (20 real minutes)
+const TAX_ACCRUE_INTERVAL_SECONDS := 30.0
 const TAX_PER_DAY_VILLAGE := 40
 const TAX_PER_DAY_CITY := 120
+const TAX_PER_DAY_CAPITAL := 200
 const TAX_RATE_MULTIPLIERS := {"low": 0.5, "normal": 1.0, "high": 1.6}
-const HIGH_TAX_REP_DRAIN_PER_DAY := 2
+const HIGH_TAX_REP_DRAIN_PER_DAY := 1
 const LOW_TAX_REP_GAIN_PER_DAY := 1
 const TREASURY_CAP_DAYS := 8.0
+const TAXES_NOTIFY_THRESHOLD := 50
+
+# Capitals are not in TownRegistry.TOWNS (their scenes are bespoke) but get
+# full state dicts through get_state auto-init.
+const CAPITAL_IDS: Array[String] = ["velmare", "khaz_mordain", "hohenfels"]
 
 const REBUILD_COST_VILLAGE := 80
 const REBUILD_COST_CITY := 150
-const RAZED_DAMAGE_THRESHOLD := 0.85
+# A town counts as razed when at least this fraction of its buildings sit at
+# damage >= RAZED_BUILDING_DAMAGE_THRESHOLD.
+const RAZED_TOWN_FRACTION := 0.6
+const RAZED_BUILDING_DAMAGE_THRESHOLD := 0.95
 const BUILDING_RUINED_THRESHOLD := 0.999
 
 const EDICT_COSTS := {"watchtower": 400, "militia": 600, "festival": 250}
@@ -58,14 +69,42 @@ const FESTIVAL_REP_BONUS := 10
 
 const RAID_MIN_INTERVAL_SECONDS := 3600  # per-town real-time cooldown
 
-var _accrue_timer := 0.0
+const SAVE_DEBOUNCE_SECONDS := 2.0
+
+var _tax_timer: Timer
+var _save_timer: Timer
 
 
-func _process(delta: float) -> void:
-	_accrue_timer += delta
-	if _accrue_timer >= 10.0:
-		_accrue_timer = 0.0
-		accrue_taxes()
+func _ready() -> void:
+	# global (autoloaded before towns) has already restored town_states from
+	# disk; get_state merges registry defaults over every loaded entry, so
+	# touching each registry town here completes the restore/merge up front.
+	for town_id in TownRegistry.town_ids():
+		get_state(String(town_id))
+	_tax_timer = Timer.new()
+	_tax_timer.wait_time = TAX_ACCRUE_INTERVAL_SECONDS
+	_tax_timer.one_shot = false
+	_tax_timer.autostart = true
+	_tax_timer.timeout.connect(accrue_taxes)
+	add_child(_tax_timer)
+	_save_timer = Timer.new()
+	_save_timer.wait_time = SAVE_DEBOUNCE_SECONDS
+	_save_timer.one_shot = true
+	_save_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_save_timer.timeout.connect(_flush_save)
+	add_child(_save_timer)
+
+
+# Lifetime barbarian kill counter for "kill_barbarians" town quests
+# (persisted inside global.town_states under a reserved pseudo-town key).
+func get_barbarian_kill_count() -> int:
+	return int(get_state("_counters").get("barbarian_kills", 0))
+
+
+func register_barbarian_kill() -> void:
+	var counters := get_state("_counters")
+	counters["barbarian_kills"] = int(counters.get("barbarian_kills", 0)) + 1
+	_sync_to_global()
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +116,7 @@ func get_state(town_id: String) -> Dictionary:
 	if not states.has(town_id):
 		states[town_id] = _default_state(town_id)
 	var state: Dictionary = states[town_id]
-	# Backfill keys for saves from older versions.
+	# Backfill keys for saves from older versions (merge over registry defaults).
 	var defaults := _default_state(town_id)
 	for key in defaults.keys():
 		if not state.has(key):
@@ -98,6 +137,7 @@ func _default_state(town_id: String) -> Dictionary:
 		"tax_rate": "normal",
 		"treasury": 0,
 		"last_tax_stamp": _play_time_now(),
+		"last_tax_day": _play_time_now() / GAME_DAY_SECONDS,
 		"last_raid_unix": 0,
 		"pre_occupation_stance": "",
 		"pre_razed_stance": "",
@@ -128,7 +168,7 @@ func mark_visited(town_id: String) -> void:
 	var state := get_state(town_id)
 	if not bool(state.get("visited", false)):
 		state["visited"] = true
-		global.save_to_disk()
+		_sync_to_global()
 
 
 func get_display_stance_text(town_id: String) -> String:
@@ -160,23 +200,32 @@ func add_reputation(town_id: String, amount: int) -> void:
 		return
 	state["reputation"] = after
 	reputation_changed.emit(town_id, after)
-	_apply_stance_promotions(town_id)
-	global.save_to_disk()
+	_apply_stance_ladder(town_id, before, after)
+	_sync_to_global()
 
 
-func _apply_stance_promotions(town_id: String) -> void:
+## Promote when rep reaches a threshold; demote (one rung per change) only when
+## the change drops rep from at-or-above a threshold to below it — a town is
+## never auto-demoted unless its reputation actually falls under the rung it
+## earned.
+func _apply_stance_ladder(town_id: String, before: int, after: int) -> void:
 	var state := get_state(town_id)
 	var stance := String(state.get("stance", STANCE_NEUTRAL))
-	var rep := int(state.get("reputation", 0))
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
-	if stance == STANCE_HOSTILE and rep >= REP_NEUTRAL_THRESHOLD:
-		_set_stance(town_id, STANCE_NEUTRAL)
-		global.queue_tutorial_text("%s no longer treats you as an enemy." % town_name)
-	elif stance == STANCE_NEUTRAL and rep >= REP_FRIENDLY_THRESHOLD:
-		_set_stance(town_id, STANCE_FRIENDLY)
-		global.queue_tutorial_text("%s now counts you a friend." % town_name)
-	elif stance == STANCE_FRIENDLY and rep < 20:
-		_set_stance(town_id, STANCE_NEUTRAL)
+	if after > before:
+		if stance == STANCE_HOSTILE and after >= REP_NEUTRAL_THRESHOLD:
+			_set_stance(town_id, STANCE_NEUTRAL)
+			global.queue_tutorial_text("%s no longer treats you as an enemy." % town_name)
+			stance = STANCE_NEUTRAL
+		if stance == STANCE_NEUTRAL and after >= REP_FRIENDLY_THRESHOLD:
+			_set_stance(town_id, STANCE_FRIENDLY)
+			global.queue_tutorial_text("%s now counts you a friend." % town_name)
+	else:
+		if stance == STANCE_FRIENDLY and before >= REP_FRIENDLY_THRESHOLD and after < REP_FRIENDLY_THRESHOLD:
+			_set_stance(town_id, STANCE_NEUTRAL)
+		elif stance == STANCE_NEUTRAL and before >= REP_NEUTRAL_THRESHOLD and after < REP_NEUTRAL_THRESHOLD:
+			_set_stance(town_id, STANCE_HOSTILE)
+			global.queue_tutorial_text("%s has turned against you." % town_name)
 
 
 func _set_stance(town_id: String, new_stance: String) -> void:
@@ -188,11 +237,11 @@ func _set_stance(town_id: String, new_stance: String) -> void:
 
 
 func record_trade(town_id: String, coins_value: int) -> void:
-	var rep := TRADE_REP_PER_EXCHANGE
-	if coins_value >= 150:
-		rep += TRADE_REP_BIG_BONUS
+	var rep := TRADE_REP_PER_EXCHANGE + int(maxi(0, coins_value) / float(TRADE_REP_COIN_STEP))
 	add_reputation(town_id, rep)
+	# Skip the eager save inside add_social_xp; the debounced save covers it.
 	global.add_social_xp(TRADE_SOCIAL_XP, false)
+	_sync_to_global()
 
 
 func can_offer_village_rule(town_id: String) -> bool:
@@ -218,16 +267,17 @@ func set_ruler_player(town_id: String, via_conquest: bool) -> void:
 		state["reputation"] = clampi(int(state.get("reputation", 0)) + OATH_REP_BONUS, 0, 100)
 		if TownRegistry.has_knight(town_id):
 			state["knight_status"] = KNIGHT_SUBORDINATE
-	state["last_tax_stamp"] = _play_time_now()
+	reputation_changed.emit(town_id, int(state.get("reputation", 0)))
+	_stamp_tax_time(state, _play_time_now())
 	_set_stance(town_id, STANCE_RULED)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("You now rule %s! Visit the town board to govern it." % town_name)
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func set_knight_status(town_id: String, status: String) -> void:
 	get_state(town_id)["knight_status"] = status
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func get_knight_status(town_id: String) -> String:
@@ -239,36 +289,63 @@ func get_knight_status(town_id: String) -> String:
 # ---------------------------------------------------------------------------
 
 func get_tax_per_day(town_id: String) -> int:
-	var base := TAX_PER_DAY_CITY if TownRegistry.is_city(town_id) else TAX_PER_DAY_VILLAGE
+	var base := TAX_PER_DAY_VILLAGE
+	if CAPITAL_IDS.has(town_id):
+		base = TAX_PER_DAY_CAPITAL
+	elif TownRegistry.is_city(town_id):
+		base = TAX_PER_DAY_CITY
 	var rate := String(get_state(town_id).get("tax_rate", "normal"))
 	var mult := float(TAX_RATE_MULTIPLIERS.get(rate, 1.0))
 	var prosperity := 1.0 - get_average_damage(town_id)
 	return int(round(base * mult * prosperity))
 
 
+## Called on the 30 s timer (and directly by tests). One game day = one full
+## world-clock cycle = GAME_DAY_SECONDS of play time, so play-time deltas track
+## elapsed world-clock days; whole days accrue, the remainder carries over in
+## the stamp.
 func accrue_taxes() -> void:
-	for town_id in TownRegistry.town_ids():
+	var changed := false
+	for town_id in _all_town_ids():
 		var state := get_state(town_id)
 		if String(state.get("stance", "")) != STANCE_RULED:
-			state["last_tax_stamp"] = _play_time_now()
 			continue
 		var stamp := float(state.get("last_tax_stamp", _play_time_now()))
 		var elapsed := _play_time_now() - stamp
 		if elapsed < GAME_DAY_SECONDS:
 			continue
 		var days := int(elapsed / GAME_DAY_SECONDS)
-		state["last_tax_stamp"] = stamp + days * GAME_DAY_SECONDS
+		_stamp_tax_time(state, stamp + days * GAME_DAY_SECONDS)
 		var per_day := get_tax_per_day(town_id)
 		var cap := int(round(per_day * TREASURY_CAP_DAYS))
 		var before := int(state.get("treasury", 0))
-		state["treasury"] = mini(cap, before + per_day * days)
+		var after := mini(cap, before + per_day * days)
+		state["treasury"] = after
 		var rate := String(state.get("tax_rate", "normal"))
 		if rate == "high":
 			add_reputation(town_id, -HIGH_TAX_REP_DRAIN_PER_DAY * days)
 		elif rate == "low":
 			add_reputation(town_id, LOW_TAX_REP_GAIN_PER_DAY * days)
-		if int(state.get("treasury", 0)) > before:
-			taxes_available.emit(town_id, int(state.get("treasury", 0)))
+		if before < TAXES_NOTIFY_THRESHOLD and after >= TAXES_NOTIFY_THRESHOLD:
+			taxes_available.emit(town_id, after)
+		changed = true
+	if changed:
+		_sync_to_global()
+
+
+func _all_town_ids() -> Array:
+	var ids: Array = TownRegistry.town_ids().duplicate()
+	for key in global.town_states.keys():
+		var key_str := String(key)
+		if key_str.begins_with("_") or ids.has(key_str):
+			continue
+		ids.append(key_str)
+	return ids
+
+
+func _stamp_tax_time(state: Dictionary, stamp: float) -> void:
+	state["last_tax_stamp"] = stamp
+	state["last_tax_day"] = stamp / GAME_DAY_SECONDS
 
 
 func collect_taxes(town_id: String) -> int:
@@ -282,7 +359,7 @@ func collect_taxes(town_id: String) -> int:
 		player.add_coins(amount)
 	else:
 		global.coins += amount
-	global.save_to_disk()
+	_sync_to_global()
 	return amount
 
 
@@ -290,7 +367,7 @@ func set_tax_rate(town_id: String, rate: String) -> void:
 	if not TAX_RATE_MULTIPLIERS.has(rate):
 		return
 	get_state(town_id)["tax_rate"] = rate
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func has_edict(town_id: String, edict: String) -> bool:
@@ -313,7 +390,7 @@ func purchase_edict(town_id: String, edict: String) -> bool:
 	if edict == "festival":
 		add_reputation(town_id, FESTIVAL_REP_BONUS)
 		edicts["festival"] = false  # festivals are repeatable
-	global.save_to_disk()
+	_sync_to_global()
 	return true
 
 
@@ -340,8 +417,9 @@ func damage_building(town_id: String, index: int, amount: float) -> void:
 	damage[str(index)] = after
 	state["building_damage"] = damage
 	building_state_changed.emit(town_id, index)
-	if get_average_damage(town_id) >= RAZED_DAMAGE_THRESHOLD:
+	if _razed_condition_met(town_id):
 		_mark_razed(town_id)
+	_sync_to_global()
 
 
 func get_average_damage(town_id: String) -> float:
@@ -353,6 +431,19 @@ func get_average_damage(town_id: String) -> float:
 	for value in damage.values():
 		total += clampf(float(value), 0.0, 1.0)
 	return total / float(count)
+
+
+## Razed when >= 60% of the town's buildings sit at damage >= 0.95.
+func _razed_condition_met(town_id: String) -> bool:
+	var total := TownRegistry.building_entries(town_id).size()
+	if total == 0:
+		return false
+	var damage: Dictionary = get_state(town_id).get("building_damage", {})
+	var ruined := 0
+	for value in damage.values():
+		if float(value) >= RAZED_BUILDING_DAMAGE_THRESHOLD:
+			ruined += 1
+	return float(ruined) >= float(total) * RAZED_TOWN_FRACTION
 
 
 func _mark_razed(town_id: String) -> void:
@@ -367,7 +458,7 @@ func _mark_razed(town_id: String) -> void:
 	_set_stance(town_id, STANCE_RAZED)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("%s has been burned to the ground..." % town_name)
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func is_razed(town_id: String) -> bool:
@@ -391,14 +482,12 @@ func rebuild_building(town_id: String, index: int) -> bool:
 	damage[str(index)] = 0.0
 	state["building_damage"] = damage
 	building_state_changed.emit(town_id, index)
-	if get_stance(town_id) == STANCE_RAZED and get_average_damage(town_id) < 0.5:
-		var restored := String(state.get("pre_razed_stance", STANCE_NEUTRAL))
+	if get_stance(town_id) == STANCE_RAZED and not _razed_condition_met(town_id):
 		state["pre_razed_stance"] = ""
-		_set_stance(town_id, restored if not restored.is_empty() else STANCE_NEUTRAL)
-		add_reputation(town_id, 10)
+		_set_stance(town_id, STANCE_NEUTRAL)
 		var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 		global.queue_tutorial_text("%s rises from the ashes!" % town_name)
-	global.save_to_disk()
+	_sync_to_global()
 	return true
 
 
@@ -419,7 +508,7 @@ func notify_raid_started(town_id: String) -> void:
 	raid_started.emit(town_id)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("Barbarians are attacking %s!" % town_name)
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func notify_raid_ended(town_id: String, town_survived: bool, player_helped: bool) -> void:
@@ -428,7 +517,7 @@ func notify_raid_ended(town_id: String, town_survived: bool, player_helped: bool
 		add_reputation(town_id, RAID_SAVED_REP_BONUS)
 		var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 		global.queue_tutorial_text("%s thanks you for driving off the raiders! (+%d reputation)" % [town_name, RAID_SAVED_REP_BONUS])
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func begin_occupation(town_id: String) -> void:
@@ -441,7 +530,7 @@ func begin_occupation(town_id: String) -> void:
 	_set_stance(town_id, STANCE_OCCUPIED)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("Barbarians have seized %s! Drive them out to free it." % town_name)
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func liberate(town_id: String) -> void:
@@ -452,9 +541,10 @@ func liberate(town_id: String) -> void:
 	state["pre_occupation_stance"] = ""
 	_set_stance(town_id, restored if not restored.is_empty() else STANCE_NEUTRAL)
 	add_reputation(town_id, LIBERATE_REP_BONUS)
+	raid_ended.emit(town_id, true)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("You liberated %s! (+%d reputation)" % [town_name, LIBERATE_REP_BONUS])
-	global.save_to_disk()
+	_sync_to_global()
 
 
 # ---------------------------------------------------------------------------
@@ -474,7 +564,7 @@ func accept_quest(town_id: String, quest_id: String, start_value: int = 0) -> vo
 	var quest_state := get_quest_state(town_id, quest_id)
 	quest_state["accepted"] = true
 	quest_state["start_value"] = start_value
-	global.save_to_disk()
+	_sync_to_global()
 
 
 func complete_quest(town_id: String, quest_id: String) -> void:
@@ -490,26 +580,53 @@ func complete_quest(town_id: String, quest_id: String) -> void:
 			player.add_coins(int(quest.get("coins", 0)))
 		if player.has_method("add_xp"):
 			player.add_xp(int(quest.get("xp", 0)))
-	global.save_to_disk()
+	_sync_to_global()
 
 
 # ---------------------------------------------------------------------------
-# Velmare popularity
+# Popularity (Velmare "Glass Ballot" campaign)
 # ---------------------------------------------------------------------------
+
+func get_popularity(town_id: String) -> int:
+	return int(get_state(town_id).get("velmare_popularity", 0))
+
+
+func add_popularity(town_id: String, amount: int) -> void:
+	var state := get_state(town_id)
+	var before := int(state.get("velmare_popularity", 0))
+	var after := clampi(before + amount, 0, 100)
+	if after == before:
+		return
+	state["velmare_popularity"] = after
+	reputation_changed.emit(town_id, after)
+	_sync_to_global()
+
 
 func get_velmare_popularity() -> int:
-	return int(get_state("velmare").get("velmare_popularity", 0))
+	return get_popularity("velmare")
 
 
 func add_velmare_popularity(amount: int) -> void:
-	var state := get_state("velmare")
-	state["velmare_popularity"] = clampi(int(state.get("velmare_popularity", 0)) + amount, 0, 100)
+	add_popularity("velmare", amount)
+
+
+# ---------------------------------------------------------------------------
+# Persistence & helpers
+# ---------------------------------------------------------------------------
+
+## Town state dicts live directly inside global.town_states (the persistence
+## home the save system serializes), so the state is always in sync by
+## construction; this schedules the debounced disk write.
+func _sync_to_global() -> void:
+	if _save_timer == null or not is_inside_tree():
+		global.save_to_disk()
+		return
+	_save_timer.start()  # restart the debounce window
+
+
+func _flush_save() -> void:
 	global.save_to_disk()
 
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 
 func _find_player() -> Node:
 	var tree := get_tree()
