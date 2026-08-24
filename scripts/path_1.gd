@@ -23,6 +23,7 @@ const SCENE_FORREST := "res://scenes/World/forrest.tscn"
 const SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
 const SCENE_DUNGEON_1 := "res://scenes/dungeon_1.tscn"
 const SCENE_DUNGEON_1_ETAGE_2 := "res://scenes/dungeon_1_etage_x.tscn"
+const SCENE_FARMLANDS := "res://scenes/World/farmlands.tscn"
 const FORREST_ATMO_SHADER_PATH := "res://shaders/forrest_atmosphere.gdshader"
 const FORREST_NIGHT_ATMO_SHADER_PATH := "res://shaders/forrest_night_atmosphere.gdshader"
 const AUTUMN_STYLE_SHADER_PATH := "res://shaders/path1_autumn_style.gdshader"
@@ -69,6 +70,7 @@ const TRANSITION_AREA_PATHS := [
 	"ground/cliff/ysort/path_1_transition_point",
 	"ground/cliff/ysort/Dungeon_1_etage_2_transition_point",
 	"ground/cliff/ysort/Dungeon_1_etage_x_transition_point",
+	"ground/cliff/ysort/farmlands_transition_point",
 ]
 
 @export var min_level_for_spawners: int = 4
@@ -180,6 +182,7 @@ func _ready() -> void:
 	_setup_schild_hint()
 	_ensure_transition_signal_connections()
 	_sync_transition_collision_masks()
+	call_deferred("_apply_farmlands_return_marker")
 	_setup_atmosphere_overlay()
 	_setup_autumn_style_overlay()
 	_setup_foliage_wind()
@@ -1029,6 +1032,31 @@ func _on_forrest_transition_point_body_exited(body: Node2D) -> void:
 	if _is_player_body(body):
 		global.transition_scene = false
 
+func _on_farmlands_transition_point_body_entered(body: Node2D) -> void:
+	if not _is_player_body(body):
+		return
+	global.in_rimuru_trial = false
+	global.transition_scene = true
+	global.queue_scene_spawn_marker(SCENE_FARMLANDS, "FromValleySpawn")
+	global.transition_with_loading(SCENE_FARMLANDS)
+
+func _on_farmlands_transition_point_body_exited(body: Node2D) -> void:
+	if _is_player_body(body):
+		global.transition_scene = false
+
+func _apply_farmlands_return_marker() -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_node_or_null("ground/cliff/ysort/player")
+	if _player == null:
+		return
+	var marker_name := global.consume_scene_spawn_marker(_current_scene_path())
+	if marker_name.is_empty():
+		return
+	var marker := find_child(marker_name, true, false) as Node2D
+	if marker != null:
+		_player.global_position = marker.global_position
+		_player.set("velocity", Vector2.ZERO)
+
 func _on_dungeon_1_transition_point_body_entered(body: Node2D) -> void:
 	if not _is_player_body(body):
 		return
@@ -1245,6 +1273,16 @@ func _ensure_transition_signal_connections() -> void:
 		"ground/cliff/ysort/Dungeon_1_etage_x_transition_point",
 		"body_entered",
 		Callable(self, "_on_dungeon_1_etage_2_transition_point_body_entered")
+	)
+	_connect_area_signal_if_needed(
+		"ground/cliff/ysort/farmlands_transition_point",
+		"body_entered",
+		Callable(self, "_on_farmlands_transition_point_body_entered")
+	)
+	_connect_area_signal_if_needed(
+		"ground/cliff/ysort/farmlands_transition_point",
+		"body_exited",
+		Callable(self, "_on_farmlands_transition_point_body_exited")
 	)
 
 func _sync_transition_collision_masks() -> void:

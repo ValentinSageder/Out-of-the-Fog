@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/khaz_mordain.gd" id="1_script"]
+[ext_resource type="TileSet" path="res://art/Cave/tiles/underground_tileset.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+
+[node name="KhazMordain" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="ground" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="cliff" type="TileMapLayer" parent="."]
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="ysort" type="TileMapLayer" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="player" parent="ysort" instance=ExtResource("3_player")]
+position = Vector2(560, 600)
+
+[node name="khaz_camera" type="Camera2D" parent="ysort/player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = 0
+limit_top = 0
+limit_right = 1120
+limit_bottom = 700
+
+[node name="KhazArrivalSpawn" type="Marker2D" parent="."]
+position = Vector2(560, 600)
+
+[node name="FromFarmlandsSpawn" type="Marker2D" parent="."]
+position = Vector2(560, 600)

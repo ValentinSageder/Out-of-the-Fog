@@ -1,0 +1,27 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/farmlands.gd" id="1_frml"]
+[ext_resource type="PackedScene" path="res://scenes/World/ground.tscn" id="2_frml"]
+[ext_resource type="PackedScene" path="res://scenes/World/cliff.tscn" id="3_frml"]
+[ext_resource type="PackedScene" path="res://scenes/World/ysort.tscn" id="4_frml"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="5_frml"]
+
+[node name="farmlands" type="Node2D"]
+script = ExtResource("1_frml")
+
+[node name="ground" parent="." instance=ExtResource("2_frml")]
+
+[node name="cliff" parent="ground" instance=ExtResource("3_frml")]
+
+[node name="ysort" parent="ground/cliff" instance=ExtResource("4_frml")]
+y_sort_enabled = true
+y_sort_origin = 10
+
+[node name="player" parent="ground/cliff/ysort" instance=ExtResource("5_frml")]
+position = Vector2(1700, 10)
+
+[node name="farmlands_camera" type="Camera2D" parent="ground/cliff/ysort/player"]
+zoom = Vector2(1.5, 1.5)
+
+[node name="FromValleySpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(1720, 8)

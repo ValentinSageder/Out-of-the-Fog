@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/velmare.gd" id="1_velmare"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+
+[node name="velmare" type="Node2D"]
+script = ExtResource("1_velmare")
+
+[node name="actors" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="player" parent="actors" instance=ExtResource("2_player")]
+position = Vector2(0, 352)
+
+[node name="velmare_camera" type="Camera2D" parent="actors/player"]
+zoom = Vector2(1.5, 1.5)
+
+[node name="DockSpawn" type="Marker2D" parent="actors"]
+position = Vector2(0, 352)

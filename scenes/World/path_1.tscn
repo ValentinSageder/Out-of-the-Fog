@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=4 uid="uid://s21ndcw8imax"]
+[gd_scene load_steps=11 format=4 uid="uid://s21ndcw8imax"]
 
 [ext_resource type="Script" uid="uid://csy3kf1w2k0t4" path="res://scripts/path_1.gd" id="1_nj6he"]
 [ext_resource type="PackedScene" path="res://scenes/World/ground.tscn" id="1_yisy8"]
@@ -13,6 +13,9 @@ size = Vector2(108, 20)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_kq443"]
 size = Vector2(359, 103)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_frml"]
+size = Vector2(44, 118)
 
 [node name="path_1" type="Node2D"]
 script = ExtResource("1_nj6he")
@@ -57,6 +60,16 @@ collision_mask = 4
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ground/cliff/ysort/Dungeon_1_transition_point"]
 position = Vector2(-910.9761, -1228.1045)
 shape = SubResource("RectangleShape2D_kq443")
+
+[node name="farmlands_transition_point" type="Area2D" parent="ground/cliff/ysort"]
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ground/cliff/ysort/farmlands_transition_point"]
+position = Vector2(-1596, 336)
+shape = SubResource("RectangleShape2D_frml")
+
+[node name="farmlands_kickback_point" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(-1520, 336)
 
 [node name="Dungeon Wall Collision" type="StaticBody2D" parent="."]
 collision_mask = 6

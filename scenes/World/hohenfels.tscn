@@ -1,0 +1,42 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/hohenfels.gd" id="1_hohen"]
+[ext_resource type="PackedScene" path="res://scenes/World/ground.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://scenes/World/cliff.tscn" id="3_cliff"]
+[ext_resource type="PackedScene" path="res://scenes/World/ysort.tscn" id="4_ysort"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="5_player"]
+
+[node name="hohenfels" type="Node2D"]
+script = ExtResource("1_hohen")
+
+[node name="ground" parent="." instance=ExtResource("2_ground")]
+
+[node name="cliff" parent="ground" instance=ExtResource("3_cliff")]
+
+[node name="ysort" parent="ground/cliff" instance=ExtResource("4_ysort")]
+y_sort_enabled = true
+y_sort_origin = 10
+
+[node name="player" parent="ground/cliff/ysort" instance=ExtResource("5_player")]
+position = Vector2(0, 846)
+
+[node name="hohenfels_camera" type="Camera2D" parent="ground/cliff/ysort/player"]
+zoom = Vector2(1.5, 1.5)
+
+[node name="SouthGateSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, 846)
+
+[node name="NorthGateSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, 846)
+
+[node name="FarmlandsGateSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, 846)
+
+[node name="FromFarmlandsSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, 846)
+
+[node name="HohenfelsSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, 846)
+
+[node name="PalaceSpawn" type="Marker2D" parent="ground/cliff/ysort"]
+position = Vector2(0, -300)
