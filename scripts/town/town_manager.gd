@@ -348,7 +348,9 @@ func accrue_taxes() -> void:
 		var elapsed := maxf(clock_elapsed, play_elapsed)
 		if elapsed < 1.0:
 			if day_stamp > now_days or play_stamp > play_now:
-				_stamp_tax_time(state, now_days, play_now)
+				# Clamp each tracker independently: only reset the stale one so
+				# valid fractional progress on the other tracker survives.
+				_stamp_tax_time(state, minf(day_stamp, now_days), minf(play_stamp, play_now))
 				changed = true
 			continue
 		var days := int(elapsed)
@@ -577,6 +579,9 @@ func liberate(town_id: String) -> void:
 		return
 	var restored := String(state.get("pre_occupation_stance", STANCE_NEUTRAL))
 	state["pre_occupation_stance"] = ""
+	# Restart the tax clocks so a liberated RULED town does not back-pay taxes
+	# for the occupation period (the barbarians looted the treasury).
+	_stamp_tax_time(state, _current_world_days(), _play_time_now())
 	_set_stance(town_id, restored if not restored.is_empty() else STANCE_NEUTRAL)
 	add_reputation(town_id, LIBERATE_REP_BONUS)
 	raid_ended.emit(town_id, true)

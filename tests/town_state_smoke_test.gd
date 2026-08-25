@@ -221,6 +221,17 @@ func _test_occupation() -> void:
 	towns.liberate("nebelhafen")
 	assert(towns.get_stance("nebelhafen") == towns.STANCE_FRIENDLY, "liberation restores prior stance")
 	assert(towns.get_reputation("nebelhafen") == 65 + towns.LIBERATE_REP_BONUS)
+	# Liberation must not back-pay taxes for the occupation period.
+	_reset("nebelhafen")
+	towns.set_ruler_player("nebelhafen", true)
+	towns.begin_occupation("nebelhafen")
+	var state: Dictionary = towns.get_state("nebelhafen")
+	state["last_tax_stamp"] = float(global.total_play_time_seconds) - towns.GAME_DAY_SECONDS * 4.0
+	towns.liberate("nebelhafen")
+	assert(towns.get_stance("nebelhafen") == towns.STANCE_RULED)
+	towns.accrue_taxes()
+	assert(int(state.get("treasury", 0)) == 0,
+		"liberation must restart tax clocks, got treasury %d" % int(state.get("treasury", 0)))
 	_reset("nebelhafen")
 
 
