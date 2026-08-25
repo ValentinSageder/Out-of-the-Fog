@@ -229,7 +229,7 @@ def _town_hall_extra(img, g):
 
 
 def town_hall():
-    return house(96, 104, roof=T.ROOF_RED, roof_frac=0.42, overhang=8,
+    return house(96, 104, roof=T.ROOF_RED, roof_frac=0.70, overhang=8,
                  seed=301, upper="board", lower="stone", lower_frac=0.44,
                  win_upper=4, win_lower=0, lit=(1, 2), door="none",
                  chimneys=2, chimney_at=0.88, dormer=True, dormer_w=30,
@@ -248,7 +248,7 @@ def _guild_hall_extra(img, g):
 
 
 def guild_hall():
-    return house(96, 96, roof=T.ROOF_GREEN, roof_frac=0.44, overhang=7,
+    return house(96, 96, roof=T.ROOF_GREEN, roof_frac=0.72, overhang=7,
                  seed=302, upper="board", lower="stone", lower_frac=0.40,
                  win_upper=4, win_lower=0, lit=(0, 3), door="none",
                  chimneys=2, chimney_at=0.86, upper_rows=2,
@@ -393,7 +393,7 @@ def _manor_a_extra(img, g):
 
 
 def manor_a():
-    return house(88, 104, roof=T.ROOF_SLATE, roof_frac=0.40, overhang=7,
+    return house(88, 104, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=7,
                  seed=341, upper="board", lower="stone", lower_frac=0.40,
                  win_upper=4, win_lower=0, lit=(1,), door="none",
                  chimneys=2, chimney_at=0.87, dormer=True, dormer_w=26,
@@ -418,7 +418,7 @@ def _manor_b_extra(img, g):
 
 
 def manor_b():
-    return house(88, 104, roof=T.ROOF_GREEN, roof_frac=0.40, overhang=7,
+    return house(88, 104, roof=T.ROOF_GREEN, roof_frac=0.66, overhang=7,
                  seed=342, upper="plaster", lower="field", lower_frac=0.40,
                  win_upper=3, win_lower=0, lit=(0,), door="none",
                  chimneys=1, chimney_at=0.18, upper_rows=2,
@@ -439,7 +439,7 @@ def _inn_extra(img, g):
 
 
 def inn():
-    return house(88, 96, roof=T.ROOF_RED, roof_frac=0.36, overhang=7,
+    return house(88, 96, roof=T.ROOF_RED, roof_frac=0.62, overhang=7,
                  seed=351, upper="board", lower="field", lower_frac=0.34,
                  win_upper=4, win_lower=2, lit=(0, 2), door="none",
                  chimneys=2, chimney_at=0.86, upper_rows=2,
@@ -460,7 +460,7 @@ def _tavern_extra(img, g):
 
 
 def tavern():
-    return house(80, 88, roof=T.ROOF_RED, roof_frac=0.42, overhang=6,
+    return house(80, 88, roof=T.ROOF_RED, roof_frac=0.70, overhang=6,
                  seed=352, upper="plaster", lower="field", lower_frac=0.42,
                  win_upper=3, win_lower=1, lit=(0, 1), door="center",
                  door_w=13, chimneys=1, chimney_at=0.84,
@@ -507,7 +507,7 @@ def _bakery_extra(img, g):
 
 
 def bakery():
-    return house(72, 80, roof=T.ROOF_RED, roof_frac=0.40, overhang=6,
+    return house(72, 80, roof=T.ROOF_RED, roof_frac=0.66, overhang=6,
                  seed=361, upper="plaster", lower="field", lower_frac=0.44,
                  win_upper=2, win_lower=0, lit=(0,), door="none",
                  chimneys=2, chimney_at=0.86, awning=False,
@@ -532,7 +532,7 @@ def _butcher_extra(img, g):
 
 
 def butcher():
-    return house(72, 80, roof=T.ROOF_SLATE, roof_frac=0.40, overhang=6,
+    return house(72, 80, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=6,
                  seed=362, upper="board", lower="field", lower_frac=0.44,
                  win_upper=2, win_lower=0, lit=(1,), door="none",
                  chimneys=1, chimney_at=0.20, extra=_butcher_extra,
@@ -561,7 +561,7 @@ def _apothecary_extra(img, g):
 
 
 def apothecary():
-    return house(72, 88, roof=T.ROOF_GREEN, roof_frac=0.42, overhang=6,
+    return house(72, 88, roof=T.ROOF_GREEN, roof_frac=0.70, overhang=6,
                  seed=363, upper="plaster", lower="field", lower_frac=0.40,
                  win_upper=2, win_lower=0, lit=(0,), door="none",
                  chimneys=1, chimney_at=0.82, upper_rows=2,
@@ -586,7 +586,7 @@ def _tailor_extra(img, g):
 
 
 def tailor():
-    return house(72, 80, roof=T.ROOF_BLUE, roof_frac=0.40, overhang=6,
+    return house(72, 80, roof=T.ROOF_BLUE, roof_frac=0.66, overhang=6,
                  seed=364, upper="board", lower="plank", lower_frac=0.44,
                  win_upper=2, win_lower=0, lit=(0,), door="none",
                  chimneys=1, chimney_at=0.84, extra=_tailor_extra, flare=0.62)
@@ -629,7 +629,7 @@ def _brewery_extra(img, g):
 
 
 def brewery():
-    return house(80, 88, roof=T.ROOF_SLATE, roof_frac=0.42, overhang=6,
+    return house(80, 88, roof=T.ROOF_SLATE, roof_frac=0.70, overhang=6,
                  seed=365, upper="board", lower="field", lower_frac=0.46,
                  win_upper=3, win_lower=0, lit=(0,), door="left", door_w=11,
                  chimneys=2, chimney_at=0.88, extra=_brewery_extra,
@@ -663,7 +663,7 @@ def _barracks_extra(img, g):
 
 
 def barracks():
-    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.38, overhang=7,
+    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.64, overhang=7,
                  seed=371, upper="board", lower="stone", lower_frac=0.50,
                  win_upper=4, win_lower=0, lit=(1, 2), door="none",
                  chimneys=2, chimney_at=0.88, extra=_barracks_extra,
@@ -735,7 +735,7 @@ def _warehouse_extra(img, g):
 
 
 def warehouse():
-    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.40, overhang=7,
+    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=7,
                  seed=391, upper="board", lower="plank", lower_frac=0.52,
                  win_upper=3, win_lower=0, lit=(), door="none", chimneys=0,
                  extra=_warehouse_extra, flare=0.60)
