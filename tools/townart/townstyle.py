@@ -827,3 +827,125 @@ def contact_sheet(images, labels=None, scale=3, bg=(106, 106, 106, 255),
         out.alpha_composite(up, (x, y + (ch - pad - up.height -
                                          (12 if labels else 0))))
     return out
+
+
+# ---------------------------------------------------------------------------
+# Top-down (3/4 overhead) forms — the correct projection for this game
+# ---------------------------------------------------------------------------
+# The game is a 16x16 top-down Zelda-like: the camera looks DOWN at the world,
+# so a building shows mostly ROOF, foreshortened, with only a short strip of
+# front wall beneath the eave. A hipped roof seen from above reads through
+# three things: a short ridge near the top, two hip lines running diagonally
+# out to the front corners, and the three roof faces shaded differently.
+
+def hip_roof_topdown(img, x, y, w, h, ramp, ridge_frac=0.64, course_h=5,
+                     scale_w=7, seed=0) -> None:
+    """Hipped roof viewed from above-front: ridge, two hip lines, three faces."""
+    scallop_roof(img, x, y, w, h, ramp, ridge_frac=ridge_frac,
+                 course_h=course_h, scale_w=scale_w, seed=seed)
+
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    ridge_w = max(6, int(w * ridge_frac))
+    rx0 = x + (w - ridge_w) // 2
+    rx1 = rx0 + ridge_w - 1
+
+    # Shade the two side faces so the roof reads as a solid, not a flat panel.
+    # Light comes from the upper right, so the left face takes the deeper shade.
+    for row in range(h):
+        t = row / float(max(1, h - 1))
+        lhip = rx0 + (x - rx0) * t                  # ridge end -> front corner
+        rhip = rx1 + (x + w - 1 - rx1) * t
+        yy = y + row
+        for xx in range(x, x + w):
+            if img.getpixel((xx, yy))[3] < 200:
+                continue
+            if xx < lhip:
+                f = 0.62
+            elif xx > rhip:
+                f = 0.82
+            else:
+                continue
+            r, g, b, a = img.getpixel((xx, yy))
+            img.putpixel((xx, yy), (int(r * f), int(g * f), int(b * f), 255))
+
+    # Hip lines and ridge, drawn over the shading so the geometry is explicit.
+    for row in range(h):
+        t = row / float(max(1, h - 1))
+        yy = y + row
+        for hx in (rx0 + (x - rx0) * t, rx1 + (x + w - 1 - rx1) * t):
+            hx = int(round(hx))
+            if 0 <= hx < img.width and img.getpixel((hx, yy))[3] >= 200:
+                px(img, hx, yy, ramp[0])
+    hline(img, rx0, rx1, y, ramp[0])
+    hline(img, rx0, rx1, y + 1, ramp[4])
+
+
+def building_topdown(w, h, *, roof=ROOF_RED, wall="timber", lower="cobble",
+                     roof_frac=0.66, windows=2, lit_window=True, door_w=12,
+                     chimneys=1, seed=0, ridge_frac=0.64, ledge=True,
+                     awning_front=False, sign=False, banner_ramp=None,
+                     wall_ramp=WOOD_PALE):
+    """A structure drawn for a top-down camera: dominant hipped roof over a
+    short front wall. Same canvas conventions as `building()` so the two are
+    drop-in interchangeable at identical sizes."""
+    img = canvas(w, h)
+    roof_h = max(12, int(h * roof_frac))
+    inset = max(3, (w - int(w * 0.84)) // 2)
+    body_x, body_w = inset, w - inset * 2
+    ledge_h = 2 if ledge else 0
+    wall_y = roof_h
+    wall_h = h - roof_h - ledge_h - 1
+
+    drop_shadow(img, w // 2, h - 2, body_w // 2 + 2)
+
+    # --- front wall strip -------------------------------------------------
+    if wall_h > 3:
+        low_ramp = {"cobble": COBBLE, "stone": STONE_GREY, "dark": STONE_DARK,
+                    "marble": MARBLE, "brick": DIRT}.get(lower, COBBLE)
+        if wall == "timber":
+            timber_wall(img, body_x, wall_y, body_w, wall_h, seed=seed + 1,
+                        ramp=wall_ramp)
+        elif wall == "plaster":
+            plaster_wall(img, body_x, wall_y, body_w, wall_h, seed=seed + 1)
+        elif wall == "plank":
+            plank_wall(img, body_x, wall_y, body_w, wall_h, WOOD, seed=seed + 1)
+        elif wall == "marble":
+            brick_wall(img, body_x, wall_y, body_w, wall_h, MARBLE,
+                       seed=seed + 1, bw=9, bh=5)
+        else:
+            cobble_wall(img, body_x, wall_y, body_w, wall_h, low_ramp,
+                        seed=seed + 1)
+
+    if ledge:
+        foundation_ledge(img, body_x - 1, h - 1 - ledge_h, body_w + 2)
+
+    # --- roof (drawn last so its eave overhangs the wall) -----------------
+    hip_roof_topdown(img, 0, 0, w, roof_h, roof, ridge_frac=ridge_frac,
+                     seed=seed + 2)
+    shade_band(img, body_x, wall_y, body_w, 2, strength=2)   # under-eave AO
+
+    # --- door and windows on the visible wall strip -----------------------
+    door_h = min(wall_h - 1, 14)
+    if door_w > 0 and door_h >= 7:
+        dx = w // 2 - door_w // 2
+        door(img, dx, h - 1 - ledge_h - door_h, door_w, door_h)
+        if windows > 0 and wall_h >= 10:
+            wwd = 7
+            wy = wall_y + max(2, (wall_h - 8) // 2)
+            if dx - body_x - 4 >= wwd:
+                window(img, body_x + 3, wy, wwd, 8, lit=lit_window)
+            if (body_x + body_w) - (dx + door_w) - 4 >= wwd and windows > 1:
+                window(img, body_x + body_w - 3 - wwd, wy, wwd, 8, lit=False)
+
+    for i in range(chimneys):
+        cx = int(w * (0.76 if i == 0 else 0.18))
+        chimney(img, cx, 1, 7, max(9, roof_h // 3), seed=seed + 7)
+    if awning_front:
+        awning(img, body_x, wall_y - 2, body_w, 6)
+    if sign:
+        sign_board(img, max(1, body_x - 4), wall_y + 2)
+    if banner_ramp and wall_h > 8:
+        banner(img, body_x + 2, wall_y + 2, 6, wall_h - 4, banner_ramp, GOLD[3])
+
+    outline(img)
+    return img
