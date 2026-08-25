@@ -76,6 +76,85 @@ const STEWARD_POS := Vector2(-156, -288)
 # Fast-travel landing once the player is crowned (marker in hohenfels.tscn).
 const PALACE_SPAWN_MARKER := "PalaceSpawn"
 
+# --- Bespoke Hohenfels structure set (art/Towns/generated/hoh_*.png) --------
+# Manifest: tools/townart/manifest_hohenfels.json — all 51 sprites are placed.
+# The three curtain-wall strips are tileable horizontally at exactly WALL_STEP
+# (32 px) wide, so each ring is a repeated run of its own strip with its own
+# tower at the corners and gate flanks and its own gatehouse over the opening.
+const CAPITAL_ART_DIR := "res://art/Towns/generated/"
+const CAPITAL_BAND_HEIGHT := 16.0
+const CAPITAL_BAND_WIDTH_RATIO := 0.82
+
+## Per-ring wall kit: [curtain strip, tower, gatehouse].
+const RING_ART := {
+	"OuterWall": ["hoh_wall_outer.png", "hoh_tower_outer.png", "hoh_gate_outer.png"],
+	"MiddleWall": ["hoh_wall_middle.png", "hoh_tower_middle.png", "hoh_gate_middle.png"],
+	"InnerWall": ["hoh_wall_inner.png", "hoh_tower_inner.png", "hoh_gate_inner.png"],
+}
+
+## Outer ring — the commons. Solid; the north-south road (x -32..32) is clear.
+const COMMONS_STRUCTURES := [
+	["hoh_commons_house_a.png", Vector2(-520, 400)],
+	["hoh_commons_house_b.png", Vector2(-420, 400)],
+	["hoh_commons_house_c.png", Vector2(-320, 400)],
+	["hoh_commons_house_d.png", Vector2(-520, 700)],
+	["hoh_commons_house_e.png", Vector2(-420, 780)],
+	["hoh_commons_house_f.png", Vector2(-300, 800)],
+	["hoh_commons_shop_a.png", Vector2(300, 380)],
+	["hoh_commons_shop_b.png", Vector2(400, 400)],
+	["hoh_commons_shop_c.png", Vector2(500, 400)],
+	["hoh_commons_inn.png", Vector2(520, 700)],
+	["hoh_commons_smithy.png", Vector2(400, 780)],
+	["hoh_granary.png", Vector2(300, 800)],
+	["hoh_market_hall.png", Vector2(-200, 340)],
+	# The two market stalls the stallkeepers stand in front of.
+	["hoh_market_stall_a.png", Vector2(-150, 430)],
+	["hoh_market_stall_b.png", Vector2(150, 430)],
+	# Well set beside the road rather than on it.
+	["hoh_commons_well.png", Vector2(-120, 610)],
+]
+
+## Middle ring — the noble quarter. The two house seats keep the positions the
+## banners and the "Hired Blades" march target were already built around.
+const NOBLE_STRUCTURES := [
+	["hoh_falkenrath_manor.png", Vector2(-440, -60)],
+	["hoh_drachenstein_manor.png", Vector2(440, -60)],
+	["hoh_manor_a.png", Vector2(-250, -170)],
+	["hoh_manor_b.png", Vector2(250, -170)],
+	["hoh_manor_c.png", Vector2(-560, -140)],
+	["hoh_manor_d.png", Vector2(560, -140)],
+	["hoh_barracks.png", Vector2(-500, -450)],
+	["hoh_stable.png", Vector2(-330, -360)],
+	["hoh_garden_pavilion.png", Vector2(-140, 130)],
+	["hoh_noble_chapel.png", Vector2(150, 130)],
+	["hoh_academy.png", Vector2(-300, -280)],
+	["hoh_guardhouse.png", Vector2(300, -280)],
+]
+
+## Inner ring — the palace ward. Everything sits north of the throne (0, -444)
+## and clear of the PalaceForecourt trigger, so the Succession Court still runs.
+const PALACE_STRUCTURES := [
+	["hoh_palace_center.png", Vector2(0, -500)],
+	["hoh_palace_wing_l.png", Vector2(-140, -500)],
+	["hoh_palace_wing_r.png", Vector2(140, -500)],
+	["hoh_throne_hall.png", Vector2(0, -560)],
+	["hoh_cathedral.png", Vector2(-280, -560)],
+	["hoh_treasury.png", Vector2(280, -560)],
+	["hoh_royal_stable.png", Vector2(-300, -420)],
+	["hoh_court_house.png", Vector2(300, -420)],
+	["hoh_colonnade_a.png", Vector2(-340, -300)],
+	["hoh_colonnade_b.png", Vector2(340, -300)],
+	["hoh_fountain_house.png", Vector2(-240, -350)],
+	["hoh_royal_monument.png", Vector2(-100, -300)],
+]
+
+## Court gates the player walks through — drawn behind the actors, never solid.
+const PASSABLE_GATES := [
+	["hoh_royal_gate.png", Vector2(0, INNER_B + 22.0)],
+	["hoh_noble_gate.png", Vector2(-180, 244)],
+	["hoh_noble_gate.png", Vector2(180, 244)],
+]
+
 var _ground_layer: TileMapLayer
 var _cliff_layer: TileMapLayer
 var _ysort_layer: TileMapLayer
@@ -327,6 +406,67 @@ func _prop(prop_id: String, pos: Vector2, tint: Color = Color.WHITE) -> Sprite2D
 	return sprite
 
 
+func _capital_texture(file_name: String) -> Texture2D:
+	var path := CAPITAL_ART_DIR + file_name
+	if not ResourceLoader.exists(path):
+		push_warning("hohenfels: missing capital sprite %s" % path)
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		push_warning("hohenfels: capital sprite %s failed to load" % path)
+	return texture
+
+
+## Bespoke Hohenfels structure: bottom-centre anchored sprite in the ysorted
+## city root, plus a thin base-band StaticBody2D when `solid`. Wall runs,
+## towers and gatehouses are placed non-solid — the rings carry their own
+## merged collision bodies and the gate openings must stay walkable.
+func _capital_building(file_name: String, pos: Vector2, tint: Color = Color.WHITE,
+		solid: bool = true) -> Sprite2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = "H_%s" % file_name.get_basename()
+	sprite.position = pos
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.texture = texture
+	sprite.modulate = tint
+	_city_root.add_child(sprite)
+	if solid:
+		var band_width := maxf(8.0, texture.get_width() * CAPITAL_BAND_WIDTH_RATIO)
+		var body := StaticBody2D.new()
+		body.name = "body"
+		body.collision_layer = CollisionLayers.WORLD
+		body.collision_mask = 0
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(band_width, CAPITAL_BAND_HEIGHT)
+		shape.shape = rect
+		shape.position = Vector2(0, -CAPITAL_BAND_HEIGHT * 0.5)
+		body.add_child(shape)
+		sprite.add_child(body)
+	return sprite
+
+
+## Gatehouse / court gate: parented to the non-ysorted decor root so the player
+## always walks in FRONT of the arch instead of disappearing behind it.
+func _capital_gate(file_name: String, pos: Vector2, tint: Color = Color.WHITE) -> Sprite2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = "G_%s" % file_name.get_basename()
+	sprite.position = pos
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.texture = texture
+	sprite.modulate = tint
+	_decor_root.add_child(sprite)
+	return sprite
+
+
 func _decor(decor_id: String, pos: Vector2, repeat := Vector2i.ONE, tint: Color = Color.WHITE) -> void:
 	var texture := _load_texture(TownRegistryLib.decor_texture_path(decor_id))
 	if texture == null:
@@ -357,26 +497,35 @@ func _build_rings() -> void:
 
 
 func _build_ring(ring_name: String, left: float, right: float, top: float, bottom: float, tint: Color) -> void:
-	# Visual wall segments (ysorted sprites).
+	# This ring's own curtain strip, tower and gatehouse (all verified tileable
+	# at WALL_STEP); falls back to the shared fort kit if the art is missing.
+	var kit: Array = RING_ART.get(ring_name, []) as Array
+	var wall_art := String(kit[0]) if kit.size() > 0 else ""
+	var tower_art := String(kit[1]) if kit.size() > 1 else ""
+	var gate_art := String(kit[2]) if kit.size() > 2 else ""
+	var wall_texture := _capital_texture(wall_art) if not wall_art.is_empty() else null
+	# Visual wall segments (ysorted sprites, never solid — the merged ring body
+	# below is the collision).
 	var x := left + WALL_STEP
 	while x <= right - WALL_STEP:
-		_building("fort_wall_h", Vector2(x, top + 16.0), tint, 1.0, false)
+		_ring_wall_piece(wall_art, wall_texture, "fort_wall_h", Vector2(x, top + 16.0), tint)
 		if x < -GATE_HALF_WIDTH or x > GATE_HALF_WIDTH:
-			_building("fort_wall_h", Vector2(x, bottom + 16.0), tint, 1.0, false)
+			_ring_wall_piece(wall_art, wall_texture, "fort_wall_h", Vector2(x, bottom + 16.0), tint)
 		x += WALL_STEP
 	var y := top + WALL_STEP
 	while y <= bottom - WALL_STEP:
-		_building("fort_wall_v", Vector2(left, y + 16.0), tint, 1.0, false)
-		_building("fort_wall_v", Vector2(right, y + 16.0), tint, 1.0, false)
+		_ring_wall_piece(wall_art, wall_texture, "fort_wall_v", Vector2(left, y + 16.0), tint)
+		_ring_wall_piece(wall_art, wall_texture, "fort_wall_v", Vector2(right, y + 16.0), tint)
 		y += WALL_STEP
 	# Corner + gate towers, and the gate house over the south opening.
-	_building("fort_tower", Vector2(left, top + 20.0), tint, 1.0, false)
-	_building("fort_tower", Vector2(right, top + 20.0), tint, 1.0, false)
-	_building("fort_tower", Vector2(left, bottom + 20.0), tint, 1.0, false)
-	_building("fort_tower", Vector2(right, bottom + 20.0), tint, 1.0, false)
-	_building("fort_tower", Vector2(-GATE_HALF_WIDTH - 28.0, bottom + 18.0), tint, 1.0, false)
-	_building("fort_tower", Vector2(GATE_HALF_WIDTH + 28.0, bottom + 18.0), tint, 1.0, false)
-	_building("fort_gate", Vector2(0, bottom + 22.0), tint, 1.0, false)
+	for tower_pos in [Vector2(left, top + 20.0), Vector2(right, top + 20.0),
+			Vector2(left, bottom + 20.0), Vector2(right, bottom + 20.0),
+			Vector2(-GATE_HALF_WIDTH - 28.0, bottom + 18.0),
+			Vector2(GATE_HALF_WIDTH + 28.0, bottom + 18.0)]:
+		if tower_art.is_empty() or _capital_building(tower_art, tower_pos as Vector2, tint, false) == null:
+			_building("fort_tower", tower_pos as Vector2, tint, 1.0, false)
+	if gate_art.is_empty() or _capital_gate(gate_art, Vector2(0, bottom + 22.0), tint) == null:
+		_building("fort_gate", Vector2(0, bottom + 22.0), tint, 1.0, false)
 	# Merged collision strips (one body per ring; gate opening left free).
 	var body := StaticBody2D.new()
 	body.name = "%sCollision" % ring_name
@@ -392,6 +541,24 @@ func _build_ring(ring_name: String, left: float, right: float, top: float, botto
 	var south_right_center := (GATE_HALF_WIDTH + right) * 0.5
 	_add_static_rect(body, Vector2(south_left_center, bottom), Vector2(south_left_width, 14.0))
 	_add_static_rect(body, Vector2(south_right_center, bottom), Vector2(south_left_width, 14.0))
+
+
+## One 32 px curtain-wall segment. The ring's own strip is repeated when it
+## loaded (the texture is fetched once per ring, not once per segment); the
+## shared fort_wall pieces are the fallback.
+func _ring_wall_piece(wall_art: String, wall_texture: Texture2D, fallback_id: String,
+		pos: Vector2, tint: Color) -> void:
+	if wall_texture == null:
+		_building(fallback_id, pos, tint, 1.0, false)
+		return
+	var sprite := Sprite2D.new()
+	sprite.name = "H_%s" % wall_art.get_basename()
+	sprite.position = pos
+	sprite.centered = false
+	sprite.offset = Vector2(-wall_texture.get_width() * 0.5, -wall_texture.get_height())
+	sprite.texture = wall_texture
+	sprite.modulate = tint
+	_city_root.add_child(sprite)
 
 
 func _make_gate_blocker(blocker_name: String, pos: Vector2) -> StaticBody2D:
@@ -487,17 +654,14 @@ func _build_roads_and_plazas() -> void:
 
 
 func _build_commons() -> void:
-	_building("market_stall", Vector2(-150, 420))
-	_building("market_stall", Vector2(150, 420))
-	_building("well", Vector2(0, 610))
-	_building("house_wood_a", Vector2(-420, 520))
-	_building("house_wood_b", Vector2(-300, 690))
-	_building("house_wood_a", Vector2(320, 690))
-	_building("house_stone_a", Vector2(430, 520))
-	_building("house_wood_b", Vector2(-720, 560))
-	_building("house_stone_a", Vector2(730, 560))
-	_building("house_wood_a", Vector2(-750, -40))
-	_building("house_wood_b", Vector2(760, -40))
+	# The bespoke commons: houses, shops, market hall, inn, smithy and granary.
+	for entry_variant in COMMONS_STRUCTURES:
+		var entry := entry_variant as Array
+		_capital_building(String(entry[0]), entry[1] as Vector2)
+	# Court gates the player walks through (behind the actors, never solid).
+	for entry_variant in PASSABLE_GATES:
+		var entry := entry_variant as Array
+		_capital_gate(String(entry[0]), entry[1] as Vector2)
 	_prop("prop_lantern_post", Vector2(-90, 560))
 	_prop("prop_lantern_post", Vector2(90, 560))
 	_prop("prop_lantern_post", Vector2(-90, 340))
@@ -512,35 +676,37 @@ func _build_commons() -> void:
 
 
 func _build_noble_quarter() -> void:
-	# Falkenrath manor (west, crimson/gold).
-	_building("town_hall", Vector2(-440, -60))
+	# The bespoke noble quarter: the two house seats, the lesser manors, the
+	# barracks (with the charter vault yard), stable, academy, chapel, pavilion
+	# and quarter guardhouse.
+	for entry_variant in NOBLE_STRUCTURES:
+		var entry := entry_variant as Array
+		_capital_building(String(entry[0]), entry[1] as Vector2)
+	# House banners in front of their seats (ysort in front of the manors).
 	_prop("prop_banner_falkenrath", Vector2(-496, -48))
 	_prop("prop_banner_falkenrath", Vector2(-384, -48))
-	# Drachenstein manor (east, blue/silver).
-	_building("town_hall", Vector2(440, -60))
 	var banner_west := _prop("prop_banner_drachenstein", Vector2(384, -48))
 	var banner_east := _prop("prop_banner_drachenstein", Vector2(496, -48))
 	_drachenstein_banner_sprites = [banner_west, banner_east]
-	# Gardens, fountain, houses.
+	# Gardens, fountain.
 	_prop("prop_fountain", Vector2(0, 60))
 	_decor("decor_field_young", Vector2(-262, 118), Vector2i(2, 2))
 	_decor("decor_field_young", Vector2(134, 118), Vector2i(2, 2))
-	_building("house_stone_a", Vector2(-200, -170))
-	_building("house_stone_a", Vector2(200, -170))
 	_prop("prop_lantern_post", Vector2(-70, 160))
 	_prop("prop_lantern_post", Vector2(70, 160))
-	# Barracks (small keep) with the vault yard for "The Succession Charter".
-	_building("fort_keep", Vector2(-500, -480), Color.WHITE, 0.7)
+	# Vault yard dressing in front of the barracks.
 	_prop("prop_brazier", Vector2(-560, -428))
 	_prop("prop_brazier", Vector2(-440, -428))
 	_prop("prop_crates", Vector2(-530, -406))
 
 
 func _build_palace_ward() -> void:
-	# Palace: marble keep, blue-roofed flanking towers, banners, braziers.
-	_building("fort_keep", Vector2(0, -490), MARBLE_TINT)
-	_building("fort_tower", Vector2(-100, -474), BLUE_TINT, 1.0, false)
-	_building("fort_tower", Vector2(100, -474), BLUE_TINT, 1.0, false)
+	# The bespoke palace ward: imperial palace and its two wings, throne hall,
+	# cathedral, treasury, royal stable, succession court house, colonnades,
+	# fountain house and the imperial obelisk.
+	for entry_variant in PALACE_STRUCTURES:
+		var entry := entry_variant as Array
+		_capital_building(String(entry[0]), entry[1] as Vector2)
 	var banner_left := _prop("prop_banner_falkenrath", Vector2(-64, -466))
 	var banner_right := _prop("prop_banner_falkenrath", Vector2(64, -466))
 	_palace_banner_sprites = [banner_left, banner_right]
@@ -548,8 +714,6 @@ func _build_palace_ward() -> void:
 	_prop("prop_brazier", Vector2(88, -440))
 	_prop("prop_fountain", Vector2(-180, -360), MARBLE_TINT)
 	_prop("prop_fountain", Vector2(180, -360), MARBLE_TINT)
-	_building("house_stone_a", Vector2(-280, -430), MARBLE_TINT)
-	_building("house_stone_a", Vector2(280, -430), MARBLE_TINT)
 	_prop("prop_lantern_post", Vector2(-48, -300))
 	_prop("prop_lantern_post", Vector2(48, -300))
 	_prop("prop_throne", Vector2(0, -450), Color(1.15, 1.1, 0.95, 1.0))

@@ -153,6 +153,117 @@ const SPAWN_TABLES := {
 			Vector2(450, 2450), Vector2(560, 2450)]},
 }
 
+# --- Bespoke Khaz Mordain structure set (art/Towns/generated/khaz_*.png) ----
+# Manifest: tools/townart/manifest_khaz.json — all 50 sprites are placed.
+# Two placement modes:
+#   * wall structures  -> children of the cliff TileMapLayer, so they draw over
+#     the painted rock but UNDER everything ysorted. The player always walks in
+#     front of them and they can never block a route: this is how the carved
+#     hall street, the processional columns, the great gate and the Deep Road
+#     portals are built.
+#   * free-standing    -> ysorted sprite + thin base-band StaticBody2D.
+const CAPITAL_ART_DIR := "res://art/Towns/generated/"
+const CAPITAL_BAND_HEIGHT := 16.0
+const CAPITAL_BAND_WIDTH_RATIO := 0.82
+
+const HEARTFURNACE_COLD_ART := "khaz_heartfurnace_cold.png"
+const HEARTFURNACE_LIT_ART := "khaz_heartfurnace_lit.png"
+
+## Carved into the hall walls and the Deep Road rock (background, passable).
+const HALL_WALL_STRUCTURES := [
+	# The head of the hall: King Thorgrim's audience hall and the throne dais.
+	["khaz_king_hall.png", Vector2(560, 128)],
+	["khaz_throne_dais.png", Vector2(560, 142)],
+	# The carved street of hall dwellings along the north wall.
+	["khaz_facade_a.png", Vector2(150, 96)],
+	["khaz_facade_b.png", Vector2(222, 96)],
+	["khaz_facade_c.png", Vector2(298, 96)],
+	["khaz_facade_d.png", Vector2(374, 96)],
+	["khaz_facade_e.png", Vector2(748, 96)],
+	["khaz_facade_f.png", Vector2(818, 96)],
+	["khaz_facade_g.png", Vector2(884, 96)],
+	["khaz_facade_h.png", Vector2(956, 96)],
+	# Columns and arches marking the processional aisle to the throne.
+	["khaz_pillar_a.png", Vector2(470, 250)],
+	["khaz_pillar_b.png", Vector2(655, 250)],
+	["khaz_pillar_c.png", Vector2(470, 420)],
+	["khaz_pillar_d.png", Vector2(655, 420)],
+	["khaz_arch_a.png", Vector2(470, 578)],
+	["khaz_arch_b.png", Vector2(655, 578)],
+	# Wall buttresses and the vaulting springing above the street.
+	["khaz_buttress.png", Vector2(112, 180)],
+	["khaz_buttress.png", Vector2(112, 560)],
+	["khaz_buttress.png", Vector2(1008, 180)],
+	["khaz_buttress.png", Vector2(1008, 560)],
+	["khaz_vault_rib.png", Vector2(190, 22)],
+	["khaz_vault_rib.png", Vector2(340, 22)],
+	["khaz_vault_rib.png", Vector2(780, 22)],
+	["khaz_vault_rib.png", Vector2(930, 22)],
+	# The mountain gate at the south entrance — passable, the player walks out.
+	["khaz_great_gate.png", Vector2(560, 656)],
+	# The grand stair down to the Deep Roads (beside StairsHallToB).
+	["khaz_grand_stair.png", Vector2(1000, 340)],
+	# Market arcade behind the stall row on the west wall.
+	["khaz_market_arcade.png", Vector2(178, 232)],
+]
+
+## Free-standing halls and workshops standing on the hall floor (solid).
+const HALL_STRUCTURES := [
+	# Civic quarter, north-west and north-east of the pillar line.
+	["khaz_shrine.png", Vector2(150, 200)],
+	["khaz_statue_hall.png", Vector2(355, 200)],
+	["khaz_library.png", Vector2(784, 200)],
+	# Industrial quarter along the east wall.
+	["khaz_forge_a.png", Vector2(720, 250)],
+	["khaz_forge_b.png", Vector2(812, 250)],
+	["khaz_forge_c.png", Vector2(900, 250)],
+	["khaz_smelter.png", Vector2(990, 250)],
+	["khaz_forge_d.png", Vector2(720, 560)],
+	["khaz_anvil_hall.png", Vector2(820, 560)],
+	["khaz_ore_store.png", Vector2(912, 560)],
+	["khaz_workshop_a.png", Vector2(988, 560)],
+	["khaz_workshop_b.png", Vector2(990, 440)],
+	# Civic row along the south wall, either side of the gate aisle.
+	["khaz_brewery.png", Vector2(280, 620)],
+	["khaz_meadhall.png", Vector2(390, 620)],
+	["khaz_barracks.png", Vector2(480, 620)],
+	["khaz_bathhouse.png", Vector2(660, 620)],
+	["khaz_treasury.png", Vector2(760, 620)],
+]
+
+## Free-standing brazier columns lining the aisle (slim solid props).
+const HALL_BRAZIER_COLUMNS := [
+	Vector2(460, 300), Vector2(668, 300), Vector2(460, 500), Vector2(668, 500),
+]
+
+## Deep Road portals, winding heads and rock faces (background, passable).
+const DEEP_WALL_STRUCTURES := [
+	# Level B — the first descent.
+	["khaz_mine_head_a.png", Vector2(780, 840)],
+	["khaz_mine_head_b.png", Vector2(200, 830)],
+	["khaz_tunnel_mouth_a.png", Vector2(400, 880)],
+	["khaz_ore_vein_wall.png", Vector2(180, 900)],
+	["khaz_support_frame.png", Vector2(240, 1000)],
+	["khaz_support_frame.png", Vector2(240, 1064)],
+	["khaz_support_frame.png", Vector2(240, 1128)],
+	["khaz_tunnel_mouth_b.png", Vector2(250, 1140)],
+	["khaz_ore_vein_wall.png", Vector2(340, 1150)],
+	["khaz_tunnel_mouth_c.png", Vector2(640, 1130)],
+	# Level C — the deeper workings.
+	["khaz_mine_head_c.png", Vector2(620, 1500)],
+	["khaz_support_frame.png", Vector2(248, 1740)],
+	["khaz_support_frame.png", Vector2(248, 1804)],
+	["khaz_ore_vein_wall.png", Vector2(200, 1600)],
+	["khaz_ore_vein_wall.png", Vector2(180, 1860)],
+	["khaz_cave_in.png", Vector2(330, 1560)],
+	# Level D — the dark the Gorger came out of.
+	["khaz_support_frame.png", Vector2(280, 2332)],
+	["khaz_support_frame.png", Vector2(280, 2396)],
+	["khaz_ore_vein_wall.png", Vector2(250, 2180)],
+	["khaz_cave_in.png", Vector2(350, 2150)],
+	["khaz_cave_in.png", Vector2(240, 2470)],
+]
+
 const DWARF_CITIZENS := [
 	{"name": "Dagna Kupferzopf", "pos": Vector2(300, 250)},
 	{"name": "Rurik Felswart", "pos": Vector2(220, 470)},
@@ -457,6 +568,87 @@ func _add_brazier(pos: Vector2, light_scale: float = 0.9) -> void:
 		{"color": Color(1.0, 0.68, 0.34, 1.0), "energy": 1.25, "scale": light_scale, "offset": -18.0})
 
 
+# --- Bespoke capital structures --------------------------------------------
+
+func _capital_texture(file_name: String) -> Texture2D:
+	var path := CAPITAL_ART_DIR + file_name
+	if not ResourceLoader.exists(path):
+		push_warning("khaz_mordain: missing capital sprite %s" % path)
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		push_warning("khaz_mordain: capital sprite %s failed to load" % path)
+	return texture
+
+
+## Thin solid band along the bottom edge of a bespoke sprite (its stone base).
+func _capital_band(size: Vector2) -> Rect2:
+	var band_width := maxf(8.0, size.x * CAPITAL_BAND_WIDTH_RATIO)
+	return Rect2(-band_width * 0.5, -CAPITAL_BAND_HEIGHT, band_width, CAPITAL_BAND_HEIGHT)
+
+
+## Structure carved into the rock: a bottom-centre anchored sprite parented to
+## the cliff layer, so it draws over the painted rock but under every ysorted
+## actor. No body — the mountain wall collision already stands where it stands,
+## and gates/arches built this way stay walkable.
+func _add_wall_structure(file_name: String, feet_pos: Vector2, tint: Color = Color.WHITE) -> Sprite2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var parent: Node = _cliff_layer
+	if parent == null:
+		parent = _ground_layer
+	if parent == null:
+		parent = self
+	var sprite := Sprite2D.new()
+	sprite.name = "Carved_%s" % file_name.get_basename()
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.position = feet_pos
+	sprite.modulate = tint
+	parent.add_child(sprite)
+	return sprite
+
+
+## Free-standing bespoke structure on the hall floor: ysorted sprite plus a
+## thin base-band StaticBody2D so the player cannot walk through it.
+func _add_capital_structure(file_name: String, feet_pos: Vector2, solid: bool = true,
+		tint: Color = Color.WHITE, band_override: Rect2 = Rect2()) -> StaticBody2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var body := StaticBody2D.new()
+	body.name = "Khaz_%s" % file_name.get_basename()
+	body.position = feet_pos
+	body.collision_layer = PHYSICS_LAYERS.WORLD
+	body.collision_mask = 0
+	var sprite := Sprite2D.new()
+	sprite.name = "sprite"
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.modulate = tint
+	body.add_child(sprite)
+	if solid:
+		var footprint := band_override
+		if footprint.size == Vector2.ZERO:
+			footprint = _capital_band(Vector2(texture.get_width(), texture.get_height()))
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = footprint.size
+		shape.shape = rect
+		shape.position = footprint.position + footprint.size * 0.5
+		body.add_child(shape)
+	if _ysort_layer != null:
+		_ysort_layer.add_child(body)
+	else:
+		add_child(body)
+	return body
+
+
 # ---------------------------------------------------------------------------
 # Zone A — The Great Hall
 # ---------------------------------------------------------------------------
@@ -486,6 +678,8 @@ func _build_great_hall() -> void:
 	_add_prop("prop_barrel", Vector2(170, 490))
 	_add_prop("prop_cart", Vector2(250, 530))
 	_add_prop("prop_forge_anvil", Vector2(614, 366))
+	# The bespoke carved hold: wall street, columns, gate, halls and forges.
+	_build_carved_hall()
 	# The cold Heartfurnace.
 	_build_heartfurnace()
 	# Court and citizens.
@@ -529,8 +723,31 @@ func _add_building_sprite(building_id: String, pos: Vector2, tint: Color = Color
 	return body
 
 
+## The carved hold itself: the wall street, the processional columns, the great
+## gate, the civic halls and the industrial quarter. Placed before the
+## Heartfurnace so the furnace ysorts against them normally.
+func _build_carved_hall() -> void:
+	for entry_variant in HALL_WALL_STRUCTURES:
+		var entry := entry_variant as Array
+		_add_wall_structure(String(entry[0]), entry[1] as Vector2)
+	for entry_variant in HALL_STRUCTURES:
+		var entry := entry_variant as Array
+		_add_capital_structure(String(entry[0]), entry[1] as Vector2, true)
+	# Free-standing brazier columns: slim bases so the aisle stays wide open.
+	for column_pos in HALL_BRAZIER_COLUMNS:
+		_add_capital_structure("khaz_brazier_great.png", column_pos as Vector2, true,
+			Color.WHITE, Rect2(-10.0, -10.0, 20.0, 10.0))
+
+
 func _build_heartfurnace() -> void:
-	var body := _add_building_sprite("smithy", FURNACE_POS, Color.WHITE, 1.5)
+	# The Heartfurnace has a matched cold/lit pair of sprites (alpha-identical,
+	# so relighting is a straight texture swap in _apply_furnace_lit_visuals).
+	var cold := _capital_texture(HEARTFURNACE_COLD_ART)
+	var body: StaticBody2D = null
+	if cold != null:
+		body = _add_capital_structure(HEARTFURNACE_COLD_ART, FURNACE_POS, true)
+	else:
+		body = _add_building_sprite("smithy", FURNACE_POS, Color.WHITE, 1.5)
 	if body == null:
 		return
 	body.name = "Heartfurnace"
@@ -538,9 +755,10 @@ func _build_heartfurnace() -> void:
 	_furnace_light = _make_light(Vector2(0, -40), Color(1.0, 0.6, 0.28, 1.0), 0.0, 1.8, body)
 	if _quest_flag("forge_relit"):
 		_apply_furnace_lit_visuals(true)
-	else:
-		if _furnace_sprite != null:
-			_furnace_sprite.modulate = COLD_FURNACE_TINT
+	elif _furnace_sprite != null:
+		# The bespoke cold sprite is already dead grey; only the placeholder
+		# smithy fallback needs the cold tint painted on.
+		_furnace_sprite.modulate = Color.WHITE if cold != null else COLD_FURNACE_TINT
 	var trigger := _make_trigger_area("HeartfurnaceTrigger", FURNACE_POS + Vector2(0, 26), 40.0)
 	trigger.body_entered.connect(_on_furnace_touched)
 
@@ -592,6 +810,11 @@ func _on_farmlands_gate_entered(body: Node2D) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_deep_roads() -> void:
+	# Bespoke winding heads, tunnel portals, pit props and ore faces carved into
+	# the Deep Road rock (background sprites — every descent stays walkable).
+	for entry_variant in DEEP_WALL_STRUCTURES:
+		var entry := entry_variant as Array
+		_add_wall_structure(String(entry[0]), entry[1] as Vector2)
 	# Level B dressing.
 	_add_building_sprite("mine_entrance", Vector2(872, 848))
 	_add_prop("prop_orecart", Vector2(300, 890))
@@ -944,9 +1167,17 @@ func _relight_heartfurnace() -> void:
 
 func _apply_furnace_lit_visuals(instant: bool) -> void:
 	if _furnace_sprite != null and is_instance_valid(_furnace_sprite):
+		# Drop-in swap of the dead-grey Heartfurnace for the roaring one: the
+		# cold and lit sprites are alpha-identical, so only the texture changes.
+		var lit := _capital_texture(HEARTFURNACE_LIT_ART)
+		if lit != null:
+			_furnace_sprite.texture = lit
 		if instant:
 			_furnace_sprite.modulate = Color(1.0, 0.95, 0.88, 1.0)
 		else:
+			if lit != null:
+				# Kindle the freshly swapped sprite up out of the dark.
+				_furnace_sprite.modulate = Color(0.55, 0.55, 0.60, 1.0)
 			var tween := create_tween()
 			tween.tween_property(_furnace_sprite, "modulate", Color(1.0, 0.95, 0.88, 1.0), 1.2)
 	if _furnace_light != null and is_instance_valid(_furnace_light):
@@ -965,7 +1196,11 @@ func _spawn_furnace_fires() -> void:
 	if frames == null:
 		return
 	var parent: Node = _furnace_sprite.get_parent() if _furnace_sprite != null else self
-	for offset in [Vector2(-26, -34), Vector2(0, -46), Vector2(26, -34)]:
+	# Sit the flames in the furnace mouth, whatever sprite is carrying it.
+	var mouth_y := -46.0
+	if _furnace_sprite != null and _furnace_sprite.texture != null:
+		mouth_y = -float(_furnace_sprite.texture.get_height()) * 0.42
+	for offset in [Vector2(-30, mouth_y + 12.0), Vector2(0, mouth_y), Vector2(30, mouth_y + 12.0)]:
 		var fire := AnimatedSprite2D.new()
 		fire.sprite_frames = frames
 		fire.animation = &"burn"

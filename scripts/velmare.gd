@@ -107,6 +107,96 @@ const CAUGHT_GRACE_SECONDS := 4.0
 
 const ELECTOR_IDS := ["grimani", "loredan", "contarini"]
 
+# --- Bespoke Velmare structure set (art/Towns/generated/vel_*.png) ----------
+# Manifest: tools/townart/manifest_velmare.json. Every entry below is a distinct
+# sprite; the whole 52-piece set is placed. Solid pieces get a thin base-band
+# StaticBody2D at their feet; pieces standing out on the lagoon are left
+# non-solid because the shore collision already keeps the player off the water,
+# and a body out there could only ever fight with the shore edge.
+const CAPITAL_ART_DIR := "res://art/Towns/generated/"
+const CAPITAL_BAND_HEIGHT := 16.0
+const CAPITAL_BAND_WIDTH_RATIO := 0.82
+
+const DOGE_PALACE_ART := "vel_doge_palace.png"
+
+## Structures standing ON the island plazas — solid, placed clear of the bridge
+## landings (128 px corridors), the quest interactables and the cast.
+const CAPITAL_ISLAND_STRUCTURES := [
+	# Grand plaza: the skyline and the arcaded ranges around the great square.
+	["vel_basilica.png", Vector2(-240, -436)],
+	["vel_campanile.png", Vector2(240, -436)],
+	["vel_arcade_a.png", Vector2(-176, -80)],
+	["vel_arcade_b.png", Vector2(176, -80)],
+	["vel_arcade_c.png", Vector2(-288, -232)],
+	["vel_arcade_d.png", Vector2(288, -232)],
+	# Market isle: the guild and trade houses of the Rialto.
+	["vel_loggia.png", Vector2(-608, 48)],
+	["vel_guild_house_a.png", Vector2(-744, -200)],
+	["vel_guild_house_b.png", Vector2(-472, -232)],
+	["vel_guild_house_c.png", Vector2(-700, 20)],
+	["vel_guild_house_d.png", Vector2(-496, 20)],
+	["vel_guild_house_e.png", Vector2(-752, -72)],
+	# Tax isle: the banco, the courthouse and the spice importer.
+	["vel_bank.png", Vector2(700, -240)],
+	["vel_courthouse.png", Vector2(500, 20)],
+	["vel_spice_house.png", Vector2(700, 20)],
+	# Electors' isle: the villas the bought votes live in.
+	["vel_villa_a.png", Vector2(-470, -700)],
+	["vel_villa_b.png", Vector2(-690, -520)],
+	["vel_villa_c.png", Vector2(-470, -540)],
+	# Lagoon-cave isle: the tenements stacked over the smugglers' water.
+	["vel_tenement_a.png", Vector2(470, -700)],
+	["vel_tenement_b.png", Vector2(686, -700)],
+]
+
+## Structures rising straight out of the lagoon along the canal edges — the
+## waterfront, the palazzo fronts and the canal-house terraces. Decorative:
+## unreachable behind the shore collision, so no bodies of their own.
+const CAPITAL_WATER_STRUCTURES := [
+	# Harbour waterfront.
+	["vel_customs_house.png", Vector2(272, 340)],
+	["vel_arsenal_gate.png", Vector2(-272, 340)],
+	["vel_boathouse.png", Vector2(272, 448)],
+	["vel_gondola_dock.png", Vector2(-272, 448)],
+	["vel_warehouse_a.png", Vector2(-416, 448)],
+	["vel_warehouse_b.png", Vector2(416, 448)],
+	["vel_fish_market.png", Vector2(-288, 192)],
+	["vel_water_gate.png", Vector2(288, 192)],
+	# Grand canal palace fronts (clear of the bridge corridors).
+	["vel_palazzo_a.png", Vector2(-384, -240)],
+	["vel_palazzo_b.png", Vector2(-384, -400)],
+	["vel_palazzo_c.png", Vector2(400, -240)],
+	["vel_palazzo_d.png", Vector2(400, -400)],
+	["vel_palazzo_e.png", Vector2(-176, -480)],
+	["vel_palazzo_f.png", Vector2(176, -480)],
+	# Canal-house terraces along the market and tax isles.
+	["vel_canal_house_a.png", Vector2(-800, -200)],
+	["vel_canal_house_b.png", Vector2(-800, -80)],
+	["vel_canal_house_c.png", Vector2(-800, 40)],
+	["vel_canal_house_d.png", Vector2(800, -200)],
+	["vel_canal_house_e.png", Vector2(800, -80)],
+	["vel_canal_house_f.png", Vector2(800, 40)],
+	["vel_canal_house_g.png", Vector2(-416, 64)],
+	["vel_canal_house_h.png", Vector2(416, 64)],
+	# Workshops and halls on the far banks.
+	["vel_glassworks.png", Vector2(-744, 144)],
+	["vel_mask_shop.png", Vector2(-520, 144)],
+	["vel_silk_house.png", Vector2(-416, -240)],
+	["vel_council_hall.png", Vector2(-720, -280)],
+	["vel_clocktower.png", Vector2(-380, -640)],
+]
+
+## The four bridge sprites laid over the walkable bridge routes in BRIDGES, so
+## the crossings the player actually uses read as marble spans. Flat sprites
+## under the actors — the decks must stay passable.
+const CAPITAL_BRIDGE_DECKS := [
+	["vel_bridge_grand.png", Vector2(0, 64)],       # grand <-> harbor
+	["vel_bridge_arch.png", Vector2(-384, -128)],   # market <-> grand
+	["vel_bridge_small.png", Vector2(384, -128)],   # grand <-> tax
+	["vel_bridge_covered.png", Vector2(-576, -384)],# electors <-> market
+	["vel_bridge_small.png", Vector2(576, -384)],   # tax <-> cave
+]
+
 const CAVE_WAVES := [
 	[Vector2(528, -608), Vector2(640, -608)],
 	[Vector2(512, -672), Vector2(656, -664)],
@@ -546,35 +636,117 @@ func _add_shore_collision_shape(body: StaticBody2D, coordinate: int, run_start: 
 # Buildings, props, decor
 # ---------------------------------------------------------------------------
 
-func _spawn_building(building_id: String, feet_pos: Vector2, scale_factor: float = 1.0, tint: Color = Color.WHITE) -> Node2D:
+## `art_file` (a bespoke vel_*.png from the capital set) overrides the registry
+## texture: the sprite then draws at 1:1 with a base-band footprint derived from
+## the art. The node keeps its "Bld_<id>_<n>" name either way, so the Doge
+## palace stays the landmark the region smoke test looks for.
+func _spawn_building(building_id: String, feet_pos: Vector2, scale_factor: float = 1.0,
+		tint: Color = Color.WHITE, art_file: String = "") -> Node2D:
 	var def: Dictionary = TownRegistry.BUILDING_DEFS.get(building_id, {})
 	var root := Node2D.new()
 	_building_counter += 1
 	root.name = "Bld_%s_%d" % [building_id, _building_counter]
 	root.position = feet_pos
 	_actors.add_child(root)
-	var texture := _load_texture(String(def.get("texture", "")))
+	var draw_scale := scale_factor
+	var footprint: Rect2 = def.get("footprint", Rect2(-16, -10, 32, 14))
+	var texture: Texture2D = null
+	if not art_file.is_empty():
+		texture = _capital_texture(art_file)
+		if texture != null:
+			draw_scale = 1.0
+			footprint = _capital_band(Vector2(texture.get_width(), texture.get_height()))
+	if texture == null:
+		texture = _load_texture(String(def.get("texture", "")))
 	if texture != null:
 		var sprite := Sprite2D.new()
 		sprite.texture = texture
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.scale = Vector2.ONE * scale_factor
-		var size: Vector2 = def.get("size", Vector2(texture.get_width(), texture.get_height()))
-		sprite.position = Vector2(0, -size.y * scale_factor * 0.5)
+		sprite.scale = Vector2.ONE * draw_scale
+		var size: Vector2 = Vector2(texture.get_width(), texture.get_height()) \
+			if not art_file.is_empty() else def.get("size", Vector2(texture.get_width(), texture.get_height()))
+		sprite.position = Vector2(0, -size.y * draw_scale * 0.5)
 		sprite.modulate = tint
 		root.add_child(sprite)
-	var footprint: Rect2 = def.get("footprint", Rect2(-16, -10, 32, 14))
 	var body := StaticBody2D.new()
 	body.collision_layer = PHYSICS_LAYERS.WORLD
 	body.collision_mask = PHYSICS_LAYERS.ACTORS | PHYSICS_LAYERS.PLAYER
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = footprint.size * scale_factor
-	collision.position = (footprint.position + footprint.size * 0.5) * scale_factor
+	shape.size = footprint.size * draw_scale
+	collision.position = (footprint.position + footprint.size * 0.5) * draw_scale
 	collision.shape = shape
 	body.add_child(collision)
 	root.add_child(body)
 	return root
+
+
+func _capital_texture(file_name: String) -> Texture2D:
+	var path := CAPITAL_ART_DIR + file_name
+	if not ResourceLoader.exists(path):
+		push_warning("velmare: missing capital sprite %s" % path)
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		push_warning("velmare: capital sprite %s failed to load" % path)
+	return texture
+
+
+## Thin solid band along the bottom edge of a bespoke sprite (its stone base).
+func _capital_band(size: Vector2) -> Rect2:
+	var band_width := maxf(8.0, size.x * CAPITAL_BAND_WIDTH_RATIO)
+	return Rect2(-band_width * 0.5, -CAPITAL_BAND_HEIGHT, band_width, CAPITAL_BAND_HEIGHT)
+
+
+## One bespoke Velmare structure: bottom-centre anchored sprite in the ysorted
+## actor layer, plus a base-band StaticBody2D when `solid`.
+func _spawn_capital_structure(file_name: String, feet_pos: Vector2, solid: bool = true,
+		tint: Color = Color.WHITE) -> Node2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var root := Node2D.new()
+	root.name = "Vel_%s" % file_name.get_basename()
+	root.position = feet_pos
+	_actors.add_child(root)
+	var sprite := Sprite2D.new()
+	sprite.name = "sprite"
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.centered = false
+	sprite.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+	sprite.modulate = tint
+	root.add_child(sprite)
+	if solid:
+		var footprint := _capital_band(Vector2(texture.get_width(), texture.get_height()))
+		var body := StaticBody2D.new()
+		body.name = "body"
+		body.collision_layer = PHYSICS_LAYERS.WORLD
+		body.collision_mask = PHYSICS_LAYERS.ACTORS | PHYSICS_LAYERS.PLAYER
+		var collision := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = footprint.size
+		collision.position = footprint.position + footprint.size * 0.5
+		collision.shape = shape
+		body.add_child(collision)
+		root.add_child(body)
+	return root
+
+
+## A bridge deck laid flat over one of the walkable BRIDGES rects: drawn under
+## the actors and given no body at all, so the crossing stays passable.
+func _spawn_capital_bridge(file_name: String, center_pos: Vector2) -> Sprite2D:
+	var texture := _capital_texture(file_name)
+	if texture == null:
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = "Span_%s" % file_name.get_basename()
+	sprite.texture = texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.position = center_pos
+	sprite.z_index = -2
+	_geometry.add_child(sprite)
+	return sprite
 
 
 func _spawn_prop(prop_id: String, feet_pos: Vector2, tint: Color = Color.WHITE) -> Sprite2D:
@@ -625,8 +797,10 @@ func _spawn_flat_sprite(texture_path: String, center_pos: Vector2, z_value: int,
 
 
 func _build_buildings() -> void:
-	# Doge palace on the grand plaza (town hall facade, scaled up).
-	_spawn_building("town_hall", Vector2(0, -352), 1.5)
+	# Doge palace on the grandest plaza. Still the first _spawn_building call, so
+	# the landmark node keeps its "Bld_town_hall_1" name — only the facade is
+	# upgraded to the bespoke palace of the Serene Council.
+	_spawn_building("town_hall", Vector2(0, -352), 1.0, Color.WHITE, DOGE_PALACE_ART)
 	# Harbor buildings.
 	_spawn_building("dock_house", Vector2(128, 288))
 	_spawn_building("lighthouse", Vector2(-144, 272))
@@ -637,6 +811,21 @@ func _build_buildings() -> void:
 	_spawn_building("market_stall", Vector2(-544, -128))
 	# The lagoon cave mouth (darkened mine entrance).
 	_spawn_building("mine_entrance", CAVE_MOUTH_POS, 1.0, Color(0.55, 0.58, 0.70, 1.0))
+	_build_capital_structures()
+
+
+## The bespoke Velmare set: island structures (solid), lagoon-front structures
+## (decorative, behind the shore collision) and the bridge decks (passable).
+func _build_capital_structures() -> void:
+	for entry_variant in CAPITAL_ISLAND_STRUCTURES:
+		var entry := entry_variant as Array
+		_spawn_capital_structure(String(entry[0]), entry[1] as Vector2, true)
+	for entry_variant in CAPITAL_WATER_STRUCTURES:
+		var entry := entry_variant as Array
+		_spawn_capital_structure(String(entry[0]), entry[1] as Vector2, false)
+	for entry_variant in CAPITAL_BRIDGE_DECKS:
+		var entry := entry_variant as Array
+		_spawn_capital_bridge(String(entry[0]), entry[1] as Vector2)
 
 
 func _build_props_and_decor() -> void:
