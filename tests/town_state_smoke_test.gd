@@ -13,6 +13,7 @@ func _ready() -> void:
 	# manager persists eagerly, so snapshot and restore around the run.
 	var town_states_snapshot: Dictionary = global.town_states.duplicate(true)
 	_test_registry_integrity()
+	_test_layout_coverage()
 	_test_town_scripts_load()
 	_test_stance_ladder()
 	_test_conquest_and_oath()
@@ -111,6 +112,61 @@ func _test_registry_integrity() -> void:
 	# All three capitals are registered so town state tracks them too.
 	for capital_id in ["velmare", "khaz_mordain", "hohenfels"]:
 		assert(TownRegistry.TOWNS.has(capital_id), "missing capital %s" % capital_id)
+
+
+## Regression guard for the town-density requirement: a village must place at
+## least MIN_DISTINCT_VILLAGE different structures and a city at least
+## MIN_DISTINCT_CITY, and every id a layout references must exist in its DEFS
+## table (buildings are checked through buildings_for(), so wall_run expansions
+## are covered too). Capitals build their scenery in their own region scripts,
+## so their empty layouts are exempt.
+const MIN_DISTINCT_VILLAGE := 10
+const MIN_DISTINCT_CITY := 20
+
+
+func _test_layout_coverage() -> void:
+	for town_id in TownRegistry.town_ids():
+		var def: Dictionary = TownRegistry.get_town(town_id)
+		var town_size := String(def.get("size", TownRegistry.SIZE_VILLAGE))
+		var distinct := {}
+		for entry_variant in TownRegistry.buildings_for(town_id):
+			var building_id := String((entry_variant as Dictionary).get("building", ""))
+			assert(TownRegistry.BUILDING_DEFS.has(building_id),
+				"unknown building %s in %s" % [building_id, town_id])
+			distinct[building_id] = true
+		for entry_variant in (def.get("layout", []) as Array):
+			var entry := entry_variant as Dictionary
+			if entry.has("prop"):
+				assert(TownRegistry.PROP_DEFS.has(String(entry["prop"])),
+					"unknown prop %s in %s" % [entry["prop"], town_id])
+			elif entry.has("decor"):
+				assert(TownRegistry.DECOR_DEFS.has(String(entry["decor"])),
+					"unknown decor %s in %s" % [entry["decor"], town_id])
+		for npc_variant in (def.get("npcs", []) as Array):
+			assert(TownRegistry.CHAR_SHEETS.has(String((npc_variant as Dictionary).get("kind", ""))),
+				"unknown npc kind in %s" % town_id)
+		if town_size == TownRegistry.SIZE_CAPITAL:
+			continue
+		var required: int = MIN_DISTINCT_CITY if town_size == TownRegistry.SIZE_CITY \
+			else MIN_DISTINCT_VILLAGE
+		assert(distinct.size() >= required,
+			"%s (%s) places %d distinct structures, needs %d"
+				% [town_id, town_size, distinct.size(), required])
+	# Every catalogued sprite must actually be on disk — a typo in a texture
+	# path only shows up as a magenta placeholder at runtime otherwise.
+	for building_id in TownRegistry.BUILDING_DEFS.keys():
+		for burnt in [false, true]:
+			var path := TownRegistry.building_texture_path(String(building_id), burnt)
+			assert(ResourceLoader.exists(path), "missing building art %s" % path)
+	for prop_id in TownRegistry.PROP_DEFS.keys():
+		assert(ResourceLoader.exists(TownRegistry.prop_texture_path(String(prop_id))),
+			"missing prop art for %s" % prop_id)
+	for decor_id in TownRegistry.DECOR_DEFS.keys():
+		assert(ResourceLoader.exists(TownRegistry.decor_texture_path(String(decor_id))),
+			"missing decor art for %s" % decor_id)
+	for kind in TownRegistry.CHAR_SHEETS.keys():
+		assert(ResourceLoader.exists(TownRegistry.char_sheet_path(String(kind))),
+			"missing character sheet for %s" % kind)
 
 
 func _test_stance_ladder() -> void:
