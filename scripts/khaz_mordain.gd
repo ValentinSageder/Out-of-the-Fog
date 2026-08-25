@@ -1178,6 +1178,7 @@ func _on_borin_trade(value: int) -> void:
 
 func _open_forge_upgrades() -> void:
 	if _player != null and is_instance_valid(_player) and _player.has_method("open_swordsmaster_trade_menu"):
+		global.queue_tutorial_text("Borin works at forge price: every blade upgrade is 15% cheaper while the Heartfurnace burns.")
 		_player.call("open_swordsmaster_trade_menu")
 
 

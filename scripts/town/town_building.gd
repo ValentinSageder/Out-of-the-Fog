@@ -23,6 +23,10 @@ const BLADES_SPIN_RAD_PER_SEC := 0.8
 
 const RUINED_THRESHOLD := 0.999
 
+# Fire keeps burning this long after the last damage tick; raid_ended snuffs it
+# immediately (DESIGN section 4: building -> burning -> charred ruin).
+const BURN_TIMEOUT_SECONDS := 10.0
+
 var town_id: String = ""
 var building_index: int = -1
 var building_id: String = ""
@@ -37,6 +41,9 @@ var _size: Vector2 = Vector2(64, 80)
 var _burning := false
 var _fire_time := 0.0
 var _towns_connected := false
+var _burn_timer: Timer
+var _last_damage := 0.0
+var _raid_active := false
 
 
 func _ready() -> void:
@@ -148,6 +155,7 @@ func apply_raid_damage(amount_ratio: float) -> void:
 	towns_node.call("damage_building", town_id, building_index, amount_ratio)
 	if not is_ruined():
 		set_burning(true)
+		_restart_burn_timeout()
 
 
 ## Back-compat alias.
@@ -228,7 +236,10 @@ func _fallback_texture() -> Texture2D:
 
 
 func _refresh_from_state() -> void:
-	apply_damage_state(get_damage())
+	_sync_raid_flag()
+	var damage := get_damage()
+	_last_damage = damage
+	apply_damage_state(damage)
 
 
 func _connect_towns() -> void:
@@ -238,12 +249,73 @@ func _connect_towns() -> void:
 	if towns_node == null or not towns_node.has_signal("building_state_changed"):
 		return
 	towns_node.connect("building_state_changed", _on_building_state_changed)
+	if towns_node.has_signal("raid_started"):
+		towns_node.connect("raid_started", _on_raid_started)
+	if towns_node.has_signal("raid_ended"):
+		towns_node.connect("raid_ended", _on_raid_ended)
 	_towns_connected = true
 
 
+## A town still held by barbarians counts as "under the torch", so a garrison
+## that keeps burning it relights the fires. Only ever RAISES the flag —
+## raid_ended is what lowers it, so a refresh mid-raid cannot snuff the fires —
+## and never probes with an empty town id (that would mint a junk state entry).
+func _sync_raid_flag() -> void:
+	if _raid_active or town_id.is_empty():
+		return
+	var towns_node := _get_towns()
+	if towns_node == null or not towns_node.has_method("get_stance"):
+		return
+	if String(towns_node.call("get_stance", town_id)) == "occupied":
+		_raid_active = true
+
+
+## Damage climbing during a raid means raiders are torching this building right
+## now: light the fire. It goes out on raid_ended, on ruin, or when the damage
+## stops rising for BURN_TIMEOUT_SECONDS.
 func _on_building_state_changed(changed_town: String, changed_index: int) -> void:
-	if changed_town == town_id and changed_index == building_index:
-		_refresh_from_state()
+	if changed_town != town_id or changed_index != building_index:
+		return
+	var damage := get_damage()
+	var rising := damage > _last_damage + 0.0001
+	_last_damage = damage
+	_refresh_from_state()
+	if rising and _raid_active and damage > 0.0 and damage < RUINED_THRESHOLD:
+		set_burning(true)
+		_restart_burn_timeout()
+
+
+func _on_raid_started(raided_town: String) -> void:
+	if raided_town == town_id:
+		_raid_active = true
+
+
+func _on_raid_ended(raided_town: String, _town_survived: bool) -> void:
+	if raided_town != town_id:
+		return
+	_raid_active = false
+	_stop_burn_timeout()
+	set_burning(false)
+
+
+func _restart_burn_timeout() -> void:
+	if _burn_timer == null:
+		_burn_timer = Timer.new()
+		_burn_timer.name = "burn_timeout"
+		_burn_timer.one_shot = true
+		_burn_timer.wait_time = BURN_TIMEOUT_SECONDS
+		_burn_timer.timeout.connect(_on_burn_timeout)
+		add_child(_burn_timer)
+	_burn_timer.start(BURN_TIMEOUT_SECONDS)
+
+
+func _stop_burn_timeout() -> void:
+	if _burn_timer != null:
+		_burn_timer.stop()
+
+
+func _on_burn_timeout() -> void:
+	set_burning(false)
 
 
 ## Resolves the `towns` autoload without referencing it by identifier, so the

@@ -80,6 +80,14 @@ const POP_VOTE_THRESHOLD := 90
 const BRIBE_COST := 150
 const FESTIVAL_COST := 250
 
+# Glass Ballot victory rewards (DESIGN section 6): the merchant fleet cuts its
+# prices for the lantern-bearer and the lagoon ferry runs free both ways.
+const FLEET_DISCOUNT_MULTIPLIER := 0.85
+# Where Lumi campaigns while the ballot is still being fought (beside Bianca on
+# the palace plaza); she moves to the palace steps once she is Doge.
+const LUMI_CAMPAIGN_POS := Vector2(-176, -320)
+const LUMI_DOGE_POS := Vector2(-48, -320)
+
 const RACE_DURATION := 60.0
 const RACE_BUOY_POSITIONS := [
 	Vector2(720, -48),    # tax isle, south-east corner
@@ -265,6 +273,10 @@ func _accept_stage(quest_id: String, toast: String) -> void:
 		towns.accept_quest(TOWN_ID, quest_id)
 	if not toast.is_empty():
 		global.queue_tutorial_text(toast)
+	# The campaign is live from the first accepted stage onward — Lumi takes
+	# the plaza beside Bianca instead of waiting for the victory cutscene.
+	if _campaign_running():
+		_spawn_lumi_candidate()
 
 
 func _complete_stage(quest_id: String, popularity: int, toast: String) -> void:
@@ -286,6 +298,31 @@ func _popularity() -> int:
 
 func _is_elected() -> bool:
 	return bool(_town_state().get("velmare_lumi_doge", false))
+
+
+## True once Velmare answers to the player (the Glass Ballot won). Drives the
+## fleet discount at the stalls and the free ferry in both directions.
+func _fleet_discount_active() -> bool:
+	if towns == null or not towns.has_method("get_stance"):
+		return false
+	return String(towns.get_stance(TOWN_ID)) == "ruled"
+
+
+func _fleet_price_multiplier(base: float) -> float:
+	if not _fleet_discount_active():
+		return base
+	return base * FLEET_DISCOUNT_MULTIPLIER
+
+
+## Any Glass Ballot stage started but the ballot not yet won — Lumi campaigns
+## in the city she is running for during exactly this window.
+func _campaign_running() -> bool:
+	if _is_elected():
+		return false
+	for quest_id in [Q_REGATTA, Q_LEDGERS, Q_ELECTORS, Q_CAVES, Q_FESTIVAL]:
+		if _quest_accepted(String(quest_id)):
+			return true
+	return false
 
 
 func _bribes() -> Dictionary:
@@ -758,6 +795,8 @@ func _build_npcs() -> void:
 	if _is_elected():
 		_spawn_lumi_doge()
 		_position_ottavio_after_election()
+	elif _campaign_running():
+		_spawn_lumi_candidate()
 
 
 func _spawn_guard(guard_id: String, pos: Vector2, waypoint_offset: int) -> void:
@@ -776,6 +815,24 @@ func _spawn_guard(guard_id: String, pos: Vector2, waypoint_offset: int) -> void:
 
 func _spawn_lumi_doge() -> void:
 	if _lumi_node != null and is_instance_valid(_lumi_node):
+		# Already on the plaza as a candidate — promote her where she stands.
+		_lumi_node.global_position = LUMI_DOGE_POS
+		var label := _find_label(_lumi_node)
+		if label != null:
+			label.text = "Doge Lumi"
+			label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62, 1.0))
+		return
+	_spawn_lumi("Doge Lumi", LUMI_DOGE_POS, Color(1.0, 0.90, 0.62, 1.0))
+
+
+## Lumi campaigning for the Glass Ballot: same instancing path as the victory
+## spawn, parked beside Bianca on the palace plaza with her own line.
+func _spawn_lumi_candidate() -> void:
+	_spawn_lumi("Lumi — candidate", LUMI_CAMPAIGN_POS, Color(0.78, 0.94, 1.0, 1.0))
+
+
+func _spawn_lumi(label_text: String, pos: Vector2, label_color: Color) -> void:
+	if _lumi_node != null and is_instance_valid(_lumi_node):
 		return
 	if ResourceLoader.exists(LUMI_SCENE_PATH):
 		var scene := load(LUMI_SCENE_PATH) as PackedScene
@@ -784,22 +841,23 @@ func _spawn_lumi_doge() -> void:
 			if lumi is Node2D:
 				_lumi_node = lumi as Node2D
 				_actors.add_child(_lumi_node)
-				_lumi_node.global_position = Vector2(-48, -320)
-				# She holds court instead of following/fighting.
+				_lumi_node.global_position = pos
+				# She holds court / stumps for votes instead of following or fighting.
 				_lumi_node.set_physics_process(false)
+				_lumi_node.set_process(false)
 				var label := Label.new()
 				label.position = Vector2(-60, -58)
 				label.size = Vector2(120, 18)
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				label.text = "Doge Lumi"
+				label.text = label_text
 				label.add_theme_font_size_override("font_size", 10)
-				label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62, 1.0))
+				label.add_theme_color_override("font_color", label_color)
 				label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
 				_lumi_node.add_child(label)
 				_register_interactable("lumi", _lumi_node, 92.0, "[E] Talk")
 				return
 	# Fallback stand-in if the Lumi scene is unavailable.
-	_lumi_node = _spawn_static_npc("lumi", "venetian_noble", "Doge Lumi", Vector2(-48, -320))
+	_lumi_node = _spawn_static_npc("lumi", "venetian_noble", label_text, pos)
 
 
 func _position_ottavio_after_election() -> void:
@@ -1071,6 +1129,16 @@ func _talk_lumi() -> void:
 	var ui := _ui()
 	if ui == null:
 		return
+	if not _is_elected():
+		ui.open_dialogue(self, {
+			"speaker": "Lumi",
+			"subtitle": "Candidate of the Glass Ballot",
+			"pages": [
+				"Bianca handed me a speech and a crowd, and I have said \"honest ledgers\" so many times the gondoliers say it back to me.",
+				"Whatever she sends you to do out there — I'm here holding the plaza. Popularity %d of %d. Go win me a city." % [_popularity(), POP_VOTE_THRESHOLD],
+			],
+		})
+		return
 	ui.open_dialogue(self, {
 		"speaker": "Doge Lumi",
 		"subtitle": "The Serene City, reformed",
@@ -1092,7 +1160,9 @@ func _open_provisions_trade() -> void:
 	if ui == null:
 		return
 	ui.open_trade(self, {
-		"title": "Rialto Provisions — best sale prices on the lagoon",
+		"title": "Rialto Provisions — best sale prices on the lagoon"
+			+ (" (fleet discount)" if _fleet_discount_active() else ""),
+		"price_multiplier": _fleet_price_multiplier(1.0),
 		"stock": [
 			{"id": "wheat", "name": "Wheat", "buy": 5, "sell": 3},
 			{"id": "deer_meat", "name": "Deer Meat", "buy": 13, "sell": 9},
@@ -1110,8 +1180,9 @@ func _open_guild_trade() -> void:
 	if ui == null:
 		return
 	ui.open_trade(self, {
-		"title": "Guild of Glass & Silk — premium imports",
-		"price_multiplier": 0.95,
+		"title": "Guild of Glass & Silk — premium imports"
+			+ (" (fleet discount)" if _fleet_discount_active() else ""),
+		"price_multiplier": _fleet_price_multiplier(0.95),
 		"stock": [
 			{"id": "big_heal_potion", "name": "Big Healing Potion", "buy": 235, "sell": 110},
 			{"id": "medium_heal_potion", "name": "Medium Healing Potion", "buy": 92, "sell": 42},
@@ -1773,7 +1844,7 @@ func _perform_election() -> void:
 	_spawn_lumi_doge()
 	_position_ottavio_after_election()
 	global.queue_tutorial_text("LUMI IS DOGE OF VELMARE! The city is yours in all but name.")
-	global.queue_tutorial_text("Fleet discount secured — and weekly tribute now accrues at the town board treasury.")
+	global.queue_tutorial_text("Fleet discount secured: the stalls cut their prices, the lagoon ferry sails free both ways, and tribute accrues at the town board.")
 	_refresh_popularity_widget()
 
 

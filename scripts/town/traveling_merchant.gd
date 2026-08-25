@@ -440,6 +440,9 @@ func _open_trade() -> void:
 		title += " (rescue discount!)"
 	ui.call("open_trade", self, {
 		"title": title,
+		# The town he is standing in: lets the trade panel apply the ruler's
+		# extra discount (and matches where record_trade credits the sale).
+		"town_id": _nearest_town_id(),
 		"stock": _build_stock_rows(),
 		"on_trade": Callable(self, "_on_trade"),
 	})

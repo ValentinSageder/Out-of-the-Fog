@@ -1,22 +1,33 @@
 extends Node
 
 ## Warband spawner/brain (CONTRACTS section 5). Lives under a region root.
-## Rolls every 60-100 s for a raid; skips while a raid is active, during the
-## region's first 180 s grace, and for towns on cooldown / occupied / razed.
-## Candidates are weighted by treasury with a stance bonus (ruled x3,
-## friendly x2). A launched warband (3-6 barbarians + 1 chief) spawns in the
-## nearest edge rect, marches to the town anchor, and torches buildings.
+## Rolls every 8-14 real minutes for a raid (DESIGN section 4: ~one warband per
+## 1-2 in-game days, and a game day is 20 real minutes); skips while a raid is
+## active, during the region's first 180 s grace, and for towns on cooldown /
+## occupied / razed. Candidates are weighted by treasury with a stance bonus
+## (ruled x3, friendly x2). A launched warband (3-6 barbarians + 1 chief) spawns
+## in the nearest edge rect, marches to the town anchor, and torches buildings.
 ## Outcomes: warband wiped -> raid ended (rep bonus if the player helped);
 ## warband alive 90 s after arrival with avg damage >= 0.5 -> occupation
 ## (the warband garrisons; killing the occupiers later liberates the town).
+##
+## Town edicts (bought at the town board) change the raid:
+##   watchtower — the warning toast fires when the warband SPAWNS instead of
+##                when it arrives, and its march is held for 20 s of lead time.
+##   militia    — two levy defenders muster at the anchor and fight the raiders.
+##
+## Occupations persist: the garrison size is stored in the town state, so a town
+## seized while the player was elsewhere still has raiders to kill on re-entry.
 
 const TownRegistry := preload("res://scripts/town/town_registry.gd")
 
 const BARBARIAN_SCENE_PATH := "res://scenes/Town/barbarian.tscn"
 const CHIEF_SCENE_PATH := "res://scenes/Town/barbarian_chief.tscn"
+const KNIGHT_SCENE_PATH := "res://scenes/Town/town_knight.tscn"
+const KNIGHT_SCRIPT_PATH := "res://scripts/town/town_knight.gd"
 
-const ROLL_MIN_SECONDS := 60.0
-const ROLL_MAX_SECONDS := 100.0
+const ROLL_MIN_SECONDS := 8.0 * 60.0
+const ROLL_MAX_SECONDS := 14.0 * 60.0
 const REGION_GRACE_SECONDS := 180.0
 const RAID_COOLDOWN_SECONDS := 3600
 const TICK_INTERVAL := 1.0
@@ -27,6 +38,13 @@ const OCCUPATION_DAMAGE_THRESHOLD := 0.5
 const WARBAND_MIN := 3
 const WARBAND_MAX := 6
 const SPAWN_JITTER := 26.0
+
+const WATCHTOWER_MARCH_DELAY := 20.0
+const MILITIA_COUNT := 2
+const MILITIA_SPAWN_SPREAD := 70.0
+# Occupied towns saved before occupiers_remaining existed (or with a corrupted
+# count) still need a killable garrison, or they can never be liberated.
+const GARRISON_FALLBACK_COUNT := 3
 
 var _town_ids: Array = []
 var _edge_rects: Array = []
@@ -40,8 +58,13 @@ var _occupying := false
 var _raid_town_id := ""
 var _raid_anchor := Vector2.ZERO
 var _warband: Array = []
+var _militia: Array = []
 var _player_helped := false
 var _arrived_at := -1.0
+var _raid_announced := false
+var _march_release_at := -1.0
+var _raid_building_entries: Array = []
+var _garrisons_restored := false
 
 
 func _ready() -> void:
@@ -63,6 +86,9 @@ func _ready() -> void:
 func configure(town_ids: Array, edge_rects: Array) -> void:
 	_town_ids = town_ids.duplicate()
 	_edge_rects = edge_rects.duplicate()
+	# Deferred so the region has finished building its towns (and their anchors)
+	# before garrison raiders are dropped in.
+	call_deferred("_restore_garrisons")
 
 
 func is_raid_active() -> bool:
@@ -151,13 +177,18 @@ func _launch_raid(town_id: String) -> bool:
 	var anchor: Vector2 = def.get("anchor", Vector2.ZERO)
 	var building_entries := _building_entries_for(town_id, anchor)
 	var spawn_origin := _pick_spawn_origin(anchor)
+	# With a watchtower the town spots the warband massing at the border: the
+	# raiders hold at the spawn point for WATCHTOWER_MARCH_DELAY seconds and the
+	# warning fires now instead of on arrival.
+	var forewarned := _has_edict(town_id, "watchtower")
+	var march_entries: Array = [] if forewarned else building_entries
 	var warband: Array = []
 	var count := _rng.randi_range(WARBAND_MIN, WARBAND_MAX)
 	for _index in range(count):
-		var raider := _spawn_raider(BARBARIAN_SCENE_PATH, spawn_origin, town_id, anchor, building_entries)
+		var raider := _spawn_raider(BARBARIAN_SCENE_PATH, spawn_origin, town_id, anchor, march_entries, not forewarned)
 		if raider != null:
 			warband.append(raider)
-	var chief := _spawn_raider(CHIEF_SCENE_PATH, spawn_origin, town_id, anchor, building_entries)
+	var chief := _spawn_raider(CHIEF_SCENE_PATH, spawn_origin, town_id, anchor, march_entries, not forewarned)
 	if chief != null:
 		warband.append(chief)
 	if warband.is_empty():
@@ -170,13 +201,85 @@ func _launch_raid(town_id: String) -> bool:
 	_raid_anchor = anchor
 	_player_helped = false
 	_arrived_at = -1.0
-	var town_name := String(def.get("name", town_id))
-	global.queue_tutorial_text("War horns echo — %s is under attack!" % town_name)
+	_raid_building_entries = building_entries
+	_raid_announced = forewarned
+	_march_release_at = (_now() + WATCHTOWER_MARCH_DELAY) if forewarned else -1.0
+	if forewarned:
+		var town_name := String(def.get("name", town_id))
+		global.queue_tutorial_text("Your watchtower spots a warband massing — they march on %s!" % town_name)
+		_muster_militia(town_id, anchor)
 	if towns.has_method("notify_raid_started"):
-		towns.notify_raid_started(town_id)
+		towns.notify_raid_started(town_id, forewarned)
 	else:
 		towns.raid_started.emit(town_id)
 	return true
+
+
+func _has_edict(town_id: String, edict: String) -> bool:
+	return towns.has_method("has_edict") and bool(towns.has_edict(town_id, edict))
+
+
+## The "hire militia" edict: two levies muster at the anchor for the raid and
+## stand down (despawn) once it is over.
+func _muster_militia(town_id: String, anchor: Vector2) -> void:
+	if not _has_edict(town_id, "militia"):
+		return
+	for index in range(MILITIA_COUNT):
+		var defender := _instantiate_militia()
+		if defender == null:
+			return
+		_spawn_parent().add_child(defender)
+		if defender is Node2D:
+			(defender as Node2D).global_position = anchor + Vector2(
+				_rng.randf_range(-MILITIA_SPAWN_SPREAD, MILITIA_SPAWN_SPREAD),
+				_rng.randf_range(-MILITIA_SPAWN_SPREAD, MILITIA_SPAWN_SPREAD)
+			)
+		if defender.has_method("setup_militia"):
+			defender.call("setup_militia", town_id, "Militia of %s" % String(
+				TownRegistry.get_town(town_id).get("name", town_id)))
+		_militia.append(defender)
+	if not _militia.is_empty():
+		global.queue_tutorial_text("The militia muster to meet the raiders!")
+
+
+func _instantiate_militia() -> Node:
+	if ResourceLoader.exists(KNIGHT_SCENE_PATH):
+		var packed := load(KNIGHT_SCENE_PATH) as PackedScene
+		if packed != null:
+			var instance := packed.instantiate()
+			if instance != null:
+				return instance
+	if ResourceLoader.exists(KNIGHT_SCRIPT_PATH):
+		var script := load(KNIGHT_SCRIPT_PATH) as GDScript
+		if script != null:
+			return script.new() as Node
+	push_warning("raid_director: town_knight scene/script missing — no militia")
+	return null
+
+
+func _dismiss_militia() -> void:
+	for defender_variant in _militia:
+		var defender := defender_variant as Node
+		if defender != null and is_instance_valid(defender):
+			defender.queue_free()
+	_militia = []
+
+
+## Releases a watchtower-delayed warband: hand out the building list and march
+## orders so the raiders finally move on the town.
+func _release_march() -> void:
+	_march_release_at = -1.0
+	for raider_variant in _warband:
+		var raider := raider_variant as Node
+		if raider == null or not is_instance_valid(raider):
+			continue
+		if raider.has_method("configure_raid"):
+			raider.call("configure_raid", _raid_town_id, _raid_building_entries)
+		if raider.has_method("set_march_target"):
+			raider.call("set_march_target", _raid_anchor + Vector2(
+				_rng.randf_range(-40.0, 40.0),
+				_rng.randf_range(-40.0, 40.0)
+			))
 
 
 func _building_entries_for(town_id: String, anchor: Vector2) -> Array:
@@ -212,8 +315,10 @@ func _pick_spawn_origin(anchor: Vector2) -> Vector2:
 	return anchor + Vector2.RIGHT.rotated(_rng.randf_range(0.0, TAU)) * 700.0
 
 
+## `march` false leaves the raider idling at the spawn point (watchtower lead
+## time); _release_march hands out the real orders later.
 func _spawn_raider(scene_path: String, spawn_origin: Vector2, town_id: String,
-		anchor: Vector2, building_entries: Array) -> Node2D:
+		anchor: Vector2, building_entries: Array, march: bool = true) -> Node2D:
 	if not ResourceLoader.exists(scene_path):
 		push_warning("raid_director: missing scene %s" % scene_path)
 		return null
@@ -231,11 +336,14 @@ func _spawn_raider(scene_path: String, spawn_origin: Vector2, town_id: String,
 	)
 	if raider.has_method("configure_raid"):
 		raider.call("configure_raid", town_id, building_entries)
-	if raider.has_method("set_march_target"):
+	if march and raider.has_method("set_march_target"):
 		raider.call("set_march_target", anchor + Vector2(
 			_rng.randf_range(-40.0, 40.0),
 			_rng.randf_range(-40.0, 40.0)
 		))
+	elif not march and raider.has_method("set_march_target"):
+		# Hold position at the border until the march is released.
+		raider.call("set_march_target", raider.global_position)
 	return raider
 
 
@@ -260,6 +368,8 @@ func _on_monitor_tick() -> void:
 		return
 	if _occupying:
 		return
+	if _march_release_at > 0.0 and _now() >= _march_release_at:
+		_release_march()
 	if towns.is_razed(_raid_town_id):
 		# Nothing left to defend; the raid is over, survivors roam free.
 		if towns.has_method("notify_raid_ended"):
@@ -270,6 +380,15 @@ func _on_monitor_tick() -> void:
 		return
 	if _arrived_at < 0.0 and _any_raider_within(ARRIVAL_RADIUS):
 		_arrived_at = _now()
+		if not _raid_announced:
+			# No watchtower: the town only learns of the raid as it lands, and
+			# the levy turns out at the same moment.
+			_raid_announced = true
+			var town_name := String(TownRegistry.get_town(_raid_town_id).get("name", _raid_town_id))
+			global.queue_tutorial_text("War horns echo — %s is under attack!" % town_name)
+			if towns.has_method("announce_raid"):
+				towns.announce_raid(_raid_town_id)
+			_muster_militia(_raid_town_id, _raid_anchor)
 	if _arrived_at >= 0.0 and _now() - _arrived_at >= OCCUPATION_DELAY_SECONDS \
 			and towns.get_average_damage(_raid_town_id) >= OCCUPATION_DAMAGE_THRESHOLD:
 		_begin_occupation()
@@ -325,12 +444,16 @@ func _resolve_warband_wiped() -> void:
 
 func _begin_occupation() -> void:
 	_occupying = true
-	towns.begin_occupation(_raid_town_id)
+	_march_release_at = -1.0
+	# The garrison size is persisted so the occupation survives scene changes:
+	# these nodes die with the region, the count does not.
+	towns.begin_occupation(_raid_town_id, _warband.size())
 	# The warband garrisons the town: stop torching, hold the center.
 	for raider_variant in _warband:
 		var raider := raider_variant as Node
 		if raider == null or not is_instance_valid(raider):
 			continue
+		_watch_occupier(raider, _raid_town_id)
 		if raider.has_method("configure_raid"):
 			raider.call("configure_raid", _raid_town_id, [])
 		if raider.has_method("set_march_target"):
@@ -338,6 +461,64 @@ func _begin_occupation() -> void:
 				_rng.randf_range(-70.0, 70.0),
 				_rng.randf_range(-70.0, 70.0)
 			))
+	_dismiss_militia()
+
+
+# ---------------------------------------------------------------------------
+# Persistent garrisons for occupied towns
+# ---------------------------------------------------------------------------
+
+## Re-spawns the stored garrison of every occupied town when the region loads,
+## so a town seized while the player was away can still be liberated.
+func _restore_garrisons() -> void:
+	if _garrisons_restored:
+		return
+	_garrisons_restored = true
+	for town_id_variant in _town_ids:
+		var town_id := String(town_id_variant)
+		if towns.get_stance(town_id) != "occupied":
+			continue
+		var remaining := GARRISON_FALLBACK_COUNT
+		if towns.has_method("get_occupiers_remaining"):
+			remaining = int(towns.get_occupiers_remaining(town_id))
+		if remaining <= 0:
+			remaining = GARRISON_FALLBACK_COUNT
+			if towns.has_method("set_occupiers_remaining"):
+				towns.set_occupiers_remaining(town_id, remaining)
+		_spawn_garrison(town_id, remaining)
+
+
+func _spawn_garrison(town_id: String, count: int) -> void:
+	var anchor: Vector2 = TownRegistry.get_town(town_id).get("anchor", Vector2.ZERO)
+	var spawned := 0
+	for index in range(count):
+		# The last raider of a garrison is the chief holding the town square.
+		var scene_path := CHIEF_SCENE_PATH if index == count - 1 and count > 1 else BARBARIAN_SCENE_PATH
+		var raider := _spawn_raider(scene_path, anchor, town_id, anchor, [], true)
+		if raider == null:
+			continue
+		spawned += 1
+		_watch_occupier(raider, town_id)
+	if spawned < count and towns.has_method("set_occupiers_remaining"):
+		# Never leave the state claiming more occupiers than actually exist.
+		towns.set_occupiers_remaining(town_id, spawned)
+
+
+## Each garrison death decrements the persisted count; the town frees itself
+## (towns.liberate) when the last one falls.
+func _watch_occupier(raider: Node, town_id: String) -> void:
+	if raider == null or not is_instance_valid(raider) or not raider.has_signal("died"):
+		return
+	# The callable is bound, so is_connected cannot recognise it — flag instead.
+	if raider.has_meta("occupier_watched"):
+		return
+	raider.set_meta("occupier_watched", true)
+	raider.connect("died", _on_occupier_died.bind(town_id))
+
+
+func _on_occupier_died(_victim: Node, _killer: Node, town_id: String) -> void:
+	if towns.has_method("register_occupier_death"):
+		towns.register_occupier_death(town_id)
 
 
 func _clear_raid() -> void:
@@ -347,6 +528,10 @@ func _clear_raid() -> void:
 	_warband = []
 	_player_helped = false
 	_arrived_at = -1.0
+	_raid_announced = false
+	_march_release_at = -1.0
+	_raid_building_entries = []
+	_dismiss_militia()
 
 
 func _now() -> float:

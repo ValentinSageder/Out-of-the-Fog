@@ -69,6 +69,13 @@ const GOLD_GLOW := Color(1.7, 1.5, 0.9, 1.0)
 const DRACHENSTEIN_MANOR_POS := Vector2(440, -20)
 const POLL_INTERVAL := 0.5
 
+# Imperial ledger station in the palace ward: the notice board prop plus the
+# steward who works it (the crown's tax stream + edicts, DESIGN section 8).
+const PALACE_BOARD_POS := Vector2(-212, -292)
+const STEWARD_POS := Vector2(-156, -288)
+# Fast-travel landing once the player is crowned (marker in hohenfels.tscn).
+const PALACE_SPAWN_MARKER := "PalaceSpawn"
+
 var _ground_layer: TileMapLayer
 var _cliff_layer: TileMapLayer
 var _ysort_layer: TileMapLayer
@@ -546,6 +553,9 @@ func _build_palace_ward() -> void:
 	_prop("prop_lantern_post", Vector2(-48, -300))
 	_prop("prop_lantern_post", Vector2(48, -300))
 	_prop("prop_throne", Vector2(0, -450), Color(1.15, 1.1, 0.95, 1.0))
+	# The imperial ledger board — the steward beside it opens the town board
+	# panel and hands over the crown's collected taxes.
+	_prop("prop_town_board", PALACE_BOARD_POS)
 
 
 # ---------------------------------------------------------------------------
@@ -601,6 +611,9 @@ func _build_cast() -> void:
 	inner_guard_a.interact = Callable(self, "_talk_inner_guard").bind(inner_guard_a)
 	var inner_guard_b := _cast_npc("royal_guard", "Palace Guard", Vector2(72, -198))
 	inner_guard_b.interact = Callable(self, "_talk_inner_guard").bind(inner_guard_b)
+	# Palace steward: the imperial town board + the crown's tax collection.
+	var steward := _cast_npc("elder", "Lord Steward Ansgar", STEWARD_POS)
+	steward.interact = Callable(self, "_talk_steward").bind(steward)
 
 
 func _villager(kind: String, display_name: String, pos: Vector2) -> void:
@@ -721,7 +734,12 @@ func _apply_pending_spawn_marker() -> void:
 		return
 	var marker_name := global.consume_scene_spawn_marker(String(scene_file_path))
 	if marker_name.is_empty():
-		return
+		# No queued marker == the player arrived by fast travel. Once crowned the
+		# palace is their seat, so warping home lands inside the palace ward
+		# (DESIGN section 8: "the palace as a fast-travel home").
+		if not _is_completed(Q_CROWN):
+			return
+		marker_name = PALACE_SPAWN_MARKER
 	var marker := find_child(marker_name, true, false) as Node2D
 	if marker != null:
 		_player.global_position = marker.global_position
@@ -894,6 +912,56 @@ func _talk_inner_guard(npc: Node) -> void:
 	elif _is_completed(Q_ADOPTION):
 		body = "An adopted Drachenstein... the law is the law. The gate stands open to you."
 	_open_dialogue(npc, {"speaker": "Palace Guard", "subtitle": "Inner Gate", "body": body})
+
+
+## Palace steward — the imperial rewards desk (DESIGN section 8): the town
+## board panel (tax rate, edicts, rebuilds) and the crown's tax stream.
+func _talk_steward(npc: Node) -> void:
+	var config := {
+		"speaker": "Lord Steward Ansgar",
+		"subtitle": "Keeper of the Imperial Ledger",
+	}
+	if towns == null:
+		config["body"] = "The imperial ledgers are sealed and the counting house is dark."
+		_open_dialogue(npc, config)
+		return
+	if String(towns.get_stance(TOWN_ID)) != "ruled":
+		config["body"] = "I keep the crown's ledger, not the crown's secrets. Bring me an Emperor with a lawful claim and the books are yours to read."
+		_open_dialogue(npc, config)
+		return
+	var treasury := int(towns.get_state(TOWN_ID).get("treasury", 0))
+	var options: Array = []
+	if treasury > 0:
+		options.append({
+			"label": "Collect the crown's taxes (%d coins)" % treasury,
+			"action": Callable(self, "_collect_imperial_taxes"),
+		})
+	options.append({
+		"label": "Open the imperial ledger",
+		"action": Callable(self, "_open_imperial_board"),
+	})
+	config["body"] = "Majesty. The crown's tax stream stands at %d coins, and the imperial edicts await your seal." % treasury
+	config["options"] = options
+	config["leave_label"] = "Later"
+	_open_dialogue(npc, config)
+
+
+func _collect_imperial_taxes() -> void:
+	if towns == null:
+		return
+	var collected := int(towns.collect_taxes(TOWN_ID))
+	if collected <= 0:
+		global.queue_tutorial_text("Steward Ansgar: \"The imperial coffers are empty for now, Majesty. Taxes take days to ripen.\"")
+		return
+	global.queue_tutorial_text("Steward Ansgar hands over the crown's taxes: +%d coins." % collected)
+
+
+func _open_imperial_board() -> void:
+	var ui := _ui()
+	if ui != null and ui.has_method("open_town_board"):
+		ui.call("open_town_board", TOWN_ID)
+		return
+	global.queue_tutorial_text("The imperial ledger cannot be opened right now.")
 
 
 func _talk_kunibert(npc: Node) -> void:
@@ -1312,7 +1380,7 @@ func _on_throne_interact() -> void:
 	if _is_completed(Q_CROWN):
 		var treasury_hint := ""
 		if towns != null:
-			treasury_hint = " The crown's tax stream flows — collect it at any town board."
+			treasury_hint = " The crown's tax stream flows — Steward Ansgar keeps the ledger west of the throne road."
 		global.queue_tutorial_text("You sit the throne of Hohenfels. The realm is quiet.%s" % treasury_hint)
 		return
 	if not _is_completed(Q_COURT):
@@ -1340,8 +1408,8 @@ func _do_coronation() -> void:
 	if _player != null and is_instance_valid(_player) and _player.has_method("add_xp"):
 		_player.call("add_xp", 2000)
 	global.queue_tutorial_text("The crown settles. ALL HAIL THE EMPEROR OF HOHENFELS!")
-	global.queue_tutorial_text("Imperial rule begins: the capital's taxes flow to your treasury (collect via town boards).")
-	global.queue_tutorial_text("The palace is your seat now — the PalaceSpawn landing by the inner gate marks your fast-travel home.")
+	global.queue_tutorial_text("Imperial rule begins: collect the crown's taxes and seal edicts with Lord Steward Ansgar in the palace ward.")
+	global.queue_tutorial_text("The palace is your seat now — fast-travel to Hohenfels and you will land inside the palace ward.")
 	global.add_social_xp(5)
 
 

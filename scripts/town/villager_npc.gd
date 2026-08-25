@@ -55,6 +55,23 @@ const TRADE_STOCK_BY_TYPE := {
 	],
 }
 
+## DESIGN section 5: the trade loop. A town's own specialty is cheap at home and
+## dear abroad, so buying wheat in a farming village and hauling it to the mines
+## pays. Each entry lists the good's home town type (where it is stocked at the
+## base price) and the sell multiplier every OTHER type pays for it. Foreign
+## goods appear as sell-only rows in the stock the villager hands to the trade
+## panel; the global social multipliers still apply on top of these prices.
+const SPECIALTY_GOODS := [
+	{"id": "wheat", "name": "Wheat", "home": "farming", "sell": 2,
+		"bonus": {"mining": 3.0, "fishing": 3.0}},
+	{"id": "dungeon_slime_gel", "name": "Dungeon Slime Gel", "home": "mining", "sell": 4,
+		"bonus": {"farming": 2.0, "fishing": 2.0}},
+	{"id": "dungeon_slime_core", "name": "Dungeon Slime Core", "home": "mining", "sell": 30,
+		"bonus": {"farming": 2.0, "fishing": 2.0}},
+	{"id": "turkey_drumstick", "name": "Turkey Drumstick", "home": "fishing", "sell": 7,
+		"bonus": {"farming": 2.0, "mining": 2.0}},
+]
+
 const GREETINGS := {
 	"farming": {
 		"neutral": "Fields are heavy this season, stranger. Mind the scarecrows.",
@@ -462,8 +479,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if get_viewport() != null and get_viewport().is_input_handled():
 		return
-	if _is_hostile():
-		return
 	if not _is_player_nearby():
 		return
 	if _player != null and _player.has_method("_can_accept_world_input") and not bool(_player.call("_can_accept_world_input")):
@@ -480,8 +495,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Every `towns` lookup in this script funnels through a town_id guard: the
+## builder add_child()s villagers BEFORE configure() gives them their id, so
+## _ready and the first frames run with town_id still "".
+func _is_configured() -> bool:
+	return towns != null and not town_id.is_empty()
+
+
 func _is_hostile() -> bool:
-	return towns != null and not town_id.is_empty() and towns.get_stance(town_id) == "hostile"
+	return _is_configured() and towns.get_stance(town_id) == "hostile"
 
 
 func _is_player_nearby() -> bool:
@@ -494,15 +516,18 @@ func _town_type() -> String:
 
 
 func _greeting_text() -> String:
-	var stance: String = towns.get_stance(town_id) if towns != null else "neutral"
+	var stance: String = towns.get_stance(town_id) if _is_configured() else "neutral"
 	var by_type: Dictionary = GREETINGS.get(_town_type(), GREETINGS["farming"])
 	return String(by_type.get(stance, by_type.get("neutral", "Well met, traveler.")))
 
 
 func _open_greeting() -> void:
-	if towns != null:
+	if _is_configured():
 		towns.mark_visited(town_id)
-	var stance: String = towns.get_stance(town_id) if towns != null else "neutral"
+	var stance: String = towns.get_stance(town_id) if _is_configured() else "neutral"
+	if stance == "hostile":
+		_open_peace_offering()
+		return
 	var options: Array = []
 	if stance != "occupied" and stance != "razed":
 		options.append({"label": "Trade", "action": Callable(self, "_open_trade")})
@@ -517,8 +542,43 @@ func _open_greeting() -> void:
 		global.queue_tutorial_text("%s: \"%s\"" % [npc_name, _greeting_text()])
 
 
+## Hostile towns refuse dialogue, trade and quests — the ONE thing they will
+## hear is coin. A repeatable peace offering keeps a path to neutral open
+## (defending the town from a raid is the other; see the town board hints).
+func _open_peace_offering() -> void:
+	var cost := _peace_offering_cost()
+	var config := _base_ui_config()
+	config["subtitle"] = "Hostile"
+	config["body"] = "\"%s\"\n\nThey will not trade, and they will not listen — but a purse of %d coins set down in the dirt might buy a little goodwill." % [
+		HOSTILE_SHOUTS[_rng.randi() % HOSTILE_SHOUTS.size()], cost]
+	config["text"] = config["body"]
+	var options: Array = [
+		{"label": "Peace offering (%d coins)" % cost, "action": Callable(self, "_give_peace_offering")},
+	]
+	config["options"] = options
+	config["choices"] = options
+	if not _open_ui_panel("open_dialogue", config):
+		global.queue_tutorial_text("%s glares at you and says nothing." % npc_name)
+
+
+func _peace_offering_cost() -> int:
+	if towns != null:
+		return int(towns.PEACE_OFFERING_COST)
+	return 25
+
+
+func _give_peace_offering(_a: Variant = null, _b: Variant = null) -> void:
+	if towns == null or town_id.is_empty():
+		return
+	if not bool(towns.try_peace_offering(town_id)):
+		global.queue_tutorial_text("You need %d coins for a peace offering." % _peace_offering_cost())
+		return
+	if towns.get_stance(town_id) == "hostile":
+		global.queue_tutorial_text("%s pockets the coins, grudgingly. (+%d reputation)" % [npc_name, int(towns.PEACE_OFFERING_REP)])
+
+
 func _open_trade() -> void:
-	var stock: Array = (TRADE_STOCK_BY_TYPE.get(_town_type(), []) as Array).duplicate(true)
+	var stock := _build_trade_stock()
 	var config := _base_ui_config()
 	config["stock"] = stock
 	config["items"] = stock
@@ -530,13 +590,38 @@ func _open_trade() -> void:
 		global.queue_tutorial_text("%s has wares, but the market stalls are not set up yet." % npc_name)
 
 
+## Home stock at base prices, plus a sell-only row per foreign specialty good at
+## its inflated local price (the other half of the DESIGN section 5 trade loop).
+func _build_trade_stock() -> Array:
+	var town_type := _town_type()
+	var stock: Array = (TRADE_STOCK_BY_TYPE.get(town_type, []) as Array).duplicate(true)
+	var listed: Dictionary = {}
+	for row_variant in stock:
+		listed[String((row_variant as Dictionary).get("id", ""))] = true
+	for good_variant in SPECIALTY_GOODS:
+		var good := good_variant as Dictionary
+		var good_id := String(good.get("id", ""))
+		if listed.has(good_id) or String(good.get("home", "")) == town_type:
+			continue
+		var multiplier := float((good.get("bonus", {}) as Dictionary).get(town_type, 0.0))
+		if multiplier <= 0.0:
+			continue
+		stock.append({
+			"id": good_id,
+			"name": String(good.get("name", good_id.capitalize())),
+			"sell": maxi(1, int(round(float(good.get("sell", 1)) * multiplier))),
+		})
+		listed[good_id] = true
+	return stock
+
+
 ## Tolerant of the UI calling back with (value), (id, value) or (id, value, count).
 func _on_trade(arg_a: Variant = null, arg_b: Variant = null, _arg_c: Variant = null) -> void:
 	var value := 0
 	for candidate in [arg_a, arg_b]:
 		if candidate is int or candidate is float:
 			value = maxi(value, int(candidate))
-	if towns != null:
+	if _is_configured():
 		towns.record_trade(town_id, value)
 
 

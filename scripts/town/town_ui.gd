@@ -55,6 +55,12 @@ const FALLBACK_EDICT_COSTS := {"festival": 100, "militia": 150, "watchtower": 20
 const FALLBACK_FESTIVAL_REP := 8
 const FALLBACK_REBUILD_COST_VILLAGE := 80
 const FALLBACK_REBUILD_COST_CITY := 150
+const FALLBACK_PEACE_OFFERING_COST := 25
+const FALLBACK_PEACE_OFFERING_REP := 8
+const FALLBACK_RAID_SAVED_REP := 15
+
+# DESIGN section 3: "shops give the ruler an extra discount".
+const RULER_BUY_DISCOUNT := 0.9
 
 const EDICT_ROWS := [
 	{"id": "festival", "label": "Festival", "effect": "lifts spirits (+reputation)", "repeatable": true},
@@ -278,7 +284,10 @@ func _render_trade() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	content.add_child(header)
-	var title_label := _add_label(header, String(_trade_config.get("title", "Trade")), 14, GOLD_ACCENT)
+	var title_text := String(_trade_config.get("title", "Trade"))
+	if _ruler_discount() < 1.0:
+		title_text += "  (lord's price)"
+	var title_label := _add_label(header, title_text, 14, GOLD_ACCENT)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_label(header, "Coins: %d" % _player_coins(), 12, TEXT_COLOR)
 	_add_divider(content)
@@ -360,11 +369,23 @@ func _price_multiplier() -> float:
 	return maxf(0.05, float(_trade_config.get("price_multiplier", 1.0)))
 
 
+## An extra cut for the town's lord, on top of the social discount. Needs the
+## trade config to carry "town_id" (villagers and merchants both pass it).
+func _ruler_discount() -> float:
+	var town_id := String(_trade_config.get("town_id", ""))
+	if town_id.is_empty():
+		return 1.0
+	var towns := _get_towns()
+	if towns == null or not towns.has_method("get_stance"):
+		return 1.0
+	return RULER_BUY_DISCOUNT if String(towns.get_stance(town_id)) == "ruled" else 1.0
+
+
 func _effective_buy_price(base: int) -> int:
 	var social := 1.0
 	if global.has_method("get_social_trade_discount_multiplier"):
 		social = float(global.get_social_trade_discount_multiplier())
-	return maxi(1, int(round(float(base) * _price_multiplier() * social)))
+	return maxi(1, int(round(float(base) * _price_multiplier() * social * _ruler_discount())))
 
 
 func _effective_sell_price(base: int) -> int:
@@ -482,6 +503,7 @@ func _render_town_board() -> void:
 	elif stance == "ruled":
 		_render_board_ruled_sections(rows, towns, town_id)
 	else:
+		_render_board_rule_offer(rows, towns, town_id, town_name)
 		_render_board_progress_hints(rows, def, stance, reputation)
 	if towns != null:
 		_render_board_rebuild_section(rows, towns, town_id, stance)
@@ -538,11 +560,43 @@ func _render_board_ruled_sections(rows: VBoxContainer, towns: Node, town_id: Str
 			_add_button(edict_row, "%dc" % _edict_cost(edict), _on_edict_pressed.bind(edict), Vector2(130, 26))
 
 
+## DESIGN section 3.3: a knightless village at reputation 90+ is offered to the
+## player by its elders. The standing offer lives here on the board.
+func _render_board_rule_offer(rows: VBoxContainer, towns: Node, town_id: String, town_name: String) -> void:
+	if towns == null or not towns.has_method("can_offer_village_rule"):
+		return
+	if not bool(towns.can_offer_village_rule(town_id)):
+		return
+	_add_label(rows, "The elders offer you rulership", 12, GOLD_ACCENT)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	rows.add_child(row)
+	var text := _add_label(row, "%s has no knight to bow to. Say the word and the town is yours to govern." % town_name, 11, TEXT_COLOR, true)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var accept_button := _add_button(row, "[E] Accept", _on_accept_rulership_pressed, Vector2(120, 26))
+	_style_primary(accept_button)
+	_primary_button = accept_button
+
+
+func _on_accept_rulership_pressed() -> void:
+	var towns := _get_towns()
+	if towns == null or not towns.has_method("can_offer_village_rule"):
+		return
+	if not bool(towns.can_offer_village_rule(_board_town_id)):
+		_render_town_board()
+		return
+	if towns.has_method("set_ruler_player"):
+		towns.set_ruler_player(_board_town_id, false)
+	_render_town_board()
+
+
 func _render_board_progress_hints(rows: VBoxContainer, def: Dictionary, stance: String, reputation: int) -> void:
 	if stance == "occupied":
 		_add_label(rows, "Barbarians hold this town. Drive them out to liberate it!", 11, DANGER_COLOR, true)
 	elif stance == "razed":
 		_add_label(rows, "Only ash and rubble remain. Pay to rebuild and the town may rise again.", 11, DANGER_COLOR, true)
+	elif stance == "hostile":
+		_add_label(rows, "They will not trade with you, and they will not talk.", 11, DANGER_COLOR, true)
 	_add_label(rows, "Path to renown", 12, GOLD_ACCENT)
 	var has_knight := not (def.get("knight", {}) as Dictionary).is_empty()
 	var registry_known := not def.is_empty()
@@ -552,7 +606,16 @@ func _render_board_progress_hints(rows: VBoxContainer, def: Dictionary, stance: 
 		_add_hint_row(rows, reputation, 75, "The ruling knight may be challenged for an oath of fealty")
 	if not registry_known or not has_knight:
 		_add_hint_row(rows, reputation, 90, "The elders may offer you rulership of the town")
-	_add_label(rows, "Trade with the townsfolk and finish their quests to raise your reputation.", 10, MUTED_COLOR, true)
+	if stance == "hostile":
+		# Trade and quests are both closed while hostile — only name what
+		# actually works from here.
+		_add_label(rows, "Two things still reach them: press [E] on a villager to leave a peace offering (%d coins, +%d reputation, repeatable), or drive off a barbarian raid on the town (+%d)." % [
+			_towns_constant("PEACE_OFFERING_COST", FALLBACK_PEACE_OFFERING_COST),
+			_towns_constant("PEACE_OFFERING_REP", FALLBACK_PEACE_OFFERING_REP),
+			_towns_constant("RAID_SAVED_REP_BONUS", FALLBACK_RAID_SAVED_REP),
+		], 10, MUTED_COLOR, true)
+	else:
+		_add_label(rows, "Trade with the townsfolk and finish their quests to raise your reputation.", 10, MUTED_COLOR, true)
 
 
 func _add_hint_row(rows: VBoxContainer, reputation: int, threshold: int, text: String) -> void:
@@ -622,14 +685,29 @@ func _rebuild_cost(towns: Node, town_id: String) -> int:
 
 
 func _edict_cost(edict: String) -> int:
-	var towns := _get_towns()
-	if towns != null:
-		var script: Script = towns.get_script()
-		if script != null:
-			var costs: Variant = script.get_script_constant_map().get("EDICT_COSTS")
-			if costs is Dictionary and (costs as Dictionary).has(edict):
-				return int((costs as Dictionary)[edict])
+	var costs: Variant = _towns_script_constant("EDICT_COSTS")
+	if costs is Dictionary and (costs as Dictionary).has(edict):
+		return int((costs as Dictionary)[edict])
 	return int(FALLBACK_EDICT_COSTS.get(edict, 100))
+
+
+## Reads a tuning constant off the towns autoload script so the board quotes the
+## same numbers the state machine actually uses.
+func _towns_constant(constant_name: String, fallback: int) -> int:
+	var value: Variant = _towns_script_constant(constant_name)
+	if value is int or value is float:
+		return int(value)
+	return fallback
+
+
+func _towns_script_constant(constant_name: String) -> Variant:
+	var towns := _get_towns()
+	if towns == null:
+		return null
+	var script: Script = towns.get_script()
+	if script == null:
+		return null
+	return script.get_script_constant_map().get(constant_name)
 
 
 func _on_tax_rate_pressed(rate: String) -> void:

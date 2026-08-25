@@ -777,13 +777,32 @@ func _town_ui() -> CanvasLayer:
 	return ui_script.get_singleton(get_tree())
 
 
+## True once the Glass Ballot is won and Velmare answers to the player: the
+## fleet is theirs, so the crossing is free and ungated (DESIGN section 6).
+func _velmare_fleet_free() -> bool:
+	if towns == null or not towns.has_method("get_stance"):
+		return false
+	return String(towns.get_stance("velmare")) == "ruled"
+
+
 func _open_ferry_dialogue() -> void:
 	var ui := _town_ui()
 	if ui == null:
 		return
-	var reputation := int((towns.get_state("nebelhafen") as Dictionary).get("reputation", 0))
 	var pages: Array = []
 	var options: Array = []
+	if _velmare_fleet_free():
+		pages.append("Doge's colors on the mast, friend. Velmare's fleet carries its own for free — say the word and we cast off.")
+		options.append({"label": "Sail to Velmare (free)", "action": Callable(self, "_sail_to_velmare")})
+		ui.open_dialogue(self, {
+			"speaker": "Velmare Ferry",
+			"subtitle": "Nebelhafen dock",
+			"pages": pages,
+			"options": options,
+			"leave_label": "Stay ashore",
+		})
+		return
+	var reputation := int((towns.get_state("nebelhafen") as Dictionary).get("reputation", 0))
 	if reputation >= FERRY_REP_REQUIREMENT:
 		pages.append("The tide favors you, friend of Nebelhafen. Velmare's spires wait across the water.")
 		options.append({"label": "Sail to Velmare", "action": Callable(self, "_sail_to_velmare")})

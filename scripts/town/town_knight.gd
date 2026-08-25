@@ -29,6 +29,15 @@ const SUBORDINATE_SWING_RANGE := 48.0
 const ATTACK_ANIM_DURATION := 0.45
 const KNIGHT_XP_REWARD := 800
 
+# Militia defenders (the "hire militia" edict) reuse this actor with levies'
+# stats: they fight raiders like a subordinate knight but they can actually die.
+const MILITIA_LEVEL := 6
+const MILITIA_HEALTH := 420
+const MILITIA_ATTACK := 26
+const MILITIA_DEFENSE := 6
+const MILITIA_SPEED := 78.0
+const MILITIA_DEATH_CLEANUP_DELAY := 0.9
+
 var town_id: String = ""
 var knight_id: String = "knight"
 var display_name: String = "The Knight"
@@ -45,6 +54,7 @@ var _patrol_target := Vector2.ZERO
 var _patrol_wait := 0.0
 var _duel_target: Node2D = null
 var _knight_rng := RandomNumberGenerator.new()
+var _is_militia := false
 
 
 func _ready() -> void:
@@ -89,6 +99,36 @@ func configure(p_town_id: String, knight_def: Dictionary) -> void:
 	_restore_state_from_towns()
 	if _name_label != null:
 		_name_label.text = display_name
+
+
+## Militia defender variant used by the "hire militia" edict (raid_director
+## spawns these at the anchor while a raid runs). Unlike a sworn knight this
+## actor is mortal, holds no town office, and never opens dialogue — it just
+## fights raiders on the player's side.
+func setup_militia(p_town_id: String, display_label: String = "Town Militia") -> void:
+	_is_militia = true
+	town_id = p_town_id
+	display_name = display_label
+	knight_id = "militia"
+	name = "Militia_%s" % p_town_id
+	level = MILITIA_LEVEL
+	base_max_health = MILITIA_HEALTH
+	base_attack = MILITIA_ATTACK
+	base_defense = MILITIA_DEFENSE
+	base_speed = MILITIA_SPEED
+	xp_reward = 0
+	_recalculate_stats(true)
+	current_health = current_max_health
+	if is_inside_tree():
+		post_position = global_position
+		_patrol_target = post_position
+	_enter_subordinate(false)
+	if _name_label != null:
+		_name_label.text = display_name
+
+
+func is_militia() -> bool:
+	return _is_militia
 
 
 func _ensure_children() -> void:
@@ -303,6 +343,20 @@ func _is_player_source(source: Node) -> bool:
 ## Knights never truly die. Combatant._die() already granted xp_reward to the
 ## killer and emitted `died`; this resurrects and resolves the outcome.
 func _on_died(killer: Node) -> void:
+	if _is_militia:
+		# Levies are mortal — no knightly second wind.
+		velocity = Vector2.ZERO
+		collision_layer = 0
+		collision_mask = 0
+		var sprite := get_node_or_null("sprite") as AnimatedSprite2D
+		if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"death"):
+			sprite.play(&"death")
+		var tree := get_tree()
+		if tree != null:
+			tree.create_timer(MILITIA_DEATH_CLEANUP_DELAY).timeout.connect(queue_free)
+		else:
+			queue_free()
+		return
 	alive = true
 	if _state == STATE_DUEL:
 		if _oath_duel:
@@ -417,7 +471,7 @@ func _player_health_ratio() -> float:
 # ---------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if event == null or not alive or _state == STATE_DUEL:
+	if event == null or not alive or _state == STATE_DUEL or _is_militia:
 		return
 	if get_viewport() != null and get_viewport().is_input_handled():
 		return
@@ -467,10 +521,73 @@ func _open_dialogue() -> void:
 			var options: Array = [
 				{"label": "Challenge to a duel", "action": Callable(self, "_confirm_full_duel"), "keep_open": true},
 			]
-			if towns.can_offer_knight_oath(town_id):
-				options.append({"label": "Prove your worth (oath)", "action": Callable(self, "_confirm_oath_duel"), "keep_open": true})
+			# DESIGN section 3.4: the oath is earned by a challenge quest FIRST,
+			# and only then the honor duel. Knights placed without a town id
+			# (the Hohenfels throne-room boss) own no town, so no oath path.
+			if town_id.is_empty():
+				pass
+			elif towns.can_offer_knight_challenge(town_id):
+				options.append({"label": "Ask how to earn his oath", "action": Callable(self, "_offer_challenge"), "keep_open": true})
+			elif towns.can_offer_knight_oath(town_id):
+				options.append({"label": "Claim the honor duel (oath)", "action": Callable(self, "_confirm_oath_duel"), "keep_open": true})
+			elif towns.is_knight_challenge_accepted(town_id) and not towns.is_knight_challenge_complete(town_id):
+				options.append({"label": "Report on the challenge", "action": Callable(self, "_report_challenge"), "keep_open": true})
 			config["options"] = options
 	ui.call("open_dialogue", self, config)
+
+
+# ---------------------------------------------------------------------------
+# Oath stage 1 — the challenge quest (slay raiders), tracked in the town state
+# ---------------------------------------------------------------------------
+
+func _challenge_body() -> String:
+	return "%s measures you. \"Words buy no walls. The warbands bleed us every season — put %d of them in the dirt, anywhere in these lands, and I will believe your arm is worth an oath.\"" % [display_name, towns.KNIGHT_CHALLENGE_TARGET]
+
+
+func _offer_challenge() -> void:
+	var ui := _get_town_ui()
+	if ui == null or not ui.has_method("open_dialogue"):
+		_accept_challenge()
+		return
+	ui.call("open_dialogue", self, {
+		"speaker": display_name,
+		"subtitle": "The Knight's Challenge",
+		"body": _challenge_body(),
+		"options": [{"label": "Accept the challenge", "action": Callable(self, "_accept_challenge")}],
+		"leave_label": "Not yet",
+	})
+
+
+func _accept_challenge() -> void:
+	if town_id.is_empty():
+		return
+	towns.accept_knight_challenge(town_id)
+	global.queue_tutorial_text("Challenge accepted: slay %d barbarians for %s." % [towns.KNIGHT_CHALLENGE_TARGET, display_name])
+
+
+func _report_challenge() -> void:
+	if town_id.is_empty():
+		return
+	var completed: bool = towns.try_complete_knight_challenge(town_id)
+	var ui := _get_town_ui()
+	var body := ""
+	if completed:
+		body = "\"%d of them, and you still stand.\" %s inclines his head. \"Then come — meet me blade to blade, and my oath follows.\"" % [towns.KNIGHT_CHALLENGE_TARGET, display_name]
+	else:
+		body = "\"Not yet.\" %s nods at the road. \"%d of %d raiders down. Finish it.\"" % [
+			display_name, towns.get_knight_challenge_progress(town_id), towns.KNIGHT_CHALLENGE_TARGET]
+	if ui == null or not ui.has_method("open_dialogue"):
+		global.queue_tutorial_text(body)
+		return
+	var options: Array = []
+	if completed:
+		options.append({"label": "Begin the honor duel", "action": Callable(self, "_begin_oath_duel")})
+	ui.call("open_dialogue", self, {
+		"speaker": display_name,
+		"subtitle": "The Knight's Challenge",
+		"body": body,
+		"options": options,
+	})
 
 
 func _confirm_full_duel() -> void:

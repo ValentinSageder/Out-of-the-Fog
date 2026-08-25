@@ -107,6 +107,13 @@ const WARP_SCENES: Array[Dictionary] = [
 		"min_level": 4,
 		"needs_rimuru_phase3": true,
 	},
+	{
+		"id": "hohenfels",
+		"name": "Hohenfels",
+		"path": "res://scenes/World/hohenfels.tscn",
+		"min_level": 4,
+		"needs_rimuru_phase3": true,
+	},
 ]
 
 var player_current_attack = false

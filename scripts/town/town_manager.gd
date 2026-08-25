@@ -37,6 +37,18 @@ const OATH_REP_BONUS := 10
 const RAID_SAVED_REP_BONUS := 15
 const LIBERATE_REP_BONUS := 20
 
+# Hostile towns refuse dialogue and trade; a coin peace offering is the one
+# interaction they accept (repeatable) so hostility is always escapable.
+const PEACE_OFFERING_COST := 25
+const PEACE_OFFERING_REP := 8
+
+# DESIGN section 3.4: the knight's oath is a challenge quest THEN an honor duel.
+# The challenge is stored in the town quests dict and tracked with the same
+# barbarian kill counter the "kill_barbarians" villager quests use.
+const KNIGHT_CHALLENGE_QUEST := "knight_challenge"
+const KNIGHT_CHALLENGE_TARGET := 5
+const KNIGHT_CHALLENGE_REP := 8
+
 const TRADE_REP_PER_EXCHANGE := 2
 const TRADE_REP_COIN_STEP := 25       # +1 rep per full 25 coins of trade value
 const TRADE_SOCIAL_XP := 2
@@ -78,6 +90,9 @@ var _save_timer: Timer
 # tracked by counting midnight wrap-arounds and adding the fractional hour.
 var _world_day_counter: int = 0
 var _last_observed_clock_hour: float = -1.0
+# Throwaway state handed to callers that ask about an empty town id (see
+# get_state); it is deliberately outside global.town_states so it never saves.
+var _unowned_state: Dictionary = {}
 
 
 func _ready() -> void:
@@ -85,6 +100,9 @@ func _ready() -> void:
 	# disk; get_state merges registry defaults over every loaded entry, so
 	# touching each registry town here completes the restore/merge up front.
 	_observe_world_clock()
+	# Migration: drop the junk ""-keyed entry older builds wrote when town
+	# actors touched this autoload before configure() gave them their id.
+	global.town_states.erase("")
 	for town_id in TownRegistry.town_ids():
 		get_state(String(town_id))
 	_tax_timer = Timer.new()
@@ -117,7 +135,15 @@ func register_barbarian_kill() -> void:
 # State access
 # ---------------------------------------------------------------------------
 
+## Town actors are add_child()ed before configure() runs, so their _ready and
+## first frames call in here with town_id still "". Such calls get a shared
+## scratch dict that is NEVER stored in global.town_states — otherwise every
+## region boot wrote a junk ""-keyed entry straight into savegame.json.
 func get_state(town_id: String) -> Dictionary:
+	if town_id.is_empty():
+		if _unowned_state.is_empty():
+			_unowned_state = _default_state("")
+		return _unowned_state
 	var states: Dictionary = global.town_states
 	if not states.has(town_id):
 		states[town_id] = _default_state(town_id)
@@ -147,6 +173,8 @@ func _default_state(town_id: String) -> Dictionary:
 		"last_raid_unix": 0,
 		"pre_occupation_stance": "",
 		"pre_razed_stance": "",
+		"occupiers_remaining": 0,
+		"village_rule_offered": false,
 		"quests": {},
 		"edicts": {},
 		"velmare_popularity": 0,
@@ -225,7 +253,20 @@ func add_reputation(town_id: String, amount: int) -> void:
 	state["reputation"] = after
 	reputation_changed.emit(town_id, after)
 	_apply_stance_ladder(town_id, before, after)
+	_announce_village_rule_offer(town_id)
 	_sync_to_global()
+
+
+## DESIGN section 3.3: knightless villages' elders offer rulership at rep >= 90.
+## Toasted once, the first time the town becomes eligible; the standing offer
+## itself lives on the town board (town_ui.open_town_board).
+func _announce_village_rule_offer(town_id: String) -> void:
+	var state := get_state(town_id)
+	if bool(state.get("village_rule_offered", false)) or not can_offer_village_rule(town_id):
+		return
+	state["village_rule_offered"] = true
+	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
+	global.queue_tutorial_text("The elders of %s offer you rulership — speak at the town board." % town_name)
 
 
 ## Promote when rep reaches a threshold; demote (one rung per change) only when
@@ -274,11 +315,73 @@ func can_offer_village_rule(town_id: String) -> bool:
 		and get_reputation(town_id) >= REP_VILLAGE_RULE_THRESHOLD
 
 
-func can_offer_knight_oath(town_id: String) -> bool:
-	var state := get_state(town_id)
+## The town's coin peace offering: the ONE interaction a hostile town accepts.
+## Repeatable, so hostility always has a way out even with trade/quests closed.
+func try_peace_offering(town_id: String) -> bool:
+	var player := _find_player()
+	if player == null or not player.has_method("spend_coins"):
+		return false
+	if not player.spend_coins(PEACE_OFFERING_COST):
+		return false
+	add_reputation(town_id, PEACE_OFFERING_REP)
+	return true
+
+
+# ---------------------------------------------------------------------------
+# Knight oath: challenge quest (stage 1) then the honor duel (stage 2)
+# ---------------------------------------------------------------------------
+
+## True while the knight is ready to ASSIGN the challenge (rep earned, quest
+## not yet taken).
+func can_offer_knight_challenge(town_id: String) -> bool:
+	return _knight_stage_eligible(town_id) and not is_knight_challenge_accepted(town_id)
+
+
+func is_knight_challenge_accepted(town_id: String) -> bool:
+	return bool(get_quest_state(town_id, KNIGHT_CHALLENGE_QUEST).get("accepted", false))
+
+
+func is_knight_challenge_complete(town_id: String) -> bool:
+	return bool(get_quest_state(town_id, KNIGHT_CHALLENGE_QUEST).get("completed", false))
+
+
+func accept_knight_challenge(town_id: String) -> void:
+	if not can_offer_knight_challenge(town_id):
+		return
+	accept_quest(town_id, KNIGHT_CHALLENGE_QUEST, get_barbarian_kill_count())
+
+
+## Barbarians slain since the challenge was accepted, capped at the target.
+func get_knight_challenge_progress(town_id: String) -> int:
+	var quest_state := get_quest_state(town_id, KNIGHT_CHALLENGE_QUEST)
+	if not bool(quest_state.get("accepted", false)):
+		return 0
+	var start_value := int(quest_state.get("start_value", 0))
+	return clampi(get_barbarian_kill_count() - start_value, 0, KNIGHT_CHALLENGE_TARGET)
+
+
+## Marks the challenge done once the kill target is met; returns true on the
+## transition so callers can play the "challenge met" beat exactly once.
+func try_complete_knight_challenge(town_id: String) -> bool:
+	if is_knight_challenge_complete(town_id) or not is_knight_challenge_accepted(town_id):
+		return false
+	if get_knight_challenge_progress(town_id) < KNIGHT_CHALLENGE_TARGET:
+		return false
+	get_quest_state(town_id, KNIGHT_CHALLENGE_QUEST)["completed"] = true
+	add_reputation(town_id, KNIGHT_CHALLENGE_REP)
+	_sync_to_global()
+	return true
+
+
+func _knight_stage_eligible(town_id: String) -> bool:
 	return TownRegistry.has_knight(town_id) \
-		and String(state.get("knight_status", "")) == KNIGHT_RULING \
+		and String(get_state(town_id).get("knight_status", "")) == KNIGHT_RULING \
 		and get_reputation(town_id) >= REP_OATH_THRESHOLD
+
+
+## The honor duel unlocks only after the challenge quest is finished.
+func can_offer_knight_oath(town_id: String) -> bool:
+	return _knight_stage_eligible(town_id) and is_knight_challenge_complete(town_id)
 
 
 func set_ruler_player(town_id: String, via_conquest: bool) -> void:
@@ -382,7 +485,7 @@ func _all_town_ids() -> Array:
 	var ids: Array = TownRegistry.town_ids().duplicate()
 	for key in global.town_states.keys():
 		var key_str := String(key)
-		if key_str.begins_with("_") or ids.has(key_str):
+		if key_str.is_empty() or key_str.begins_with("_") or ids.has(key_str):
 			continue
 		ids.append(key_str)
 	return ids
@@ -523,8 +626,16 @@ func rebuild_building(town_id: String, index: int) -> bool:
 	state["building_damage"] = damage
 	building_state_changed.emit(town_id, index)
 	if get_stance(town_id) == STANCE_RAZED and not _razed_condition_met(town_id):
+		# DESIGN section 4: rebuilt towns return to the stance they held before
+		# they burned (a ruled town stays yours, a friendly town stays friendly).
+		var restored := String(state.get("pre_razed_stance", ""))
+		if restored.is_empty() or restored == STANCE_RAZED:
+			restored = STANCE_NEUTRAL
 		state["pre_razed_stance"] = ""
-		_set_stance(town_id, STANCE_NEUTRAL)
+		if restored == STANCE_RULED:
+			# The treasury clocks stopped while the town was ash; do not back-pay.
+			_stamp_tax_time(state, _current_world_days(), _play_time_now())
+		_set_stance(town_id, restored)
 		var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 		global.queue_tutorial_text("%s rises from the ashes!" % town_name)
 	_sync_to_global()
@@ -542,13 +653,21 @@ func can_start_raid(town_id: String) -> bool:
 	return now - int(state.get("last_raid_unix", 0)) >= RAID_MIN_INTERVAL_SECONDS
 
 
-func notify_raid_started(town_id: String) -> void:
+## `announce` is false while a warband is still marching unseen: without a
+## watchtower the town only learns of the raid when the raiders arrive, and the
+## director calls announce_raid() then.
+func notify_raid_started(town_id: String, announce: bool = true) -> void:
 	var state := get_state(town_id)
 	state["last_raid_unix"] = int(Time.get_unix_time_from_system())
 	raid_started.emit(town_id)
+	if announce:
+		announce_raid(town_id)
+	_sync_to_global()
+
+
+func announce_raid(town_id: String) -> void:
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("Barbarians are attacking %s!" % town_name)
-	_sync_to_global()
 
 
 func notify_raid_ended(town_id: String, town_survived: bool, player_helped: bool) -> void:
@@ -560,16 +679,44 @@ func notify_raid_ended(town_id: String, town_survived: bool, player_helped: bool
 	_sync_to_global()
 
 
-func begin_occupation(town_id: String) -> void:
+## `occupier_count` persists how many raiders garrison the town so the garrison
+## survives scene changes: the live warband nodes are freed on scene exit, and
+## the raid director respawns this many barbarians the next time the region
+## loads (see raid_director._restore_garrisons).
+func begin_occupation(town_id: String, occupier_count: int = 0) -> void:
 	var state := get_state(town_id)
 	var stance := String(state.get("stance", STANCE_NEUTRAL))
 	if stance == STANCE_OCCUPIED:
 		return
 	state["pre_occupation_stance"] = stance
 	state["treasury"] = 0
+	state["occupiers_remaining"] = maxi(0, occupier_count)
 	_set_stance(town_id, STANCE_OCCUPIED)
 	var town_name := String(TownRegistry.get_town(town_id).get("name", town_id))
 	global.queue_tutorial_text("Barbarians have seized %s! Drive them out to free it." % town_name)
+	_sync_to_global()
+
+
+func get_occupiers_remaining(town_id: String) -> int:
+	return maxi(0, int(get_state(town_id).get("occupiers_remaining", 0)))
+
+
+func set_occupiers_remaining(town_id: String, count: int) -> void:
+	get_state(town_id)["occupiers_remaining"] = maxi(0, count)
+	_sync_to_global()
+
+
+## Called by the raid director whenever a garrisoning raider dies. The last one
+## down frees the town.
+func register_occupier_death(town_id: String) -> void:
+	if get_stance(town_id) != STANCE_OCCUPIED:
+		return
+	var state := get_state(town_id)
+	var remaining := maxi(0, get_occupiers_remaining(town_id) - 1)
+	state["occupiers_remaining"] = remaining
+	if remaining <= 0:
+		liberate(town_id)
+		return
 	_sync_to_global()
 
 
@@ -579,6 +726,7 @@ func liberate(town_id: String) -> void:
 		return
 	var restored := String(state.get("pre_occupation_stance", STANCE_NEUTRAL))
 	state["pre_occupation_stance"] = ""
+	state["occupiers_remaining"] = 0
 	# Restart the tax clocks so a liberated RULED town does not back-pay taxes
 	# for the occupation period (the barbarians looted the treasury).
 	_stamp_tax_time(state, _current_world_days(), _play_time_now())

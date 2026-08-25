@@ -8899,7 +8899,17 @@ func _remove_inventory_loot(item_id: String, amount: int = 1) -> int:
 	return 0
 
 func _get_adjusted_swordsmaster_cost(base_cost: int) -> int:
-	return maxi(1, int(round(float(base_cost) * global.get_social_trade_discount_multiplier())))
+	var cost := float(base_cost) * global.get_social_trade_discount_multiplier()
+	# Khaz Mordain forge-price work: relighting the Heartfurnace makes Borin's
+	# sword upgrades cheaper, but only inside the mountain hold.
+	var towns_node := get_node_or_null("/root/towns")
+	var tree := get_tree()
+	var scene_root: Node = tree.current_scene if tree != null else null
+	if towns_node != null and towns_node.has_method("get_quest_state") and scene_root != null \
+			and String(scene_root.scene_file_path) == "res://scenes/World/khaz_mordain.tscn" \
+			and bool((towns_node.call("get_quest_state", "khaz_mordain", "cold_anvil") as Dictionary).get("forge_relit", false)):
+		cost *= 0.85
+	return maxi(1, int(round(cost)))
 
 func _get_adjusted_swordsmaster_sell_value(base_value: int) -> int:
 	return maxi(1, int(round(float(base_value) * global.get_social_sell_bonus_multiplier())))
