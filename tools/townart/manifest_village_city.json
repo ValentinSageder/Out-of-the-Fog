@@ -1,0 +1,590 @@
+[
+  {
+    "file": "house_wood_a.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "two-storey timber house, plaster gable"
+  },
+  {
+    "file": "house_wood_a_burnt.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "burnt ruin of house_wood_a"
+  },
+  {
+    "file": "house_wood_b.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "timber house, slate roof, side door"
+  },
+  {
+    "file": "house_wood_b_burnt.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "burnt ruin of house_wood_b"
+  },
+  {
+    "file": "house_stone_a.png",
+    "w": 64,
+    "h": 88,
+    "tier": "village",
+    "kind": "tall fieldstone house, blue roof"
+  },
+  {
+    "file": "house_stone_a_burnt.png",
+    "w": 64,
+    "h": 88,
+    "tier": "village",
+    "kind": "burnt ruin of house_stone_a"
+  },
+  {
+    "file": "house_wood_c.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "plastered upper storey, green roof"
+  },
+  {
+    "file": "house_wood_c_burnt.png",
+    "w": 64,
+    "h": 80,
+    "tier": "village",
+    "kind": "burnt ruin of house_wood_c"
+  },
+  {
+    "file": "cottage_thatch.png",
+    "w": 64,
+    "h": 72,
+    "tier": "village",
+    "kind": "single-storey thatched cottage"
+  },
+  {
+    "file": "cottage_thatch_burnt.png",
+    "w": 64,
+    "h": 72,
+    "tier": "village",
+    "kind": "burnt ruin of cottage_thatch"
+  },
+  {
+    "file": "farmhouse.png",
+    "w": 80,
+    "h": 80,
+    "tier": "village",
+    "kind": "wide farmhouse with lean-to woodshed"
+  },
+  {
+    "file": "farmhouse_burnt.png",
+    "w": 80,
+    "h": 80,
+    "tier": "village",
+    "kind": "burnt ruin of farmhouse"
+  },
+  {
+    "file": "storehouse.png",
+    "w": 72,
+    "h": 72,
+    "tier": "village",
+    "kind": "plank storehouse with wide doors"
+  },
+  {
+    "file": "storehouse_burnt.png",
+    "w": 72,
+    "h": 72,
+    "tier": "village",
+    "kind": "burnt ruin of storehouse"
+  },
+  {
+    "file": "chapel_small.png",
+    "w": 56,
+    "h": 96,
+    "tier": "village",
+    "kind": "village chapel with bell tower"
+  },
+  {
+    "file": "chapel_small_burnt.png",
+    "w": 56,
+    "h": 96,
+    "tier": "village",
+    "kind": "burnt ruin of chapel_small"
+  },
+  {
+    "file": "fishmonger.png",
+    "w": 64,
+    "h": 64,
+    "tier": "village",
+    "kind": "fish shop with awning and drying rack"
+  },
+  {
+    "file": "fishmonger_burnt.png",
+    "w": 64,
+    "h": 64,
+    "tier": "village",
+    "kind": "burnt ruin of fishmonger"
+  },
+  {
+    "file": "barn.png",
+    "w": 96,
+    "h": 88,
+    "tier": "village",
+    "kind": "gambrel barn with hayloft and double doors"
+  },
+  {
+    "file": "barn_burnt.png",
+    "w": 96,
+    "h": 88,
+    "tier": "village",
+    "kind": "burnt ruin of barn"
+  },
+  {
+    "file": "windmill.png",
+    "w": 80,
+    "h": 128,
+    "tier": "village",
+    "kind": "stone windmill tower with gallery"
+  },
+  {
+    "file": "windmill_burnt.png",
+    "w": 80,
+    "h": 128,
+    "tier": "village",
+    "kind": "burnt ruin of windmill"
+  },
+  {
+    "file": "well.png",
+    "w": 32,
+    "h": 40,
+    "tier": "village",
+    "kind": "stone well with shingled canopy"
+  },
+  {
+    "file": "well_burnt.png",
+    "w": 32,
+    "h": 40,
+    "tier": "village",
+    "kind": "burnt ruin of well"
+  },
+  {
+    "file": "market_stall.png",
+    "w": 48,
+    "h": 48,
+    "tier": "village",
+    "kind": "striped market stall"
+  },
+  {
+    "file": "market_stall_burnt.png",
+    "w": 48,
+    "h": 48,
+    "tier": "village",
+    "kind": "burnt ruin of market_stall"
+  },
+  {
+    "file": "mine_entrance.png",
+    "w": 80,
+    "h": 72,
+    "tier": "village",
+    "kind": "timbered mine adit in a rock face"
+  },
+  {
+    "file": "mine_entrance_burnt.png",
+    "w": 80,
+    "h": 72,
+    "tier": "village",
+    "kind": "burnt ruin of mine_entrance"
+  },
+  {
+    "file": "smithy.png",
+    "w": 80,
+    "h": 80,
+    "tier": "village",
+    "kind": "smithy with open forge bay and anvil"
+  },
+  {
+    "file": "smithy_burnt.png",
+    "w": 80,
+    "h": 80,
+    "tier": "village",
+    "kind": "burnt ruin of smithy"
+  },
+  {
+    "file": "dock_house.png",
+    "w": 72,
+    "h": 72,
+    "tier": "village",
+    "kind": "stilted dock house over water"
+  },
+  {
+    "file": "dock_house_burnt.png",
+    "w": 72,
+    "h": 72,
+    "tier": "village",
+    "kind": "burnt ruin of dock_house"
+  },
+  {
+    "file": "lighthouse.png",
+    "w": 48,
+    "h": 112,
+    "tier": "village",
+    "kind": "banded lighthouse with lit lantern"
+  },
+  {
+    "file": "lighthouse_burnt.png",
+    "w": 48,
+    "h": 112,
+    "tier": "village",
+    "kind": "burnt ruin of lighthouse"
+  },
+  {
+    "file": "windmill_blades.png",
+    "w": 64,
+    "h": 64,
+    "tier": "village",
+    "kind": "windmill sails, centred for runtime rotation"
+  },
+  {
+    "file": "windmill_blades_burnt.png",
+    "w": 64,
+    "h": 64,
+    "tier": "village",
+    "kind": "burnt windmill sails"
+  },
+  {
+    "file": "town_hall.png",
+    "w": 96,
+    "h": 104,
+    "tier": "city",
+    "kind": "civic hall with clock gable and porch"
+  },
+  {
+    "file": "town_hall_burnt.png",
+    "w": 96,
+    "h": 104,
+    "tier": "city",
+    "kind": "burnt ruin of town_hall"
+  },
+  {
+    "file": "guild_hall.png",
+    "w": 96,
+    "h": 96,
+    "tier": "city",
+    "kind": "guild hall with paired banners"
+  },
+  {
+    "file": "guild_hall_burnt.png",
+    "w": 96,
+    "h": 96,
+    "tier": "city",
+    "kind": "burnt ruin of guild_hall"
+  },
+  {
+    "file": "temple.png",
+    "w": 96,
+    "h": 112,
+    "tier": "city",
+    "kind": "columned temple with pediment"
+  },
+  {
+    "file": "temple_burnt.png",
+    "w": 96,
+    "h": 112,
+    "tier": "city",
+    "kind": "burnt ruin of temple"
+  },
+  {
+    "file": "courthouse.png",
+    "w": 96,
+    "h": 96,
+    "tier": "city",
+    "kind": "courthouse portico with scales"
+  },
+  {
+    "file": "courthouse_burnt.png",
+    "w": 96,
+    "h": 96,
+    "tier": "city",
+    "kind": "burnt ruin of courthouse"
+  },
+  {
+    "file": "bathhouse.png",
+    "w": 88,
+    "h": 80,
+    "tier": "city",
+    "kind": "domed bathhouse arcade"
+  },
+  {
+    "file": "bathhouse_burnt.png",
+    "w": 88,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of bathhouse"
+  },
+  {
+    "file": "manor_a.png",
+    "w": 88,
+    "h": 104,
+    "tier": "city",
+    "kind": "stone manor with columned entry"
+  },
+  {
+    "file": "manor_a_burnt.png",
+    "w": 88,
+    "h": 104,
+    "tier": "city",
+    "kind": "burnt ruin of manor_a"
+  },
+  {
+    "file": "manor_b.png",
+    "w": 88,
+    "h": 104,
+    "tier": "city",
+    "kind": "half-timbered manor with turret"
+  },
+  {
+    "file": "manor_b_burnt.png",
+    "w": 88,
+    "h": 104,
+    "tier": "city",
+    "kind": "burnt ruin of manor_b"
+  },
+  {
+    "file": "inn.png",
+    "w": 88,
+    "h": 96,
+    "tier": "city",
+    "kind": "three-storey inn with hanging sign"
+  },
+  {
+    "file": "inn_burnt.png",
+    "w": 88,
+    "h": 96,
+    "tier": "city",
+    "kind": "burnt ruin of inn"
+  },
+  {
+    "file": "tavern.png",
+    "w": 80,
+    "h": 88,
+    "tier": "city",
+    "kind": "tavern with barrels and bench"
+  },
+  {
+    "file": "tavern_burnt.png",
+    "w": 80,
+    "h": 88,
+    "tier": "city",
+    "kind": "burnt ruin of tavern"
+  },
+  {
+    "file": "bakery.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "bakery shopfront with oven stacks"
+  },
+  {
+    "file": "bakery_burnt.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of bakery"
+  },
+  {
+    "file": "butcher.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "butcher shop with hanging meat"
+  },
+  {
+    "file": "butcher_burnt.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of butcher"
+  },
+  {
+    "file": "apothecary.png",
+    "w": 72,
+    "h": 88,
+    "tier": "city",
+    "kind": "apothecary bay of bottles"
+  },
+  {
+    "file": "apothecary_burnt.png",
+    "w": 72,
+    "h": 88,
+    "tier": "city",
+    "kind": "burnt ruin of apothecary"
+  },
+  {
+    "file": "tailor.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "tailor shop with cloth bolts"
+  },
+  {
+    "file": "tailor_burnt.png",
+    "w": 72,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of tailor"
+  },
+  {
+    "file": "brewery.png",
+    "w": 80,
+    "h": 88,
+    "tier": "city",
+    "kind": "brewery with copper mash tun"
+  },
+  {
+    "file": "brewery_burnt.png",
+    "w": 80,
+    "h": 88,
+    "tier": "city",
+    "kind": "burnt ruin of brewery"
+  },
+  {
+    "file": "barracks.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "barracks with weapon rack"
+  },
+  {
+    "file": "barracks_burnt.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of barracks"
+  },
+  {
+    "file": "stable.png",
+    "w": 88,
+    "h": 72,
+    "tier": "city",
+    "kind": "stable with three stall bays"
+  },
+  {
+    "file": "stable_burnt.png",
+    "w": 88,
+    "h": 72,
+    "tier": "city",
+    "kind": "burnt ruin of stable"
+  },
+  {
+    "file": "warehouse.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "warehouse with cargo doors"
+  },
+  {
+    "file": "warehouse_burnt.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of warehouse"
+  },
+  {
+    "file": "granary.png",
+    "w": 72,
+    "h": 96,
+    "tier": "city",
+    "kind": "granary raised on staddle stones"
+  },
+  {
+    "file": "granary_burnt.png",
+    "w": 72,
+    "h": 96,
+    "tier": "city",
+    "kind": "burnt ruin of granary"
+  },
+  {
+    "file": "watchtower.png",
+    "w": 48,
+    "h": 96,
+    "tier": "city",
+    "kind": "crenellated watchtower"
+  },
+  {
+    "file": "watchtower_burnt.png",
+    "w": 48,
+    "h": 96,
+    "tier": "city",
+    "kind": "burnt ruin of watchtower"
+  },
+  {
+    "file": "fort_keep.png",
+    "w": 128,
+    "h": 136,
+    "tier": "city",
+    "kind": "fortress keep with corner turrets"
+  },
+  {
+    "file": "fort_keep_burnt.png",
+    "w": 128,
+    "h": 136,
+    "tier": "city",
+    "kind": "burnt ruin of fort_keep"
+  },
+  {
+    "file": "fort_gate.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "fortified gatehouse with portcullis"
+  },
+  {
+    "file": "fort_gate_burnt.png",
+    "w": 96,
+    "h": 80,
+    "tier": "city",
+    "kind": "burnt ruin of fort_gate"
+  },
+  {
+    "file": "fort_tower.png",
+    "w": 48,
+    "h": 88,
+    "tier": "city",
+    "kind": "fortress corner tower"
+  },
+  {
+    "file": "fort_tower_burnt.png",
+    "w": 48,
+    "h": 88,
+    "tier": "city",
+    "kind": "burnt ruin of fort_tower"
+  },
+  {
+    "file": "fort_wall_h.png",
+    "w": 32,
+    "h": 48,
+    "tier": "city",
+    "kind": "curtain wall, tiles horizontally"
+  },
+  {
+    "file": "fort_wall_h_burnt.png",
+    "w": 32,
+    "h": 48,
+    "tier": "city",
+    "kind": "burnt ruin of fort_wall_h"
+  },
+  {
+    "file": "fort_wall_v.png",
+    "w": 32,
+    "h": 64,
+    "tier": "city",
+    "kind": "curtain wall run, tiles vertically"
+  },
+  {
+    "file": "fort_wall_v_burnt.png",
+    "w": 32,
+    "h": 64,
+    "tier": "city",
+    "kind": "burnt ruin of fort_wall_v"
+  }
+]

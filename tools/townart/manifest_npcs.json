@@ -1,0 +1,202 @@
+[
+  {
+    "file": "char_farmer_m.png",
+    "kind": "straw-hatted field hand in green",
+    "role": "folk"
+  },
+  {
+    "file": "char_farmer_f.png",
+    "kind": "blonde farm wife, red kerchief and apron",
+    "role": "folk"
+  },
+  {
+    "file": "char_miner_m.png",
+    "kind": "sooty pit miner with a cap lamp",
+    "role": "folk"
+  },
+  {
+    "file": "char_fisher_f.png",
+    "kind": "teal oilskin hood and cape",
+    "role": "folk"
+  },
+  {
+    "file": "char_villager_elder.png",
+    "kind": "white-bearded elder in a brown robe",
+    "role": "folk"
+  },
+  {
+    "file": "char_baker.png",
+    "kind": "flour-white cap and apron over flax",
+    "role": "folk"
+  },
+  {
+    "file": "char_butcher.png",
+    "kind": "bald butcher, bloodied apron",
+    "role": "folk"
+  },
+  {
+    "file": "char_innkeeper.png",
+    "kind": "portly innkeeper, sackcloth apron",
+    "role": "folk"
+  },
+  {
+    "file": "char_tailor.png",
+    "kind": "violet tailor in a fitted cap",
+    "role": "folk"
+  },
+  {
+    "file": "char_apothecary.png",
+    "kind": "hooded apothecary in forest green",
+    "role": "folk"
+  },
+  {
+    "file": "char_priest.png",
+    "kind": "tonsured priest, cream robe and gold stole",
+    "role": "folk"
+  },
+  {
+    "file": "char_scholar.png",
+    "kind": "silver scholar under a flat academic cap",
+    "role": "folk"
+  },
+  {
+    "file": "char_herbalist.png",
+    "kind": "auburn herbalist crowned with leaves",
+    "role": "folk"
+  },
+  {
+    "file": "char_stablehand.png",
+    "kind": "ginger stablehand in a flat cap",
+    "role": "folk"
+  },
+  {
+    "file": "char_child.png",
+    "kind": "small child in a bright smock",
+    "role": "folk"
+  },
+  {
+    "file": "char_beggar.png",
+    "kind": "ragged beggar under a grey hood",
+    "role": "folk"
+  },
+  {
+    "file": "char_bard.png",
+    "kind": "bard in crimson and gold with a plumed cap",
+    "role": "folk"
+  },
+  {
+    "file": "char_sailor.png",
+    "kind": "dark-skinned sailor in a blue knit cap",
+    "role": "folk"
+  },
+  {
+    "file": "char_fishwife.png",
+    "kind": "fishwife in a blue kerchief and apron",
+    "role": "folk"
+  },
+  {
+    "file": "char_knight.png",
+    "kind": "closed steel great helm, red cloak",
+    "role": "martial"
+  },
+  {
+    "file": "char_barbarian.png",
+    "kind": "bare-chested axeman in a fur mantle",
+    "role": "martial"
+  },
+  {
+    "file": "char_barbarian_chief.png",
+    "kind": "horned war-helm and fur mantle",
+    "role": "martial"
+  },
+  {
+    "file": "char_royal_guard.png",
+    "kind": "blue and gold parade guard",
+    "role": "martial"
+  },
+  {
+    "file": "char_militia.png",
+    "kind": "levy militiaman, iron skullcap and gambeson",
+    "role": "martial"
+  },
+  {
+    "file": "char_city_guard.png",
+    "kind": "kettle helm over a blue tabard",
+    "role": "martial"
+  },
+  {
+    "file": "char_archer.png",
+    "kind": "green-hooded archer with a feather",
+    "role": "martial"
+  },
+  {
+    "file": "char_mercenary.png",
+    "kind": "scarred sellsword in a red bandana",
+    "role": "martial"
+  },
+  {
+    "file": "char_barbarian_raider.png",
+    "kind": "flaxen-maned raider, blue warpaint",
+    "role": "martial"
+  },
+  {
+    "file": "char_squire.png",
+    "kind": "young squire in an oversized red tabard",
+    "role": "martial"
+  },
+  {
+    "file": "char_merchant.png",
+    "kind": "travelling merchant, purple coat and pack",
+    "role": "noble"
+  },
+  {
+    "file": "char_venetian_noble.png",
+    "kind": "the doge: corno ducale and gold brocade",
+    "role": "noble"
+  },
+  {
+    "file": "char_dwarf.png",
+    "kind": "stout dwarf, ringed braid and iron cap",
+    "role": "noble"
+  },
+  {
+    "file": "char_emperor.png",
+    "kind": "crowned emperor in crimson and gold",
+    "role": "noble"
+  },
+  {
+    "file": "char_noble_drachenstein.png",
+    "kind": "silver-haired noble in blue and steel",
+    "role": "noble"
+  },
+  {
+    "file": "char_gondolier.png",
+    "kind": "gondolier in a ribboned straw hat",
+    "role": "noble"
+  },
+  {
+    "file": "char_doge_councillor.png",
+    "kind": "councillor in scarlet with a black cap",
+    "role": "noble"
+  },
+  {
+    "file": "char_dwarf_smith.png",
+    "kind": "soot-stained dwarf smith in a leather apron",
+    "role": "noble"
+  },
+  {
+    "file": "char_dwarf_king.png",
+    "kind": "crowned dwarf king, white braid and purple",
+    "role": "noble"
+  },
+  {
+    "file": "char_noble_falkenrath.png",
+    "kind": "falcon-house noble in green and silver",
+    "role": "noble"
+  },
+  {
+    "file": "char_court_lady.png",
+    "kind": "court lady in a violet gown and rose veil",
+    "role": "noble"
+  }
+]

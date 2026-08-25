@@ -1,0 +1,366 @@
+[
+  {
+    "file": "vel_canal_house_a.png",
+    "w": 56,
+    "h": 116,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_b.png",
+    "w": 52,
+    "h": 108,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_c.png",
+    "w": 60,
+    "h": 124,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_d.png",
+    "w": 48,
+    "h": 100,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_e.png",
+    "w": 64,
+    "h": 120,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_f.png",
+    "w": 52,
+    "h": 112,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_g.png",
+    "w": 58,
+    "h": 104,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_canal_house_h.png",
+    "w": 54,
+    "h": 128,
+    "kind": "narrow canal-front town house",
+    "role": "house"
+  },
+  {
+    "file": "vel_palazzo_a.png",
+    "w": 96,
+    "h": 140,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_palazzo_b.png",
+    "w": 88,
+    "h": 132,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_palazzo_c.png",
+    "w": 104,
+    "h": 148,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_palazzo_d.png",
+    "w": 92,
+    "h": 128,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_palazzo_e.png",
+    "w": 112,
+    "h": 152,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_palazzo_f.png",
+    "w": 84,
+    "h": 124,
+    "kind": "grand canal palace with piano nobile loggia",
+    "role": "palazzo"
+  },
+  {
+    "file": "vel_doge_palace.png",
+    "w": 192,
+    "h": 168,
+    "kind": "the Doge's palace, seat of the Serene Council",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_basilica.png",
+    "w": 168,
+    "h": 152,
+    "kind": "domed golden basilica on the great plaza",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_campanile.png",
+    "w": 52,
+    "h": 192,
+    "kind": "brick bell tower with verdigris spire",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_customs_house.png",
+    "w": 144,
+    "h": 104,
+    "kind": "sea customs hall with the golden globe turret",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_arsenal_gate.png",
+    "w": 144,
+    "h": 124,
+    "kind": "fortified arsenal water gate",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_clocktower.png",
+    "w": 88,
+    "h": 152,
+    "kind": "zodiac clock tower over a passage arch",
+    "role": "landmark"
+  },
+  {
+    "file": "vel_bridge_small.png",
+    "w": 80,
+    "h": 56,
+    "kind": "plain stone footbridge",
+    "role": "bridge"
+  },
+  {
+    "file": "vel_bridge_arch.png",
+    "w": 104,
+    "h": 72,
+    "kind": "balustraded marble arch bridge",
+    "role": "bridge"
+  },
+  {
+    "file": "vel_bridge_grand.png",
+    "w": 168,
+    "h": 96,
+    "kind": "grand bridge lined with arcaded shops",
+    "role": "bridge"
+  },
+  {
+    "file": "vel_bridge_covered.png",
+    "w": 120,
+    "h": 96,
+    "kind": "enclosed bridge of sighs",
+    "role": "bridge"
+  },
+  {
+    "file": "vel_arcade_a.png",
+    "w": 96,
+    "h": 88,
+    "kind": "arcaded plaza range",
+    "role": "civic"
+  },
+  {
+    "file": "vel_arcade_b.png",
+    "w": 96,
+    "h": 88,
+    "kind": "arcaded plaza range",
+    "role": "civic"
+  },
+  {
+    "file": "vel_arcade_c.png",
+    "w": 112,
+    "h": 96,
+    "kind": "arcaded plaza range",
+    "role": "civic"
+  },
+  {
+    "file": "vel_arcade_d.png",
+    "w": 112,
+    "h": 96,
+    "kind": "arcaded plaza range",
+    "role": "civic"
+  },
+  {
+    "file": "vel_loggia.png",
+    "w": 128,
+    "h": 88,
+    "kind": "open marble loggia on the piazza",
+    "role": "civic"
+  },
+  {
+    "file": "vel_council_hall.png",
+    "w": 152,
+    "h": 128,
+    "kind": "hall of the Serene Council",
+    "role": "civic"
+  },
+  {
+    "file": "vel_courthouse.png",
+    "w": 128,
+    "h": 116,
+    "kind": "courthouse with fishtail merlons",
+    "role": "civic"
+  },
+  {
+    "file": "vel_guild_house_a.png",
+    "w": 72,
+    "h": 116,
+    "kind": "merchant guild house with a shop arcade",
+    "role": "trade"
+  },
+  {
+    "file": "vel_guild_house_b.png",
+    "w": 68,
+    "h": 112,
+    "kind": "merchant guild house with a shop arcade",
+    "role": "trade"
+  },
+  {
+    "file": "vel_guild_house_c.png",
+    "w": 76,
+    "h": 120,
+    "kind": "merchant guild house with a shop arcade",
+    "role": "trade"
+  },
+  {
+    "file": "vel_guild_house_d.png",
+    "w": 64,
+    "h": 108,
+    "kind": "merchant guild house with a shop arcade",
+    "role": "trade"
+  },
+  {
+    "file": "vel_guild_house_e.png",
+    "w": 80,
+    "h": 124,
+    "kind": "merchant guild house with a shop arcade",
+    "role": "trade"
+  },
+  {
+    "file": "vel_glassworks.png",
+    "w": 96,
+    "h": 112,
+    "kind": "glass furnace with kiln chimneys",
+    "role": "trade"
+  },
+  {
+    "file": "vel_mask_shop.png",
+    "w": 64,
+    "h": 108,
+    "kind": "carnival mask maker's shop",
+    "role": "trade"
+  },
+  {
+    "file": "vel_silk_house.png",
+    "w": 76,
+    "h": 120,
+    "kind": "silk merchant's house with dyed bolts on show",
+    "role": "trade"
+  },
+  {
+    "file": "vel_spice_house.png",
+    "w": 72,
+    "h": 112,
+    "kind": "spice importer over a canal loading arch",
+    "role": "trade"
+  },
+  {
+    "file": "vel_bank.png",
+    "w": 96,
+    "h": 116,
+    "kind": "banco with a columned marble front",
+    "role": "trade"
+  },
+  {
+    "file": "vel_boathouse.png",
+    "w": 112,
+    "h": 104,
+    "kind": "gondola boathouse with a full-height water arch",
+    "role": "water"
+  },
+  {
+    "file": "vel_gondola_dock.png",
+    "w": 112,
+    "h": 80,
+    "kind": "pontoon dock, ferry shelter and moored gondolas",
+    "role": "water"
+  },
+  {
+    "file": "vel_warehouse_a.png",
+    "w": 112,
+    "h": 112,
+    "kind": "fondaco goods warehouse with loading hoist",
+    "role": "water"
+  },
+  {
+    "file": "vel_warehouse_b.png",
+    "w": 128,
+    "h": 104,
+    "kind": "wide canal-side warehouse",
+    "role": "water"
+  },
+  {
+    "file": "vel_fish_market.png",
+    "w": 128,
+    "h": 96,
+    "kind": "open gothic fish market loggia",
+    "role": "water"
+  },
+  {
+    "file": "vel_water_gate.png",
+    "w": 104,
+    "h": 112,
+    "kind": "portcullised canal gate between turrets",
+    "role": "water"
+  },
+  {
+    "file": "vel_villa_a.png",
+    "w": 88,
+    "h": 104,
+    "kind": "low garden villa on a paved campo",
+    "role": "fill"
+  },
+  {
+    "file": "vel_villa_b.png",
+    "w": 80,
+    "h": 100,
+    "kind": "flat-roofed villa with a roof terrace",
+    "role": "fill"
+  },
+  {
+    "file": "vel_villa_c.png",
+    "w": 84,
+    "h": 108,
+    "kind": "three-storey villa off the canal",
+    "role": "fill"
+  },
+  {
+    "file": "vel_tenement_a.png",
+    "w": 72,
+    "h": 136,
+    "kind": "tall stacked tenement over the water",
+    "role": "fill"
+  },
+  {
+    "file": "vel_tenement_b.png",
+    "w": 68,
+    "h": 132,
+    "kind": "narrow tenement with an altana",
+    "role": "fill"
+  }
+]
