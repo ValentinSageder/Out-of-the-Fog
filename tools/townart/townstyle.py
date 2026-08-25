@@ -949,3 +949,152 @@ def building_topdown(w, h, *, roof=ROOF_RED, wall="timber", lower="cobble",
 
     outline(img)
     return img
+
+
+# ---------------------------------------------------------------------------
+# Spitzdach — steep pointed roofs
+# ---------------------------------------------------------------------------
+# A Spitzdach reads through a sharp apex and a steep pitch, so the roof must
+# take most of the sprite's height and come to an actual point rather than a
+# broad flat ridge. Two forms are provided: a front-facing gable (the apex
+# points at the camera, strongest "pointed" read) and a steep side ridge.
+
+def spitz_roof(img, x, y, w, h, ramp, seed=0, course_h=4, scale_w=6,
+               eaves=2) -> None:
+    """Front-facing steep gable: apex at top centre, two slopes to the eaves.
+
+    `eaves` widens the bottom courses outward so the roof visibly overhangs
+    the wall beneath it, the way a steep village roof does.
+    """
+    rng = random.Random(seed)
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    cx = x + w // 2
+
+    for row in range(h):
+        t = row / float(max(1, h - 1))
+        half = t * (w / 2.0)
+        if row >= h - eaves:                      # flared eave at the bottom
+            half += (row - (h - eaves - 1)) * 1.5
+        x0 = int(round(cx - half))
+        x1 = int(round(cx + half))
+        if x1 < x0:
+            x0 = x1 = cx
+        yy = y + row
+        course = row // course_h
+        base = ramp[2] if course % 2 == 0 else ramp[1]
+        hline(img, x0, x1, yy, base)
+        if row % course_h == 0:                   # lit top of each course
+            hline(img, x0, x1, yy, ramp[3])
+        if row % course_h == course_h - 1:        # shingle lip
+            hline(img, x0, x1, yy, ramp[0])
+        off = (scale_w // 2) if course % 2 else 0
+        for sx in range(x0 + off, x1, scale_w):   # staggered shingle seams
+            if row % course_h == course_h - 1:
+                continue                          # lip row stays unbroken
+            px(img, sx, yy, ramp[0])
+            if sx + 1 <= x1:
+                px(img, sx + 1, yy, ramp[3])
+        px(img, x0, yy, ramp[0])                  # crisp slope edges
+        px(img, x1, yy, ramp[0])
+        if x1 - x0 > 3:                           # highlight just inside them
+            px(img, x0 + 1, yy, ramp[3] if row % course_h else ramp[4])
+
+    # Deepen the left slope so the roof reads as a solid volume, lit from the
+    # upper right. Split on the apex line, not the canvas centre.
+    for row in range(h):
+        t = row / float(max(1, h - 1))
+        half = t * (w / 2.0)
+        if row >= h - eaves:
+            half += (row - (h - eaves - 1)) * 1.5
+        yy = y + row
+        for xx in range(int(round(cx - half)), cx):
+            if 0 <= xx < img.width and img.getpixel((xx, yy))[3] >= 200:
+                r, g, b, a = img.getpixel((xx, yy))
+                img.putpixel((xx, yy), (int(r * 0.82), int(g * 0.82),
+                                        int(b * 0.82), 255))
+    # apex ridge line, brightest pixel in the sprite
+    vline(img, cx, y, y + min(h - 1, 3), ramp[4])
+    px(img, cx, y, ramp[0])
+
+
+def building_spitz(w, h, *, roof=ROOF_RED, wall="timber", lower="cobble",
+                   roof_frac=0.68, windows=2, lit_window=True, door_w=12,
+                   chimneys=1, seed=0, ledge=True, gable_window=True,
+                   awning_front=False, sign=False, banner_ramp=None,
+                   wall_ramp=WOOD_PALE):
+    """Top-down village house with a steep pointed roof (Spitzdach).
+
+    Same canvas conventions as `building()` / `building_topdown()`, so all
+    three are interchangeable at identical sizes.
+    """
+    img = canvas(w, h)
+    roof_h = max(14, int(h * roof_frac))
+    inset = max(3, (w - int(w * 0.78)) // 2)
+    body_x, body_w = inset, w - inset * 2
+    ledge_h = 2 if ledge else 0
+    wall_y = roof_h
+    wall_h = h - roof_h - ledge_h - 1
+
+    drop_shadow(img, w // 2, h - 2, body_w // 2 + 2)
+
+    if wall_h > 3:
+        low_ramp = {"cobble": COBBLE, "stone": STONE_GREY, "dark": STONE_DARK,
+                    "marble": MARBLE, "brick": DIRT}.get(lower, COBBLE)
+        if wall == "timber":
+            timber_wall(img, body_x, wall_y, body_w, wall_h, seed=seed + 1,
+                        ramp=wall_ramp)
+        elif wall == "plaster":
+            plaster_wall(img, body_x, wall_y, body_w, wall_h, seed=seed + 1)
+        elif wall == "plank":
+            plank_wall(img, body_x, wall_y, body_w, wall_h, WOOD, seed=seed + 1)
+        elif wall == "marble":
+            brick_wall(img, body_x, wall_y, body_w, wall_h, MARBLE,
+                       seed=seed + 1, bw=9, bh=5)
+        else:
+            cobble_wall(img, body_x, wall_y, body_w, wall_h, low_ramp,
+                        seed=seed + 1)
+
+    if ledge:
+        foundation_ledge(img, body_x - 1, h - 1 - ledge_h, body_w + 2)
+
+    spitz_roof(img, 0, 0, w, roof_h, roof, seed=seed + 2)
+    shade_band(img, body_x, wall_y, body_w, 2, strength=2)
+
+    # A small window up in the gable is the signature detail of these roofs.
+    if gable_window and roof_h > 26:
+        gw, gh = 7, 7
+        gx = w // 2 - gw // 2
+        gy = roof_h - gh - max(4, roof_h // 6)
+        window(img, gx, gy, gw, gh, lit=lit_window)
+
+    door_h = min(wall_h - 1, 14)
+    if door_w > 0 and door_h >= 7:
+        dx = w // 2 - door_w // 2
+        door(img, dx, h - 1 - ledge_h - door_h, door_w, door_h)
+        if windows > 0 and wall_h >= 10:
+            wwd = 7
+            wy = wall_y + max(2, (wall_h - 8) // 2)
+            if dx - body_x - 4 >= wwd:
+                window(img, body_x + 3, wy, wwd, 8, lit=False)
+            if (body_x + body_w) - (dx + door_w) - 4 >= wwd and windows > 1:
+                window(img, body_x + body_w - 3 - wwd, wy, wwd, 8, lit=False)
+
+    for i in range(chimneys):
+        # Sit the stack on the slope: at height t the gable spans only
+        # cx +/- t*w/2, so anchor it inside that span or it floats in the air.
+        t = 0.66
+        cw = 6
+        span = t * (w / 2.0)
+        side = 1 if i == 0 else -1
+        cx = int(w // 2 + side * span * 0.62) - cw // 2
+        cy = max(1, int(roof_h * t) - max(8, roof_h // 3))
+        chimney(img, cx, cy, cw, max(8, roof_h // 3), seed=seed + 7)
+    if awning_front:
+        awning(img, body_x, wall_y - 2, body_w, 6)
+    if sign:
+        sign_board(img, max(1, body_x - 4), wall_y + 2)
+    if banner_ramp and wall_h > 8:
+        banner(img, body_x + 2, wall_y + 2, 6, wall_h - 4, banner_ramp, GOLD[3])
+
+    outline(img)
+    return img
