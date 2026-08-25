@@ -130,6 +130,7 @@ var gail_tutorial_stage: int = 0
 var gail_intro_complete: bool = false
 var cave_lantern_lit: bool = false
 var cave_slime_king_defeated: bool = false
+var great_fog_defeated: bool = false
 var tutorial_queue: Array[String] = []
 var pending_respawn_death_prompt: bool = false
 var coins: int = 0
@@ -421,6 +422,7 @@ func reset_all_progress() -> void:
 	gail_intro_complete = false
 	cave_lantern_lit = false
 	cave_slime_king_defeated = false
+	great_fog_defeated = false
 	tutorial_queue.clear()
 	pending_respawn_death_prompt = false
 	coins = 0
@@ -784,6 +786,7 @@ func _serialize_state() -> Dictionary:
 		"gail_intro_complete": gail_intro_complete,
 		"cave_lantern_lit": cave_lantern_lit,
 		"cave_slime_king_defeated": cave_slime_king_defeated,
+		"great_fog_defeated": great_fog_defeated,
 		"pending_respawn_death_prompt": pending_respawn_death_prompt,
 		"coins": coins,
 		"taro_highest_defeated_level": taro_highest_defeated_level,
@@ -850,6 +853,7 @@ func load_from_disk() -> void:
 	gail_intro_complete = bool(state.get("gail_intro_complete", false))
 	cave_lantern_lit = bool(state.get("cave_lantern_lit", false))
 	cave_slime_king_defeated = bool(state.get("cave_slime_king_defeated", false))
+	great_fog_defeated = bool(state.get("great_fog_defeated", false))
 	pending_respawn_death_prompt = bool(state.get("pending_respawn_death_prompt", false))
 	coins = int(state.get("coins", 0))
 	taro_highest_defeated_level = int(state.get("taro_highest_defeated_level", 0))

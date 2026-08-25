@@ -23,6 +23,7 @@ const MERCHANT_SCENE_PATH := "res://scenes/Town/traveling_merchant.tscn"
 const VILLAGER_SCENE_PATH := "res://scenes/Town/villager_npc.tscn"
 const TOWN_UI_SCRIPT_PATH := "res://scripts/town/town_ui.gd"
 const ART_DIR := "res://art/Towns/generated/"
+const FIRST_ACT_STORY := preload("res://scripts/farmlands_intro_story.gd")
 
 const MUSIC_PATHS: Array[String] = [
 	"res://music/path_1.mp3",
@@ -137,6 +138,7 @@ func _ready() -> void:
 	_build_towns()
 	_setup_raid_director()
 	_setup_merchants()
+	_setup_first_act_story()
 	_setup_transitions()
 	_setup_ferry()
 	_ensure_spawn_root()
@@ -144,6 +146,11 @@ func _ready() -> void:
 	_setup_slime_timer()
 	_handle_first_visit()
 	call_deferred("_apply_pending_spawn_marker")
+
+func _setup_first_act_story() -> void:
+	var story := FIRST_ACT_STORY.new()
+	story.name = "FirstActStory"
+	_ysort_layer.add_child(story)
 
 
 func _process(_delta: float) -> void:
@@ -667,6 +674,10 @@ func _on_east_gate_body_entered(body: Node2D) -> void:
 
 func _on_north_gate_body_entered(body: Node2D) -> void:
 	if not _is_player_body(body) or _transition_started:
+		return
+	var story := _ysort_layer.get_node_or_null("FirstActStory")
+	if story != null and story.has_method("can_enter_hohenfels") and not bool(story.call("can_enter_hohenfels")):
+		_bounce_player(Vector2(0.0, 96.0), "The royal road is too dangerous alone. Relight Halmstead's mine-road and escort Merchant Odo.")
 		return
 	if not ResourceLoader.exists(SCENE_HOHENFELS):
 		_bounce_player(Vector2(0.0, 96.0), "The royal gate stands open, but the road to Hohenfels is not laid yet.")

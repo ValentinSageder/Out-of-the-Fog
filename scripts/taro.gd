@@ -214,6 +214,21 @@ func set_scarlet_endboss(enabled: bool = true) -> void:
 	if _initialized:
 		_refresh_scarlet_endboss_appearance()
 
+func configure_scarlet_from_stat_snapshot(snapshot: Dictionary) -> void:
+	# The Great Fog mirrors exactly one half of the hero as they were before the
+	# severing.  Assign runtime values after normal Taro scaling so difficulty
+	# multipliers cannot silently change the promised 50/50 duel.
+	if snapshot.is_empty():
+		return
+	current_max_health = maxi(1, int(round(float(snapshot.get("max_health", 2)) * 0.5)))
+	current_health = current_max_health
+	current_attack = maxi(1, int(round(float(snapshot.get("attack", 2)) * 0.5)))
+	current_defense = maxi(0, int(round(float(snapshot.get("defense", 0)) * 0.5)))
+	current_speed = maxf(20.0, float(snapshot.get("speed", 80.0)) * 0.5)
+	current_crit_chance = clampf(float(snapshot.get("crit_chance", 0.0)) * 0.5, 0.0, 1.0)
+	emit_signal("health_changed", current_health, current_max_health)
+	_update_healthbar(true)
+
 func _is_scarlet_endboss() -> bool:
 	return allow_scarlet_endboss and (is_scarlet_endboss or (is_slayer_summon and taro_level >= 5))
 

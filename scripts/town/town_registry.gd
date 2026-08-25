@@ -35,6 +35,24 @@ const BUILDING_DEFS := {
 	"house_stone_a": {
 		"texture": ART_DIR + "house_stone_a.png", "burnt": ART_DIR + "house_stone_a_burnt.png",
 		"size": Vector2(64, 88), "footprint": Rect2(-24, -16, 48, 24), "hp": HP_VILLAGE_GRADE},
+	"house_wood_c": {
+		"texture": ART_DIR + "house_wood_c.png", "burnt": ART_DIR + "house_wood_c_burnt.png",
+		"size": Vector2(64, 80), "footprint": Rect2(-24, -14, 48, 22), "hp": HP_VILLAGE_GRADE},
+	"cottage_thatch": {
+		"texture": ART_DIR + "cottage_thatch.png", "burnt": ART_DIR + "cottage_thatch_burnt.png",
+		"size": Vector2(64, 72), "footprint": Rect2(-24, -13, 48, 20), "hp": HP_VILLAGE_GRADE},
+	"farmhouse": {
+		"texture": ART_DIR + "farmhouse.png", "burnt": ART_DIR + "farmhouse_burnt.png",
+		"size": Vector2(96, 88), "footprint": Rect2(-40, -17, 80, 25), "hp": HP_VILLAGE_GRADE},
+	"chapel_small": {
+		"texture": ART_DIR + "chapel_small.png", "burnt": ART_DIR + "chapel_small_burnt.png",
+		"size": Vector2(80, 104), "footprint": Rect2(-30, -17, 60, 25), "hp": HP_VILLAGE_GRADE},
+	"storehouse": {
+		"texture": ART_DIR + "storehouse.png", "burnt": ART_DIR + "storehouse_burnt.png",
+		"size": Vector2(80, 72), "footprint": Rect2(-32, -14, 64, 22), "hp": HP_VILLAGE_GRADE},
+	"fishmonger": {
+		"texture": ART_DIR + "fishmonger.png", "burnt": ART_DIR + "fishmonger_burnt.png",
+		"size": Vector2(64, 72), "footprint": Rect2(-26, -13, 52, 20), "hp": HP_VILLAGE_GRADE},
 	"town_hall": {
 		"texture": ART_DIR + "town_hall.png", "burnt": ART_DIR + "town_hall_burnt.png",
 		"size": Vector2(96, 104), "footprint": Rect2(-40, -20, 80, 28), "hp": HP_VILLAGE_GRADE},
@@ -136,6 +154,13 @@ const CHAR_SHEETS := {
 	"merchant": "char_merchant.png", "venetian_noble": "char_venetian_noble.png",
 	"dwarf": "char_dwarf.png", "royal_guard": "char_royal_guard.png",
 	"emperor": "char_emperor.png", "noble_drachenstein": "char_noble_drachenstein.png",
+	"baker": "char_baker.png", "apothecary": "char_apothecary.png",
+	"butcher": "char_butcher.png", "tailor": "char_tailor.png",
+	"innkeeper": "char_innkeeper.png", "herbalist": "char_herbalist.png",
+	"sailor": "char_sailor.png", "fishwife": "char_fishwife.png",
+	"priest": "char_priest.png", "child": "char_child.png",
+	"scholar": "char_scholar.png", "bard": "char_bard.png",
+	"stablehand": "char_stablehand.png", "beggar": "char_beggar.png",
 }
 
 # ---------------------------------------------------------------------------
@@ -172,6 +197,9 @@ const TOWNS := {
 			{"building": "windmill", "offset": Vector2(-40, -220)},
 			{"building": "well", "offset": Vector2(0, 20)},
 			{"building": "market_stall", "offset": Vector2(70, 26)},
+			{"building": "cottage_thatch", "offset": Vector2(-250, 40)},
+			{"building": "farmhouse", "offset": Vector2(260, -110)},
+			{"building": "chapel_small", "offset": Vector2(-260, -160)},
 			{"decor": "decor_field", "offset": Vector2(120, 150), "repeat": Vector2i(3, 2)},
 			{"decor": "decor_field_young", "offset": Vector2(-260, 140), "repeat": Vector2i(2, 2)},
 			{"prop": "prop_hay", "offset": Vector2(220, 60)},
@@ -184,6 +212,8 @@ const TOWNS := {
 			{"kind": "elder", "name": "Elder Mathilde", "offset": Vector2(14, -52), "steward": true},
 			{"kind": "farmer_m", "name": "Hannes", "offset": Vector2(-80, 30), "quest_id": "halmstead_wheat", "trades": true},
 			{"kind": "farmer_f", "name": "Greta", "offset": Vector2(90, 60), "quest_id": "halmstead_slimes"},
+			{"kind": "baker", "name": "Marta", "offset": Vector2(-36, 68), "trades": true},
+			{"kind": "child", "name": "Friedel", "offset": Vector2(136, 118)},
 		],
 	},
 	"muehlbach": {
@@ -216,6 +246,11 @@ const TOWNS := {
 			{"building": "well", "offset": Vector2(0, -30)},
 			{"building": "barn", "offset": Vector2(190, -30)},
 			{"building": "windmill", "offset": Vector2(-390, -240)},
+			{"building": "farmhouse", "offset": Vector2(-390, 90)},
+			{"building": "cottage_thatch", "offset": Vector2(-270, 100)},
+			{"building": "house_wood_c", "offset": Vector2(20, -105)},
+			{"building": "storehouse", "offset": Vector2(218, 120)},
+			{"building": "chapel_small", "offset": Vector2(365, -90)},
 			{"prop": "prop_town_board", "offset": Vector2(-40, -6)},
 			{"prop": "prop_lantern_post", "offset": Vector2(-90, 20)},
 			{"prop": "prop_lantern_post", "offset": Vector2(90, -60)},
@@ -229,6 +264,9 @@ const TOWNS := {
 			{"kind": "farmer_f", "name": "Liesel", "offset": Vector2(80, 40), "quest_id": "muehlbach_delivery", "trades": true},
 			{"kind": "farmer_m", "name": "Jörg", "offset": Vector2(-120, 30), "trades": true},
 			{"kind": "farmer_f", "name": "Anna", "offset": Vector2(40, 110)},
+			{"kind": "baker", "name": "Margarete", "offset": Vector2(128, 6), "trades": true},
+			{"kind": "tailor", "name": "Sabine", "offset": Vector2(-190, 102), "trades": true},
+			{"kind": "priest", "name": "Father Konrad", "offset": Vector2(350, -45)},
 		],
 	},
 	"graufels": {
@@ -246,6 +284,8 @@ const TOWNS := {
 			{"building": "house_wood_b", "offset": Vector2(-120, 70)},
 			{"building": "house_stone_a", "offset": Vector2(120, 70)},
 			{"building": "well", "offset": Vector2(0, 30)},
+			{"building": "storehouse", "offset": Vector2(-220, 120)},
+			{"building": "house_wood_c", "offset": Vector2(210, 110)},
 			{"prop": "prop_orecart", "offset": Vector2(46, -110)},
 			{"prop": "prop_orecart", "offset": Vector2(-50, -100)},
 			{"prop": "prop_lantern_post", "offset": Vector2(24, -70)},
@@ -258,6 +298,7 @@ const TOWNS := {
 			{"kind": "elder", "name": "Elder Gerhard", "offset": Vector2(0, -40), "steward": true},
 			{"kind": "miner_m", "name": "Klaus", "offset": Vector2(80, -30), "quest_id": "graufels_ore", "trades": true},
 			{"kind": "miner_m", "name": "Bertram", "offset": Vector2(-70, 40)},
+			{"kind": "apothecary", "name": "Hedda", "offset": Vector2(-110, 110), "trades": true},
 		],
 	},
 	"eisenhort": {
@@ -286,6 +327,9 @@ const TOWNS := {
 			{"building": "house_wood_a", "offset": Vector2(170, 80)},
 			{"building": "market_stall", "offset": Vector2(-60, 20)},
 			{"building": "well", "offset": Vector2(40, 10)},
+			{"building": "storehouse", "offset": Vector2(-20, 80)},
+			{"building": "chapel_small", "offset": Vector2(390, -180)},
+			{"building": "house_wood_c", "offset": Vector2(-250, 75)},
 			{"prop": "prop_forge_anvil", "offset": Vector2(120, -100)},
 			{"prop": "prop_orecart", "offset": Vector2(-180, -140)},
 			{"prop": "prop_crates", "offset": Vector2(-150, -100)},
@@ -299,6 +343,8 @@ const TOWNS := {
 			{"kind": "miner_m", "name": "Falko", "offset": Vector2(-100, 10), "quest_id": "eisenhort_deep", "trades": true},
 			{"kind": "dwarf", "name": "Smith Roderick", "offset": Vector2(130, -70), "trades": true},
 			{"kind": "farmer_f", "name": "Elke", "offset": Vector2(60, 90)},
+			{"kind": "butcher", "name": "Ulrich", "offset": Vector2(-42, 94), "trades": true},
+			{"kind": "apothecary", "name": "Ylva", "offset": Vector2(185, 20), "trades": true},
 		],
 	},
 	"nebelhafen": {
@@ -316,6 +362,8 @@ const TOWNS := {
 			{"building": "house_wood_a", "offset": Vector2(-150, -80)},
 			{"building": "house_wood_b", "offset": Vector2(120, -90)},
 			{"building": "lighthouse", "offset": Vector2(230, 60)},
+			{"building": "fishmonger", "offset": Vector2(50, -50)},
+			{"building": "cottage_thatch", "offset": Vector2(-245, -40)},
 			{"decor": "decor_dock_planks", "offset": Vector2(-96, 60), "repeat": Vector2i(3, 1)},
 			{"decor": "decor_dock_planks", "offset": Vector2(-32, 92), "repeat": Vector2i(1, 3)},
 			{"prop": "boat_row", "offset": Vector2(-80, 120)},
@@ -332,6 +380,8 @@ const TOWNS := {
 			{"kind": "elder", "name": "Elder Wiebke", "offset": Vector2(-16, -70), "steward": true},
 			{"kind": "fisher_f", "name": "Marta", "offset": Vector2(-90, 40), "quest_id": "nebelhafen_catch", "trades": true},
 			{"kind": "fisher_f", "name": "Ilse", "offset": Vector2(90, 50), "quest_id": "nebelhafen_boat"},
+			{"kind": "fishwife", "name": "Brigitta", "offset": Vector2(18, 60), "trades": true},
+			{"kind": "sailor", "name": "Milo", "offset": Vector2(-56, 126)},
 		],
 	},
 	"seewacht": {
@@ -359,6 +409,10 @@ const TOWNS := {
 			{"building": "house_wood_a", "offset": Vector2(40, -70)},
 			{"building": "lighthouse", "offset": Vector2(250, 150)},
 			{"building": "market_stall", "offset": Vector2(-40, 10)},
+			{"building": "fishmonger", "offset": Vector2(-200, 30)},
+			{"building": "storehouse", "offset": Vector2(190, 42)},
+			{"building": "house_wood_c", "offset": Vector2(-90, -70)},
+			{"building": "chapel_small", "offset": Vector2(370, -90)},
 			{"decor": "decor_dock_planks", "offset": Vector2(-96, 140), "repeat": Vector2i(4, 1)},
 			{"prop": "boat_sail", "offset": Vector2(-40, 210)},
 			{"prop": "boat_row", "offset": Vector2(120, 190)},
@@ -373,6 +427,8 @@ const TOWNS := {
 			{"kind": "fisher_f", "name": "Svenja", "offset": Vector2(60, 40), "quest_id": "seewacht_pirates", "trades": true},
 			{"kind": "fisher_f", "name": "Karin", "offset": Vector2(-120, 60)},
 			{"kind": "farmer_m", "name": "Dietmar", "offset": Vector2(120, 10)},
+			{"kind": "sailor", "name": "Ari", "offset": Vector2(20, 155), "trades": true},
+			{"kind": "innkeeper", "name": "Runa", "offset": Vector2(-178, 10), "trades": true},
 		],
 	},
 	# --- Capitals: scenery is built by their own region scripts; entries exist

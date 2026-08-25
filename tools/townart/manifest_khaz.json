@@ -1,0 +1,352 @@
+[
+  {
+    "file": "khaz_facade_a.png",
+    "w": 64,
+    "h": 96,
+    "kind": "hall dwelling: arched door, lit windows",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_b.png",
+    "w": 64,
+    "h": 96,
+    "kind": "hall dwelling: recessed porch and balcony",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_c.png",
+    "w": 72,
+    "h": 96,
+    "kind": "hall dwelling: twin forge-lit windows",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_d.png",
+    "w": 72,
+    "h": 96,
+    "kind": "hall dwelling: ancestor niche beside the door",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_e.png",
+    "w": 80,
+    "h": 96,
+    "kind": "hall dwelling: two storeys, double door",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_f.png",
+    "w": 56,
+    "h": 96,
+    "kind": "hall dwelling: narrow bay, tall light slit",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_g.png",
+    "w": 64,
+    "h": 96,
+    "kind": "hall shopfront: counter under a stone canopy",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_facade_h.png",
+    "w": 72,
+    "h": 96,
+    "kind": "grand hall dwelling: columns and pediment",
+    "role": "facade"
+  },
+  {
+    "file": "khaz_pillar_a.png",
+    "w": 28,
+    "h": 96,
+    "kind": "fluted floor-to-ceiling column",
+    "role": "column"
+  },
+  {
+    "file": "khaz_pillar_b.png",
+    "w": 24,
+    "h": 96,
+    "kind": "banded column with runic shaft",
+    "role": "column"
+  },
+  {
+    "file": "khaz_pillar_c.png",
+    "w": 32,
+    "h": 96,
+    "kind": "heavy column with fire bracket",
+    "role": "column"
+  },
+  {
+    "file": "khaz_pillar_d.png",
+    "w": 26,
+    "h": 96,
+    "kind": "ancestor pillar carved as a dwarf",
+    "role": "column"
+  },
+  {
+    "file": "khaz_arch_a.png",
+    "w": 64,
+    "h": 96,
+    "kind": "columned passage arch",
+    "role": "column"
+  },
+  {
+    "file": "khaz_arch_b.png",
+    "w": 80,
+    "h": 96,
+    "kind": "great hall arch with braziers",
+    "role": "column"
+  },
+  {
+    "file": "khaz_buttress.png",
+    "w": 32,
+    "h": 96,
+    "kind": "stepped wall buttress with bracket",
+    "role": "column"
+  },
+  {
+    "file": "khaz_vault_rib.png",
+    "w": 64,
+    "h": 36,
+    "kind": "ceiling vault rib springing across the hall",
+    "role": "column"
+  },
+  {
+    "file": "khaz_brazier_great.png",
+    "w": 32,
+    "h": 80,
+    "kind": "free-standing hall brazier column",
+    "role": "column"
+  },
+  {
+    "file": "khaz_great_gate.png",
+    "w": 192,
+    "h": 160,
+    "kind": "the mountain gate: colossi and iron doors",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_king_hall.png",
+    "w": 160,
+    "h": 128,
+    "kind": "King Thorgrim's pillared audience hall",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_heartfurnace_cold.png",
+    "w": 144,
+    "h": 136,
+    "kind": "the Heartfurnace, dead and grey",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_heartfurnace_lit.png",
+    "w": 144,
+    "h": 136,
+    "kind": "the Heartfurnace relit and roaring",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_throne_dais.png",
+    "w": 96,
+    "h": 80,
+    "kind": "stone throne on a stepped dais",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_grand_stair.png",
+    "w": 128,
+    "h": 96,
+    "kind": "grand balustraded stair to an arch",
+    "role": "landmark"
+  },
+  {
+    "file": "khaz_forge_a.png",
+    "w": 80,
+    "h": 96,
+    "kind": "smithy: hooded forge, anvil, tool rack",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_forge_b.png",
+    "w": 80,
+    "h": 96,
+    "kind": "armourer: breastplate stand and mail curtain",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_forge_c.png",
+    "w": 80,
+    "h": 96,
+    "kind": "weaponsmith: sword rack and grindstone",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_forge_d.png",
+    "w": 80,
+    "h": 96,
+    "kind": "master forge with twin fires and gold trim",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_smelter.png",
+    "w": 88,
+    "h": 112,
+    "kind": "smelter stack tapping molten metal",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_ore_store.png",
+    "w": 72,
+    "h": 80,
+    "kind": "vaulted ore store with crates and heaps",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_anvil_hall.png",
+    "w": 112,
+    "h": 96,
+    "kind": "arcade of working anvils and forge mouths",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_workshop_a.png",
+    "w": 72,
+    "h": 88,
+    "kind": "toolwright's workshop bench",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_workshop_b.png",
+    "w": 72,
+    "h": 88,
+    "kind": "gem cutter's workshop, crystal-lit",
+    "role": "forge"
+  },
+  {
+    "file": "khaz_mine_head_a.png",
+    "w": 80,
+    "h": 88,
+    "kind": "winding head: winch wheel over a portal",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_mine_head_b.png",
+    "w": 80,
+    "h": 88,
+    "kind": "warded mine portal behind an iron gate",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_mine_head_c.png",
+    "w": 80,
+    "h": 88,
+    "kind": "working shaft with ladder and ore chute",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_tunnel_mouth_a.png",
+    "w": 64,
+    "h": 72,
+    "kind": "timbered Deep Road tunnel with rails",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_tunnel_mouth_b.png",
+    "w": 64,
+    "h": 72,
+    "kind": "rune-warded tunnel with a lantern",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_tunnel_mouth_c.png",
+    "w": 64,
+    "h": 72,
+    "kind": "tunnel boarded shut against the deep",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_support_frame.png",
+    "w": 48,
+    "h": 64,
+    "kind": "timber pit-prop support frame",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_ore_vein_wall.png",
+    "w": 64,
+    "h": 64,
+    "kind": "rock face seamed with gold and crystal",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_cave_in.png",
+    "w": 72,
+    "h": 64,
+    "kind": "collapsed tunnel: rubble and snapped beams",
+    "role": "mine"
+  },
+  {
+    "file": "khaz_brewery.png",
+    "w": 88,
+    "h": 96,
+    "kind": "brewery: copper kettle and barrel stack",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_meadhall.png",
+    "w": 112,
+    "h": 96,
+    "kind": "mead hall spilling firelight from its arch",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_barracks.png",
+    "w": 96,
+    "h": 96,
+    "kind": "barracks behind a portcullis, shields and spears",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_shrine.png",
+    "w": 72,
+    "h": 96,
+    "kind": "shrine of the Forge-Father: anvil altar",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_statue_hall.png",
+    "w": 96,
+    "h": 104,
+    "kind": "hall of ancestors: three statue niches",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_library.png",
+    "w": 88,
+    "h": 96,
+    "kind": "tablet library in crystal light",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_market_arcade.png",
+    "w": 128,
+    "h": 88,
+    "kind": "market arcade of three awninged stalls",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_treasury.png",
+    "w": 80,
+    "h": 96,
+    "kind": "treasury vault door with gold heaps",
+    "role": "civic"
+  },
+  {
+    "file": "khaz_bathhouse.png",
+    "w": 96,
+    "h": 88,
+    "kind": "carved bathhouse pool under arches",
+    "role": "civic"
+  }
+]

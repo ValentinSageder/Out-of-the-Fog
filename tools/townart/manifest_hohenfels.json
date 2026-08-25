@@ -1,0 +1,359 @@
+[
+  {
+    "file": "hoh_commons_house_a.png",
+    "w": 64,
+    "h": 80,
+    "kind": "timber-and-cobble commons house, red shingle roof",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_house_b.png",
+    "w": 68,
+    "h": 82,
+    "kind": "slate-roofed commons house with a lean-to store shed",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_house_c.png",
+    "w": 72,
+    "h": 88,
+    "kind": "wide commons house, dormer and twin chimneys",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_house_d.png",
+    "w": 64,
+    "h": 84,
+    "kind": "thatched commons cottage with a lean-to shed",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_house_e.png",
+    "w": 72,
+    "h": 84,
+    "kind": "brick-and-plank commons house, green roof",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_house_f.png",
+    "w": 80,
+    "h": 88,
+    "kind": "tall commons house, two dormers and twin chimneys",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_shop_a.png",
+    "w": 72,
+    "h": 84,
+    "kind": "commons shopfront with awning and hanging sign",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_shop_b.png",
+    "w": 72,
+    "h": 84,
+    "kind": "brick commons shop, striped awning",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_shop_c.png",
+    "w": 80,
+    "h": 84,
+    "kind": "corner commons shop with a store shed",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_inn.png",
+    "w": 96,
+    "h": 104,
+    "kind": "commons inn: four upper lights, sign, lantern, house banner",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_smithy.png",
+    "w": 84,
+    "h": 92,
+    "kind": "smithy with an open forge bay, hearth glow and anvil",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_market_hall.png",
+    "w": 128,
+    "h": 96,
+    "kind": "market hall: open stone arcade under a timber hall and bell cupola",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_market_stall_a.png",
+    "w": 56,
+    "h": 56,
+    "kind": "market stall, red-striped awning and crates",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_market_stall_b.png",
+    "w": 56,
+    "h": 56,
+    "kind": "market stall, blue-striped awning and hanging wares",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_commons_well.png",
+    "w": 48,
+    "h": 52,
+    "kind": "public well with a shingled canopy and windlass",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_granary.png",
+    "w": 84,
+    "h": 104,
+    "kind": "granary with hoist beam, loading door and vent slits",
+    "ring": "commons"
+  },
+  {
+    "file": "hoh_wall_outer.png",
+    "w": 32,
+    "h": 58,
+    "kind": "outer ring curtain wall, tileable horizontally",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_wall_middle.png",
+    "w": 32,
+    "h": 66,
+    "kind": "middle ring ashlar curtain wall, tileable horizontally",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_wall_inner.png",
+    "w": 32,
+    "h": 76,
+    "kind": "inner ring marble curtain wall with gilding, tileable horizontally",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_tower_outer.png",
+    "w": 48,
+    "h": 92,
+    "kind": "outer ring round fieldstone wall tower",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_tower_middle.png",
+    "w": 48,
+    "h": 108,
+    "kind": "middle ring ashlar tower, slate cone and Drachenstein banner",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_tower_inner.png",
+    "w": 56,
+    "h": 128,
+    "kind": "inner ring marble tower, blue-gold spire and statue niche",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_gate_outer.png",
+    "w": 96,
+    "h": 96,
+    "kind": "outer ring gatehouse, twin towers and portcullis passage",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_gate_middle.png",
+    "w": 112,
+    "h": 108,
+    "kind": "middle ring gatehouse, coned towers and both houses' banners",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_gate_inner.png",
+    "w": 128,
+    "h": 124,
+    "kind": "inner ring gatehouse: marble, gilding, statues, imperial crest",
+    "ring": "wall"
+  },
+  {
+    "file": "hoh_manor_a.png",
+    "w": 88,
+    "h": 108,
+    "kind": "noble manor with garden hedges",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_manor_b.png",
+    "w": 96,
+    "h": 112,
+    "kind": "noble manor with a corner turret and dormers",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_manor_c.png",
+    "w": 88,
+    "h": 104,
+    "kind": "older fieldstone manor, green roof",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_manor_d.png",
+    "w": 104,
+    "h": 116,
+    "kind": "great manor: two turrets and flanking statues",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_falkenrath_manor.png",
+    "w": 128,
+    "h": 132,
+    "kind": "House von Falkenrath seat: crimson-and-gold, falcon arms",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_drachenstein_manor.png",
+    "w": 128,
+    "h": 132,
+    "kind": "House von Drachenstein seat: deep blue and silver, dragon arms",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_barracks.png",
+    "w": 120,
+    "h": 92,
+    "kind": "city barracks: crenellated ashlar block with arms racks",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_stable.png",
+    "w": 104,
+    "h": 90,
+    "kind": "noble stable with hay loft and three stalls",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_garden_pavilion.png",
+    "w": 72,
+    "h": 80,
+    "kind": "garden pavilion: arcaded marble with a green gilded roof",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_noble_chapel.png",
+    "w": 84,
+    "h": 120,
+    "kind": "noble chapel with rose window and bell spire",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_academy.png",
+    "w": 116,
+    "h": 116,
+    "kind": "imperial academy with an astral dial and observation turret",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_guardhouse.png",
+    "w": 68,
+    "h": 84,
+    "kind": "quarter guardhouse, battlemented with lanterns",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_noble_gate.png",
+    "w": 80,
+    "h": 84,
+    "kind": "manor court gate: stone piers and a wrought-iron leaf",
+    "ring": "noble"
+  },
+  {
+    "file": "hoh_palace_center.png",
+    "w": 192,
+    "h": 200,
+    "kind": "the imperial palace: gilded dome, grand portico, blue-gold wings",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_palace_wing_l.png",
+    "w": 116,
+    "h": 116,
+    "kind": "palace west wing, arcaded, Falkenrath banner",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_palace_wing_r.png",
+    "w": 116,
+    "h": 116,
+    "kind": "palace east wing, arcaded, Drachenstein banner",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_throne_hall.png",
+    "w": 156,
+    "h": 148,
+    "kind": "throne hall: forty-foot lights and a crowned portal",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_cathedral.png",
+    "w": 132,
+    "h": 180,
+    "kind": "imperial cathedral: twin gilded spires and a rose window",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_treasury.png",
+    "w": 88,
+    "h": 104,
+    "kind": "treasury: gold dome, barred slits, iron-banded vault door",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_royal_stable.png",
+    "w": 108,
+    "h": 92,
+    "kind": "royal stable: three arched stalls under a blue-gold roof",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_court_house.png",
+    "w": 116,
+    "h": 112,
+    "kind": "succession court house with a columned portico",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_colonnade_a.png",
+    "w": 76,
+    "h": 88,
+    "kind": "palace ward arcade, arched bay",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_colonnade_b.png",
+    "w": 76,
+    "h": 96,
+    "kind": "palace ward colonnade with an end pavilion",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_fountain_house.png",
+    "w": 80,
+    "h": 92,
+    "kind": "domed fountain house over an octagonal basin",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_royal_gate.png",
+    "w": 132,
+    "h": 128,
+    "kind": "royal gate into the palace ward, crowned pediment",
+    "ring": "palace"
+  },
+  {
+    "file": "hoh_royal_monument.png",
+    "w": 64,
+    "h": 128,
+    "kind": "gilded imperial obelisk on a stepped plinth",
+    "ring": "palace"
+  }
+]

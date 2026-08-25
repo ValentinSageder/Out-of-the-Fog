@@ -1,10 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/royal_throne_room.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/World/Taro.tscn" id="2_taro"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
 size = Vector2(300, 440)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(1280, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(36, 720)
 
 [node name="TheRoyalThroneRoom" type="Node2D"]
 script = ExtResource("1_script")
@@ -27,5 +33,25 @@ collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CutsceneTrigger"]
 shape = SubResource("RectangleShape2D_trigger")
+
+[node name="RoomBounds" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="North" type="CollisionShape2D" parent="RoomBounds"]
+position = Vector2(640, 52)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="South" type="CollisionShape2D" parent="RoomBounds"]
+position = Vector2(640, 668)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="West" type="CollisionShape2D" parent="RoomBounds"]
+position = Vector2(-18, 360)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="East" type="CollisionShape2D" parent="RoomBounds"]
+position = Vector2(1298, 360)
+shape = SubResource("RectangleShape2D_wall_v")
 
 [connection signal="body_entered" from="CutsceneTrigger" to="." method="_on_cutscene_trigger_body_entered"]

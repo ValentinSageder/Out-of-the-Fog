@@ -1411,6 +1411,18 @@ func _do_coronation() -> void:
 	global.queue_tutorial_text("Imperial rule begins: collect the crown's taxes and seal edicts with Lord Steward Ansgar in the palace ward.")
 	global.queue_tutorial_text("The palace is your seat now — fast-travel to Hohenfels and you will land inside the palace ward.")
 	global.add_social_xp(5)
+	if not global.great_fog_defeated:
+		global.queue_tutorial_text("Yet the crown turns cold. A scarlet mist coils beneath the throne...")
+		_call_finale_after_coronation()
+
+func _call_finale_after_coronation() -> void:
+	await get_tree().create_timer(3.2).timeout
+	global.transition_with_loading(
+		"res://scenes/World/the_royal_throne_room.tscn",
+		"The Royal Throne Room",
+		0.85,
+		0.75
+	)
 
 
 # ---------------------------------------------------------------------------

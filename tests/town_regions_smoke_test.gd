@@ -108,6 +108,9 @@ func _assert_farmlands(region: Node, scene_path: String) -> void:
 	for town_id in FARMLAND_TOWN_IDS:
 		_has(region, "Town_%s" % String(town_id), scene_path)
 	_has(region, "raid_director", scene_path)
+	_has(region, "FirstActStory", scene_path)
+	for lantern_index in range(1, 6):
+		_has(region, "MineRoadLantern_%d" % lantern_index, scene_path)
 	var merchant_count := _count_with_script(region, MERCHANT_SCRIPT_PATH)
 	_check(merchant_count == 2,
 		"%s: expected 2 traveling merchants, found %d" % [scene_path, merchant_count])

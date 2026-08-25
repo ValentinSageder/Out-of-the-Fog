@@ -1098,6 +1098,7 @@ var _rimuru_trial_potions: int = 0
 var current_stamina: float = STAMINA_MAX
 var current_mana: float = float(BASE_INTELLIGENCE_MIN)
 var current_intelligence: int = BASE_INTELLIGENCE_MIN
+var _great_fog_stat_multiplier: float = 1.0
 var _is_sprinting: bool = false
 var _stamina_regen_block_until: float = -1.0
 var _mana_regen_tick_accumulator: float = 0.0
@@ -14797,6 +14798,14 @@ func _refresh_skill_derived_stats() -> void:
 		current_crit_chance = clampf(current_crit_chance + LORE_AWAKENING_CRIT_BONUS + (phase_bonus * 0.04), 0.0, 1.0)
 	current_intelligence = maxi(BASE_INTELLIGENCE_MIN, _get_core_intelligence_value() + _inventory_intelligence_bonus + _get_active_fox_pet_intelligence_bonus() + turkey_intelligence_bonus + (_system_better_stats_level * SYSTEM_BETTER_INTELLIGENCE_PER_LEVEL))
 	current_ferocity = 0
+	if _great_fog_stat_multiplier < 0.999:
+		current_max_health = maxi(1, int(round(float(current_max_health) * _great_fog_stat_multiplier)))
+		current_attack = maxi(1, int(round(float(current_attack) * _great_fog_stat_multiplier)))
+		current_defense = maxi(0, int(round(float(current_defense) * _great_fog_stat_multiplier)))
+		current_true_defense = maxi(0, int(round(float(current_true_defense) * _great_fog_stat_multiplier)))
+		current_speed = maxf(1.0, current_speed * _great_fog_stat_multiplier)
+		current_crit_chance = clampf(current_crit_chance * _great_fog_stat_multiplier, 0.0, 1.0)
+		current_intelligence = maxi(1, int(round(float(current_intelligence) * _great_fog_stat_multiplier)))
 
 	var hp_ratio := clampf(float(previous_health) / float(previous_max), 0.0, 1.0)
 	current_health = clampi(int(round(float(current_max_health) * hp_ratio)), 1, current_max_health)
@@ -14806,6 +14815,34 @@ func _refresh_skill_derived_stats() -> void:
 	_refresh_wither_rune_state()
 	emit_signal("health_changed", current_health, current_max_health)
 	_update_mana_bar()
+
+func get_great_fog_stat_snapshot() -> Dictionary:
+	return {
+		"max_health": current_max_health,
+		"attack": current_attack,
+		"defense": current_defense,
+		"true_defense": current_true_defense,
+		"speed": current_speed,
+		"crit_chance": current_crit_chance,
+		"intelligence": current_intelligence,
+	}
+
+func begin_great_fog_split() -> void:
+	if _great_fog_stat_multiplier <= 0.501:
+		return
+	_great_fog_stat_multiplier = 0.5
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+
+func end_great_fog_split(restore_to_full_health: bool = false) -> void:
+	if _great_fog_stat_multiplier >= 0.999:
+		return
+	_great_fog_stat_multiplier = 1.0
+	_refresh_skill_derived_stats()
+	if restore_to_full_health:
+		current_health = current_max_health
+		emit_signal("health_changed", current_health, current_max_health)
+	_update_hud_stats()
 
 func _update_windy_unholy_weather_bonus() -> void:
 	var weather_type := String(global.get_current_world_weather_state().get("type", global.WEATHER_CLEAR))
