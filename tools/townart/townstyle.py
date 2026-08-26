@@ -1098,3 +1098,155 @@ def building_spitz(w, h, *, roof=ROOF_RED, wall="timber", lower="cobble",
 
     outline(img)
     return img
+
+
+# ---------------------------------------------------------------------------
+# Ridge-toward-camera houses (the reference village style)
+# ---------------------------------------------------------------------------
+# In the reference art the roof ridge runs FRONT-TO-BACK, so the camera sees
+# two roof planes meeting along a vertical ridge, and the near end of the roof
+# closes in a gable that points up. The roof silhouette is therefore a hexagon:
+# a short far eave along the top, sides flaring out with perspective, and a
+# chevron bottom edge where the gable projects toward the viewer. Beneath that
+# chevron sits the gable wall, then the facade, then the stone footing.
+
+# Muted slate/timber palette matching the reference village.
+SLATE = [(58, 54, 48, 255), (78, 73, 64, 255), (104, 98, 86, 255),
+         (128, 121, 107, 255), (152, 145, 129, 255)]
+SLATE_WARM = [(62, 52, 42, 255), (86, 71, 56, 255), (112, 94, 74, 255),
+              (138, 118, 94, 255), (162, 142, 116, 255)]
+TIMBER = [(74, 50, 30, 255), (104, 72, 44, 255), (140, 100, 62, 255),
+          (172, 128, 84, 255), (200, 160, 112, 255)]
+FIELDSTONE = [(74, 74, 68, 255), (100, 100, 93, 255), (126, 126, 118, 255),
+              (150, 150, 142, 255), (174, 174, 165, 255)]
+PLASTER_WARM = (222, 214, 190, 255)
+SOFT_OUTLINE = (46, 38, 30, 255)
+
+
+def slate_field(img, pts, ramp, seed=0, tw=7, th=5, dim=1.0) -> None:
+    """Chunky staggered roof tiles over an arbitrary set of (x, y) pixels."""
+    rng = random.Random(seed)
+    by_row = {}
+    for (x, y) in pts:
+        by_row.setdefault(y, []).append(x)
+    for y, xs in by_row.items():
+        row = y // th
+        off = (tw // 2) if row % 2 else 0
+        for x in xs:
+            k = (x + off) // tw
+            tone = ramp[[2, 3, 2, 1, 3, 2, 4, 1][(k * 7 + row * 13 + seed) % 8]]
+            if y % th == 0:
+                tone = ramp[4] if (k + row) % 3 == 0 else ramp[3]
+            elif y % th == th - 1:
+                tone = ramp[0]
+            if (x + off) % tw == 0:
+                tone = ramp[0]
+            if dim != 1.0:
+                tone = (int(tone[0] * dim), int(tone[1] * dim),
+                        int(tone[2] * dim), 255)
+            px(img, x, y, tone)
+
+
+def gable_house(w, h, *, roof=SLATE, roof_frac=0.58, wall="timber",
+                base="stone", seed=0, top_half=0.40, bot_half=0.49,
+                gable_rise=0.34, body_half=0.37, base_frac=0.26,
+                chimney_side=-1, windows=2, lit=True, door=True,
+                gable_window=True, ledge=True):
+    """House drawn with the ridge running toward the camera.
+
+    roof_frac    share of the canvas the roof occupies
+    top_half     half-width of the far eave, as a fraction of w
+    bot_half     half-width at the near eave corners
+    gable_rise   how far the gable chevron lifts above those corners
+    body_half    half-width of the wall body below the roof
+    """
+    img = canvas(w, h)
+    cx = w // 2
+    roof_h = max(14, int(h * roof_frac))
+    th_ = top_half * w
+    bh_ = bot_half * w
+    rise = gable_rise * roof_h
+    bod = body_half * w
+    apex_y = int(roof_h - rise)
+    base_h = max(8, int(h * base_frac))
+    wall_y = roof_h - 2
+    body_bot = h - 1
+    stone_top = body_bot - base_h
+
+    drop_shadow(img, cx, h - 2, int(bod) + 3)
+
+    # --- wall body: gable triangle, then facade, then footing -------------
+    for y in range(apex_y, wall_y):
+        # follow the roof's chevron underside, inset slightly so the roof
+        # still visibly overhangs, and never wider than the facade below
+        d = 1.0 - (roof_h - y) / float(max(1.0, rise))
+        half = int(min(bod, max(0.0, d) * bh_ * 0.94))
+        if half > 0:
+            # horizontal boarding, like the reference gable
+            band = (y - apex_y) // 3
+            tone = TIMBER[2] if band % 2 == 0 else TIMBER[3]
+            hline(img, cx - half, cx + half, y, tone)
+            if (y - apex_y) % 3 == 2:
+                hline(img, cx - half, cx + half, y, TIMBER[1])
+            for vx in range(cx - half + 3, cx + half, 9):   # board seams
+                px(img, vx, y, TIMBER[1])
+            px(img, cx - half, y, TIMBER[0])
+            px(img, cx + half, y, TIMBER[0])
+            if y < apex_y + 3:
+                hline(img, cx - half, cx + half, y, TIMBER[0])
+    if wall_y < stone_top:
+        if wall == "timber":
+            timber_wall(img, cx - int(bod), wall_y, int(bod) * 2,
+                        stone_top - wall_y, seed=seed + 1, ramp=TIMBER)
+        elif wall == "plaster":
+            plaster_wall(img, cx - int(bod), wall_y, int(bod) * 2,
+                         stone_top - wall_y, seed=seed + 1)
+        else:
+            plank_wall(img, cx - int(bod), wall_y, int(bod) * 2,
+                       stone_top - wall_y, TIMBER, seed=seed + 1)
+    cobble_wall(img, cx - int(bod), stone_top, int(bod) * 2,
+                body_bot - stone_top, FIELDSTONE, seed=seed + 3)
+    if ledge:
+        foundation_ledge(img, cx - int(bod) - 1, body_bot - 1, int(bod) * 2 + 2,
+                         FIELDSTONE)
+
+    # --- roof: hexagon split by a vertical ridge --------------------------
+    left, right = [], []
+    for y in range(roof_h):
+        t = y / float(max(1, roof_h - 1))
+        half = th_ + (bh_ - th_) * t
+        for x in range(int(cx - half), int(cx + half) + 1):
+            d = abs(x - cx) / float(max(1.0, bh_))
+            if y <= roof_h - rise * (1.0 - d):
+                (left if x < cx else right).append((x, y))
+    slate_field(img, left, roof, seed=seed + 5, dim=0.80)
+    slate_field(img, right, roof, seed=seed + 6, dim=1.0)
+    vline(img, cx, 0, apex_y, roof[0])              # ridge
+    vline(img, cx - 1, 0, apex_y, roof[3])
+    px(img, cx, apex_y, roof[4])
+
+    # --- openings ---------------------------------------------------------
+    if gable_window and wall_y - apex_y > 12:
+        gw = 7
+        window(img, cx - gw // 2, apex_y + 6, gw, 7, lit=lit)
+    if wall_y < stone_top and windows:
+        ww = 8
+        wy = wall_y + max(2, (stone_top - wall_y - 9) // 2)
+        if windows >= 1:
+            window(img, cx - int(bod) + 4, wy, ww, 9, lit=lit)
+        if windows >= 2:
+            window(img, cx + int(bod) - 4 - ww, wy, ww, 9, lit=False)
+    if door:
+        dw = min(12, int(bod))
+        dh = min(base_h - 2, 13)
+        if dh >= 7:
+            globals()["door"](img, cx - dw // 2, body_bot - 1 - dh, dw, dh,
+                              ramp=TIMBER)
+
+    if chimney_side:
+        chx = int(cx + chimney_side * bh_ * 0.52)
+        chimney(img, chx - 3, int(roof_h * 0.06), 7, max(10, roof_h // 3),
+                FIELDSTONE, seed=seed + 9)
+
+    outline(img, SOFT_OUTLINE)
+    return img
