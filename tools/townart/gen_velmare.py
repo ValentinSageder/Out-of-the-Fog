@@ -1,10 +1,25 @@
 """Velmare, the Serene City — Venice-inspired capital built on the water.
 
-Departs from the village idiom in MATERIAL only: marble, pale stucco in warm
-creams / ochres / terracotta / faded rose / sea-green, gold accents, arched and
-colonnaded ground floors rising straight out of the lagoon, tall narrow
-windows, roof terraces.  Rendering conventions are unchanged: same warm-brown
-outline, same 5-step ramps, same fish-scale roof technique, same detail scale.
+Drawn in the SAME camera and the same rendering language as the village,
+the city and Hohenfels:
+
+  * the roof RIDGE RUNS FRONT-TO-BACK, so the camera sees two roof planes
+    meeting along a vertical ridge and the near end closing in a gable that
+    points up at the viewer.  The roof silhouette is a hexagon — short far
+    eave along the top, sides flaring with perspective, chevron bottom edge
+    where the gable projects forward (``_ridge_roof``).  Wide buildings get
+    a ROW of such bays, never one slab.
+  * roofs are chunky, individually readable tiles laid in staggered courses
+    with real tone variation; curved forms (domes, spires) keep their volume
+    shading and take the same courses through ``_tile_seams``.
+  * the palette is muted and desaturated, and outlines are SOFT_OUTLINE
+    (#2e261e), a warm dark brown — never pure black.
+
+What stays unmistakably Venetian is MATERIAL and PLAN, not camera: warm
+terracotta pantiles rather than grey slate, stucco in muted creams, ochres,
+rose and sea-greens, dressed marble trim, water-level arcades and arched
+doorways that the lagoon comes straight into, ogee lights, corbelled
+balconies, altane, bell-mouth chimney pots and green-stained waterlines.
 
 Run: python3 tools/townart/gen_velmare.py
 """
@@ -20,50 +35,78 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import townstyle as T
 from townstyle import (
-    OUTLINE, MARBLE, GOLD, IRON, WATER, WOOD, WOOD_PALE, STONE_GREY,
-    STONE_DARK, COBBLE, ROOF_RED, ROOF_GREEN, ROOF_SLATE, GLASS, GLASS_DARK,
-    GLASS_LIT, canvas, px, rect, hline, vline, outline, drop_shadow,
-    shade_band, scallop_roof, save,
+    MARBLE, IRON, WATER, WOOD, WOOD_PALE, STONE_GREY, ROOF_GREEN,
+    GLASS, GLASS_DARK, GLASS_LIT, canvas, px, rect, hline, vline,
+    drop_shadow, shade_band, slate_field, save,
 )
+
+OUTLINE = T.SOFT_OUTLINE          # warm dark brown; the whole city uses it
+
+
+def outline(img, color=OUTLINE):
+    """Every structure in Velmare outlines in the soft warm brown."""
+    T.outline(img, color)
 
 # ---------------------------------------------------------------------------
 # Velmare palette — warm lagoon stucco, all 5-step darkest -> lightest
 # ---------------------------------------------------------------------------
 
-CREAM = [(146, 128, 104, 255), (176, 158, 130, 255), (206, 188, 158, 255),
-         (226, 212, 186, 255), (240, 230, 210, 255)]
-OCHRE = [(120, 84, 44, 255), (154, 112, 60, 255), (190, 146, 80, 255),
-         (212, 174, 110, 255), (232, 204, 148, 255)]
-ROSE = [(118, 72, 72, 255), (150, 98, 96, 255), (186, 130, 124, 255),
-        (210, 160, 152, 255), (230, 192, 182, 255)]
-TERRA = [(112, 60, 44, 255), (146, 84, 58, 255), (182, 112, 76, 255),
-         (206, 144, 104, 255), (228, 180, 142, 255)]
-SEAGREEN = [(56, 92, 86, 255), (80, 120, 110, 255), (112, 152, 140, 255),
-            (148, 182, 166, 255), (186, 210, 194, 255)]
-SAND = [(128, 106, 70, 255), (158, 136, 94, 255), (192, 170, 124, 255),
-        (216, 198, 156, 255), (236, 224, 190, 255)]
-APRICOT = [(134, 80, 48, 255), (170, 110, 64, 255), (206, 146, 92, 255),
-           (226, 178, 126, 255), (242, 208, 166, 255)]
-PEACH = [(140, 88, 66, 255), (174, 118, 88, 255), (208, 152, 118, 255),
-         (228, 184, 152, 255), (244, 214, 190, 255)]
 
-ROOF_TERRA = [(92, 42, 30, 255), (120, 58, 38, 255), (154, 80, 50, 255),
-              (186, 108, 68, 255), (210, 140, 92, 255)]
-ROOF_CLAY = [(102, 50, 40, 255), (134, 70, 50, 255), (168, 96, 66, 255),
-             (196, 126, 88, 255), (218, 158, 116, 255)]
-ROOF_BLUE_V = [(30, 46, 84, 255), (42, 66, 116, 255), (60, 94, 156, 255),
-               (92, 128, 190, 255), (128, 164, 214, 255)]
-VERDIGRIS = [(24, 70, 64, 255), (38, 100, 88, 255), (58, 132, 114, 255),
-             (92, 164, 142, 255), (134, 196, 172, 255)]
-BRICK_V = [(84, 40, 34, 255), (112, 54, 42, 255), (146, 74, 54, 255),
-           (172, 96, 70, 255), (196, 124, 94, 255)]
+# --- stucco: the muted lagoon washes.  Every one of these sits inside the
+# reference village's narrow tonal band, so a Velmare street and a village
+# street read as the same game lit by the same sun.
+CREAM = [(140, 128, 108, 255), (170, 158, 136, 255), (200, 188, 164, 255),
+         (220, 210, 188, 255), (234, 226, 208, 255)]
+OCHRE = [(120, 96, 60, 255), (150, 124, 82, 255), (182, 154, 106, 255),
+         (206, 182, 136, 255), (226, 206, 168, 255)]
+ROSE = [(114, 86, 82, 255), (144, 112, 106, 255), (176, 142, 134, 255),
+        (200, 170, 160, 255), (220, 196, 188, 255)]
+TERRA = [(112, 74, 54, 255), (142, 100, 74, 255), (172, 126, 96, 255),
+         (198, 154, 122, 255), (220, 184, 154, 255)]
+SEAGREEN = [(64, 90, 84, 255), (90, 116, 106, 255), (118, 144, 132, 255),
+            (150, 174, 160, 255), (184, 202, 188, 255)]
+SAND = [(126, 112, 84, 255), (156, 142, 112, 255), (186, 172, 140, 255),
+        (210, 198, 168, 255), (230, 220, 196, 255)]
+APRICOT = [(130, 96, 68, 255), (160, 124, 90, 255), (192, 154, 116, 255),
+           (214, 182, 146, 255), (232, 208, 180, 255)]
+PEACH = [(132, 100, 84, 255), (162, 128, 108, 255), (192, 158, 136, 255),
+         (214, 186, 164, 255), (232, 210, 192, 255)]
 
-ALGAE = [(30, 46, 38, 255), (44, 66, 50, 255), (60, 88, 64, 255)]
-WET = (62, 66, 66, 255)
-VOID = [(30, 22, 22, 255), (43, 32, 30, 255), (58, 44, 40, 255),
-        (76, 58, 50, 255)]
-LAMP = [(120, 74, 34, 255), (168, 108, 44, 255), (214, 154, 66, 255),
-        (240, 198, 118, 255)]
+# --- pantiles.  Warm clay rather than the village's grey slate, but pulled
+# into the same value range: nothing here is brighter than SLATE's highlight.
+ROOF_TERRA = [(88, 56, 44, 255), (118, 78, 58, 255), (152, 106, 78, 255),
+              (180, 134, 102, 255), (204, 164, 132, 255)]
+ROOF_CLAY = [(92, 64, 46, 255), (124, 90, 62, 255), (158, 120, 86, 255),
+             (186, 148, 112, 255), (208, 176, 142, 255)]
+ROOF_UMBER = [(74, 60, 50, 255), (100, 82, 68, 255), (130, 110, 92, 255),
+              (156, 136, 114, 255), (180, 160, 138, 255)]
+ROOF_ROSA = [(94, 64, 58, 255), (124, 88, 78, 255), (158, 116, 102, 255),
+             (186, 144, 126, 255), (208, 172, 154, 255)]
+ROOF_BLUE_V = [(38, 48, 70, 255), (52, 66, 94, 255), (72, 90, 122, 255),
+               (96, 116, 150, 255), (124, 146, 178, 255)]
+VERDIGRIS = [(34, 68, 60, 255), (48, 92, 78, 255), (68, 120, 100, 255),
+             (94, 148, 122, 255), (126, 178, 150, 255)]
+BRICK_V = [(76, 48, 42, 255), (100, 64, 52, 255), (128, 86, 68, 255),
+           (152, 110, 88, 255), (176, 138, 114, 255)]
+
+# Gold, dulled to a gilt so the landmarks read rich rather than gaudy.
+GOLD = [(96, 64, 26, 255), (132, 92, 38, 255), (168, 124, 54, 255),
+        (200, 160, 92, 255), (226, 196, 140, 255)]
+# Cloth accents — the most saturated things in the city, and deliberately so.
+ROOF_RED = [(74, 34, 32, 255), (104, 46, 40, 255), (140, 64, 52, 255),
+            (170, 94, 74, 255), (198, 130, 104, 255)]
+
+ALGAE = [(38, 52, 44, 255), (52, 72, 56, 255), (68, 92, 70, 255)]
+WET = (68, 70, 68, 255)
+VOID = [(32, 26, 24, 255), (46, 38, 34, 255), (62, 50, 44, 255),
+        (80, 64, 54, 255)]
+LAMP = [(118, 78, 40, 255), (162, 112, 52, 255), (206, 154, 76, 255),
+        (234, 196, 126, 255)]
+
+# Venetian chimney pots are plastered white over a brick shaft, which is
+# exactly what makes them read against a warm roof at 1x.
+POT = [(122, 110, 96, 255), (154, 142, 126, 255), (188, 176, 158, 255),
+       (214, 204, 186, 255), (236, 228, 212, 255)]
 
 STUCCOS = [CREAM, OCHRE, ROSE, TERRA, SEAGREEN, SAND, APRICOT, PEACH]
 
@@ -386,43 +429,32 @@ def _balcony(img, x, y, w, *, ramp=MARBLE, cloth=None, rail=6, seed=0):
                 px(img, cxp + i, top + 3 + rng.randrange(2), cloth[3])
 
 
-def _altana(img, x, y, w, h, seed=0, ramp=WOOD):
-    """Venetian roof terrace: plank deck on posts with a turned rail."""
-    rng = random.Random(seed)
-    deck = y + h - 3
-    rect(img, x, deck, w, 3, ramp[2])
-    hline(img, x, x + w - 1, deck, ramp[4])
-    hline(img, x, x + w - 1, deck + 2, ramp[0])
-    for sx in range(int(x), int(x + w), 4):
-        vline(img, sx, deck, deck + 2, ramp[1])
-    for sx in range(int(x) + 1, int(x + w) - 1, 3):
-        vline(img, sx, y + 2, deck - 1, ramp[1])
-        px(img, sx, y + 3, ramp[3])
-    hline(img, x, x + w - 1, y, ramp[3])
-    hline(img, x, x + w - 1, y + 1, ramp[0])
-    for _ in range(max(1, w // 14)):                           # potted plants
-        pxx = rng.randrange(int(x) + 1, int(x + w) - 3)
-        rect(img, pxx, deck - 3, 3, 3, TERRA[2])
-        px(img, pxx + 1, deck - 4, (60, 124, 74, 255))
-        px(img, pxx, deck - 5, (80, 155, 102, 255))
-        px(img, pxx + 2, deck - 5, (41, 102, 64, 255))
+def _venetian_chimney(img, x, y, h, ramp=BRICK_V, seed=0, shaft=5, pot=None):
+    """Flared bell-mouth chimney pot — the Venetian skyline signature.
 
-
-def _venetian_chimney(img, x, y, h, ramp=BRICK_V, seed=0, shaft=5):
-    """Flared bell-mouth chimney pot — the Venetian skyline signature."""
+    Drawn ON the roof plane (like the reference village's stacks), so `y` is
+    the top of the pot and `h` runs down into the tiles.  The pot is plastered
+    pale over a brick shaft, which is what makes it read at 1x against a warm
+    roof instead of vanishing into it.
+    """
+    x, y, h = int(x), int(y), int(h)
+    pot = pot or POT
     rect(img, x, y + 6, shaft, h - 6, ramp[2])
-    vline(img, x, y + 6, y + h - 1, ramp[1])
-    vline(img, x + shaft - 1, y + 6, y + h - 1, ramp[1])
-    for row in range(y + 7, y + h, 3):
-        hline(img, x, x + shaft - 1, row, ramp[3])
+    vline(img, x, y + 6, y + h - 1, ramp[3])
+    vline(img, x + shaft - 1, y + 6, y + h - 1, ramp[0])
+    for row in range(y + 9, y + h, 4):
+        hline(img, x, x + shaft - 1, row, ramp[1])
+        hline(img, x, x + shaft - 1, row - 1, ramp[3])
     for k, wd in enumerate((shaft + 2, shaft + 4, shaft + 4)):
         xx = x + (shaft - wd) // 2
-        hline(img, xx, xx + wd - 1, y + 5 - k, ramp[2])
+        hline(img, xx, xx + wd - 1, y + 5 - k, pot[2])
+        px(img, xx, y + 5 - k, pot[4])
+        px(img, xx + wd - 1, y + 5 - k, pot[1])
     top_w = shaft + 4
     tx = x + (shaft - top_w) // 2
-    hline(img, tx, tx + top_w - 1, y + 2, ramp[3])
-    hline(img, tx - 1, tx + top_w, y + 1, ramp[4])
-    hline(img, tx - 1, tx + top_w, y, ramp[1])
+    hline(img, tx, tx + top_w - 1, y + 2, pot[3])
+    hline(img, tx - 1, tx + top_w, y + 1, pot[4])
+    hline(img, tx - 1, tx + top_w, y, pot[1])
     rect(img, tx + 2, y + 2, top_w - 4, 1, VOID[0])
 
 
@@ -513,45 +545,67 @@ def _lantern(img, x, y, lit=True):
     px(img, x + 4, y + 7, IRON[2])
 
 
-def _grille(img, x, y, w, h):
-    for gx in range(int(x), int(x + w), 3):
-        vline(img, gx, y, y + h - 1, IRON[2])
-    for gy in range(int(y), int(y + h), 4):
-        hline(img, x, x + w - 1, gy, IRON[1])
-
-
 # ---------------------------------------------------------------------------
 # Ornament
 # ---------------------------------------------------------------------------
 
 def _quatrefoil(img, cx, cy, r=3, ramp=MARBLE):
-    """Pierced marble roundel: a light disc with four dark lobes cut out."""
+    """Pierced marble roundel.
+
+    Kept deliberately PALE: a fat dressed ring with a small pierced centre.
+    Big dark lobes turn a row of these into a black band at 1x, which is the
+    exact failure the loggia above had to be rescued from.
+    """
     R = r + 2
-    if r < 3:                                    # too small for tracery
-        for dy in range(-R, R + 1):
-            for dx in range(-R, R + 1):
-                d = dx * dx + dy * dy
-                if d <= R * R:
-                    px(img, cx + dx, cy + dy,
-                       ramp[1] if d >= (R - 1) ** 2 and (dx > 0 or dy > 0)
-                       else (ramp[4] if dx + dy < 0 else ramp[3]))
-                if d <= 2:
-                    px(img, cx + dx, cy + dy, VOID[0])
-        return
     for dy in range(-R, R + 1):
         for dx in range(-R, R + 1):
-            if dx * dx + dy * dy <= R * R:
-                edge = dx * dx + dy * dy >= (R - 1) ** 2
+            d = dx * dx + dy * dy
+            if d <= R * R:
+                edge = d >= (R - 1) ** 2
                 c = ramp[1] if edge and (dx > 0 or dy > 0) else (
                     ramp[4] if dx + dy < 0 else ramp[3])
                 px(img, cx + dx, cy + dy, c)
-    lr = max(1, r - 1)
+    lr = max(1, r - 2)
     for (ox, oy) in ((0, -r + 1), (0, r - 1), (-r + 1, 0), (r - 1, 0)):
         for dy in range(-lr, lr + 1):
             for dx in range(-lr, lr + 1):
                 if dx * dx + dy * dy <= lr * lr:
-                    px(img, cx + ox + dx, cy + oy + dy, VOID[0])
-    px(img, cx, cy, VOID[0])
+                    px(img, cx + ox + dx, cy + oy + dy, VOID[1])
+    px(img, cx, cy, VOID[1])
+    px(img, cx - 1, cy - 1, ramp[4])
+
+
+def _balustrade_row(img, x, y, w, ramp=MARBLE, h=8):
+    """Open baluster parapet — the turret gallery / terrace rail."""
+    x, y, w = int(x), int(y), int(w)
+    hline(img, x, x + w - 1, y, ramp[4])
+    hline(img, x, x + w - 1, y + 1, ramp[2])
+    for bx in range(x + 1, x + w - 1, 4):
+        vline(img, bx, y + 2, y + h - 3, ramp[3])
+        vline(img, bx + 1, y + 2, y + h - 3, ramp[1])
+    hline(img, x, x + w - 1, y + h - 2, ramp[3])
+    hline(img, x, x + w - 1, y + h - 1, ramp[1])
+
+
+def _oculus(img, cx, cy, r=4, ramp=MARBLE, lit=False):
+    """Small round gable light: dressed marble ring over dark glass."""
+    for dy in range(-r, r + 1):
+        for dx in range(-r, r + 1):
+            d = dx * dx + dy * dy
+            if d <= r * r:
+                px(img, cx + dx, cy + dy,
+                   ramp[4] if dx + dy < 0 else (ramp[1] if d >= (r - 1) ** 2
+                                                else ramp[3]))
+    g = GLASS_LIT if lit else GLASS
+    gd = (196, 150, 74, 255) if lit else GLASS_DARK
+    ri = r - 1
+    for dy in range(-ri, ri + 1):
+        for dx in range(-ri, ri + 1):
+            if dx * dx + dy * dy <= ri * ri:
+                px(img, cx + dx, cy + dy, gd if (dy + ri) % 3 == 0 else g)
+    vline(img, cx, cy - ri, cy + ri, ramp[2])
+    hline(img, cx - ri, cx + ri, cy, ramp[2])
+    px(img, cx, cy, ramp[4])
 
 
 def _merlons(img, x, y, w, ramp=MARBLE, unit=7, gap=3, kind="fishtail"):
@@ -661,28 +715,29 @@ def _arcade(img, x, y, w, h, n, *, kind="round", ring=MARBLE, columns=False,
 
 def _dome(img, cx, base_y, R, ramp=VERDIGRIS, seed=0, ribs=True, lantern=True,
           drum=6):
+    """Lead-sheathed dome: curvature shading MODULATED by laid tile courses,
+    so it keeps its volume and still reads as the same material as the roofs.
+    A dome is never forced into gable form — it just takes the same tiles."""
     H = int(R * 1.28)
     top = base_y - H
+    pts = []
     for k in range(H):
         t = (k + 1) / float(H)
         half = R * math.sqrt(max(0.0, 1 - (1 - t) ** 2))
         half *= (1 + 0.10 * math.sin(math.pi * t))
         hw = int(round(min(half, R)))
+        span = max(1, 2 * hw)
         for x in range(cx - hw, cx + hw + 1):
-            rel = (x - cx) / float(max(1, hw))
-            if rel < -0.55:
-                c = ramp[4]
-            elif rel < 0.05:
-                c = ramp[3]
-            elif rel < 0.6:
-                c = ramp[2]
-            else:
-                c = ramp[1]
+            rel = (x - (cx - hw)) / float(span)
+            c = (ramp[4] if rel < 0.22 else ramp[3] if rel < 0.42 else
+                 ramp[2] if rel < 0.70 else ramp[1] if rel < 0.88 else ramp[0])
             if k < 2:
                 c = ramp[4]
             px(img, x, top + k, c)
-        px(img, cx - hw, top + k, ramp[1])
-        px(img, cx + hw, top + k, ramp[1])
+            pts.append((x, top + k))
+        px(img, cx - hw, top + k, ramp[0])
+        px(img, cx + hw, top + k, ramp[0])
+    _tile_seams(img, pts, tw=5, th=4, seed=seed, dark=0.78, light=1.10)
     if ribs:
         for off in (-0.72, -0.3, 0.3, 0.72):
             for k in range(2, H):
@@ -733,39 +788,293 @@ def _gondola(img, x, y, flip=False):
 
 
 # ---------------------------------------------------------------------------
-# Roofs
+# THE ROOF LANGUAGE — ridge toward the camera, chunky pantiles
 # ---------------------------------------------------------------------------
+# One camera for the whole game.  A Velmare roof is the same hexagon as a
+# village roof: short far eave along the top, sides flaring with perspective,
+# and a chevron bottom edge where the near gable projects at the viewer.  Only
+# the material changes — warm clay pantile instead of grey slate.
 
-def _velmare_roof(img, x, y, w, h, ramp, seed=0, ridge_frac=0.58, terrace=None):
-    """Fish-scale pantile roof — reference course/scale size, wide overhang."""
-    scallop_roof(img, x, y, w, h, ramp, ridge_frac=ridge_frac, course_h=5,
-                 scale_w=7, seed=seed)
-    rw = max(6, int(w * ridge_frac))
-    rx = int(x + (w - rw) // 2)
-    hline(img, rx - 1, rx + rw, y, ramp[0])               # ridge tiles
-    hline(img, rx - 1, rx + rw, y + 1, ramp[4])
-    hline(img, rx, rx + rw - 1, y + 2, ramp[2])
-    for sx in range(rx + 2, rx + rw - 1, 5):
-        px(img, sx, y + 1, ramp[2])
-        px(img, sx, y + 2, ramp[0])
-    hline(img, x, x + w - 1, y + h - 1, ramp[0])          # eave lip
-    hline(img, x + 1, x + w - 2, y + h, ramp[1])          # fascia
-    for sx in range(int(x) + 3, int(x + w) - 2, 7):       # rafter tails
-        px(img, sx, y + h, ramp[0])
+TILE_W, TILE_H = 7, 5             # the reference course size, city-wide
+PITCH = 0.74                      # roof height as a share of ONE bay's width
 
 
-def _flat_roof(img, x, y, w, h, ramp=MARBLE, seed=0):
-    """Low parapeted roof — used where an altana or terrace sits on top."""
-    rect(img, x, y + 2, w, h - 2, ramp[2])
-    hline(img, x, x + w - 1, y + 2, ramp[4])
-    hline(img, x, x + w - 1, y + h - 1, ramp[0])
-    for sx in range(int(x) + 2, int(x + w) - 1, 6):
-        vline(img, sx, y + 3, y + h - 2, ramp[1])
+def _tile_seams(img, pts, tw=6, th=4, seed=0, dark=0.66, light=1.16):
+    """Overlay staggered tile courses on an ALREADY-shaded surface.
+
+    ``slate_field`` paints flat tiles; this modulates what is there instead,
+    so a dome or a spire keeps its curvature and still reads as laid tile.
+    """
+    for (x, y) in pts:
+        if not (0 <= x < img.width and 0 <= y < img.height):
+            continue
+        r, g, b, a = img.getpixel((x, y))
+        if a < 200:
+            continue
+        row = y // th
+        off = (tw // 2) if row % 2 else 0
+        k = (x + off) // tw
+        if (x + off) % tw == 0 or y % th == th - 1:
+            f = dark
+        elif y % th == 0:
+            f = light
+        else:
+            f = 1.0 + 0.055 * (((k * 7 + row * 13 + seed) % 5) - 2)
+        img.putpixel((x, y), (min(255, int(r * f)), min(255, int(g * f)),
+                              min(255, int(b * f)), 255))
+
+
+def _bay_list(w, n, span=0.96, centre=None):
+    """`n` evenly spaced gable bays filling `span` of the canvas width."""
+    centre = w / 2.0 if centre is None else centre
+    total = w * span
+    bw = total / float(n)
+    return [(centre - total / 2.0 + (i + 0.5) * bw, bw / 2.0)
+            for i in range(n)]
+
+
+def _roof_height(bays, pitch=PITCH, lo=22, hi=48):
+    """Roof height follows ONE BAY's width, so a wide hall gets a row of
+    normal-sized gables instead of one enormous slab."""
+    bay_w = 2.0 * min(hw for _, hw in bays)
+    return max(lo, min(hi, int(round(bay_w * pitch))))
+
+
+def _ridge_roof(img, y0, roof_h, bays, ramp, seed=0, rise=None,
+                top_shrink=0.82, tw=TILE_W, th=TILE_H, dim=0.84, gilt=None):
+    """Ridge-toward-camera roof over one or more gabled bays.
+
+    ``bays`` is [(centre_x, half_width_at_the_near_eave), ...].  Returns
+    (apex_y, rise) — the row the gable walls hang from.
+    """
+    roof_h = int(roof_h)
+    rise = int(roof_h * 0.34) if rise is None else int(rise)
+    left_e = min(c - hw for c, hw in bays)
+    right_e = max(c + hw for c, hw in bays)
+    mid = (left_e + right_e) / 2.0
+    apex = y0 + roof_h - 1 - rise
+
+    lpts, rpts = [], []
+    ridges = [[] for _ in bays]
+    bottom = {}
+    edge = []
+    for row in range(roof_h):
+        t = row / float(max(1, roof_h - 1))
+        s = top_shrink + (1.0 - top_shrink) * t
+        yy = y0 + row
+        for bi, (c0, hw0) in enumerate(bays):
+            c = mid + (c0 - mid) * s
+            hw = max(1.0, hw0 * s)
+            lo, hi = int(round(c - hw)), int(round(c + hw))
+            first = last = None
+            for x in range(lo, hi + 1):
+                d = min(1.0, abs(x - c) / hw)
+                if row > (roof_h - 1) - rise * (1.0 - d):
+                    continue
+                (lpts if x < c else rpts).append((x, yy))
+                bottom[x] = max(bottom.get(x, -1), yy)
+                if first is None:
+                    first = x
+                last = x
+            if first is not None:
+                edge.append((first, yy))
+                edge.append((last, yy))
+            if row <= roof_h - 1 - rise:
+                ridges[bi].append((int(round(c)), yy))
+
+    slate_field(img, lpts, ramp, seed=seed, tw=tw, th=th, dim=dim)
+    slate_field(img, rpts, ramp, seed=seed + 1, tw=tw, th=th, dim=1.0)
+
+    for (x, yy) in edge:                          # crisp verge
+        px(img, x, yy, ramp[0])
+    for x, yy in sorted(bottom.items()):          # eave lip along the chevron
+        px(img, x, yy, ramp[0])
+        px(img, x, yy - 1, ramp[1])
+    for pts in ridges:                            # capping tiles on the ridge
+        for i, (x, yy) in enumerate(pts):
+            px(img, x, yy, ramp[0])
+            px(img, x - 1, yy, ramp[3])
+            if i % 4 == 1:
+                px(img, x + 1, yy, ramp[1])
+        if pts:
+            px(img, pts[-1][0], pts[-1][1], ramp[4])
+    if gilt:
+        for pts in ridges:
+            for i, (x, yy) in enumerate(pts):
+                px(img, x, yy, gilt[2])
+                px(img, x - 1, yy, gilt[4] if i < 4 else gilt[3])
+    return apex, rise
+
+
+def _gable_face(img, cx, apex, wall_y, rise, half_eave, body_half, ramp,
+                seed=0, material="stucco", verge=None, quoin=False):
+    """The wall filling the roof's chevron — the near gable end.
+
+    This is the piece that makes the camera read: a triangle of wall pointing
+    up at the viewer, tucked just inside the roof's overhang.
+    """
+    rng = random.Random(seed + 17)
+    prev = prev2 = -1
+    for y in range(apex, wall_y):
+        d = (y - apex) / float(max(1, rise))
+        half = int(min(body_half, d * half_eave * 0.94))
+        if half <= 0:
+            continue
+        if material == "ashlar":
+            row = (y - apex) // 5
+            off = 5 if row % 2 else 0
+            for x in range(cx - half, cx + half + 1):
+                col = (x + off) // 11
+                tone = ramp[[2, 2, 3, 2, 1][(col * 7 + row * 13 + seed) % 5]]
+                if (y - apex) % 5 == 0:
+                    tone = ramp[3]
+                elif (x + off) % 11 == 0:
+                    tone = ramp[1]
+                px(img, x, y, tone)
+        elif material == "brick":
+            row = (y - apex) // 4
+            off = 3 if row % 2 else 0
+            for x in range(cx - half, cx + half + 1):
+                col = (x + off) // 7
+                tone = ramp[[2, 3, 2, 2, 1][(col * 5 + row * 11 + seed) % 5]]
+                if (x + off) % 7 == 0 or (y - apex) % 4 == 3:
+                    tone = ramp[1]
+                px(img, x, y, tone)
+        else:
+            hline(img, cx - half, cx + half, y, ramp[2])
+            for _ in range(max(1, half // 6)):
+                px(img, rng.randint(cx - half, cx + half), y,
+                   ramp[1] if rng.random() < 0.6 else ramp[3])
+        # The roof throws a shadow onto the gable right under its chevron:
+        # every pixel newly exposed as the triangle widens is in that shade.
+        # Without it the gable melts into the facade and the camera dies.
+        if prev >= 0:
+            for k in range(prev + 1, min(half, prev + 4) + 1):   # deepest step
+                px(img, cx - k, y, ramp[0])
+                px(img, cx + k, y, ramp[0])
+            for k in range(prev2 + 1, min(prev, prev2 + 4) + 1):  # one down
+                px(img, cx - k, y, ramp[1])
+                px(img, cx + k, y, ramp[1])
+        prev2, prev = prev, half
+        if verge is not None:                     # dressed raking cornice
+            px(img, cx - half, y, verge[4])
+            px(img, cx + half, y, verge[1])
+            px(img, cx - half + 1, y, verge[3])
+            px(img, cx + half - 1, y, verge[2])
+        else:
+            px(img, cx - half, y, ramp[0])
+            px(img, cx + half, y, ramp[0])
+            px(img, cx - half + 1, y, ramp[3])
+            px(img, cx + half - 1, y, ramp[1])
+        if y < apex + 3:
+            hline(img, cx - half, cx + half, y, ramp[0])
+    if quoin and verge is not None:               # marble corner blocks
+        for i, y in enumerate(range(wall_y - 2, apex + 3, -6)):
+            half = int(min(body_half,
+                           ((y - apex) / float(max(1, rise))) * half_eave * 0.94))
+            if half < 6:
+                break
+            wd = 4 if i % 2 == 0 else 3
+            for bx in (cx - half + 1, cx + half - wd):
+                rect(img, bx, y - 4, wd, 5, verge[3])
+                hline(img, bx, bx + wd - 1, y - 4, verge[4])
+                hline(img, bx, bx + wd - 1, y, verge[1])
+
+
+def _spire_cap(img, cx, y0, y1, half_w, ramp, seed=0, eave=2, tw=6, th=4,
+               tip=True, gilt=None):
+    """Steep pointed cap: a pyramid shaded as a solid, then broken into the
+    same laid courses as the roofs so it belongs to the same material."""
+    y0, y1 = int(y0), int(y1)
+    pts = []
+    for yy in range(y0, y1 + 1):
+        t = (yy - y0) / float(max(1, y1 - y0))
+        hw = max(0, int(round(t * half_w)))
+        span = max(1, 2 * hw)
+        for xx in range(cx - hw, cx + hw + 1):
+            rel = (xx - (cx - hw)) / float(span)
+            c = (ramp[4] if rel < 0.24 else ramp[3] if rel < 0.44 else
+                 ramp[2] if rel < 0.72 else ramp[1] if rel < 0.90 else ramp[0])
+            px(img, xx, yy, c)
+            pts.append((xx, yy))
+    _tile_seams(img, pts, tw=tw, th=th, seed=seed)
+    for yy in range(y0, y1 + 1):
+        t = (yy - y0) / float(max(1, y1 - y0))
+        hw = max(0, int(round(t * half_w)))
+        px(img, cx - hw, yy, ramp[0])
+        px(img, cx + hw, yy, ramp[0])
+    for k in range(eave):
+        hline(img, cx - half_w - eave + k, cx + half_w + eave - k, y1 + 1 + k,
+              ramp[0] if k else ramp[1])
+    if tip:
+        g = gilt or GOLD
+        vline(img, cx, y0 - 5, y0, g[2])
+        px(img, cx, y0 - 6, g[4])
+        px(img, cx - 1, y0 - 3, g[3])
+        px(img, cx + 1, y0 - 3, g[3])
+
+
+def _roof_band(img, cx, wall_y, half_eave, ramp, *, seed=0, bays=1,
+               body_half=None, pitch=PITCH, roof_h=None, gable="stucco",
+               gable_ramp=None, verge=None, gable_rise=0.34, top_shrink=0.80,
+               roof_lo=18, roof_hi=46, tw=TILE_W, th=TILE_H, clamp_top=False):
+    """Gable faces + ridge roof sitting on a body whose top row is `wall_y`.
+
+    For structures that build their own facade rather than going through
+    ``_shell`` — bridge galleries, dock shelters, turret caps.
+    """
+    bl = [(cx - half_eave + (i + 0.5) * (2.0 * half_eave / bays),
+           half_eave / bays) for i in range(bays)]
+    if roof_h is None:
+        roof_h = _roof_height(bl, pitch, lo=roof_lo, hi=roof_hi)
+    roof_h = int(roof_h)
+    if clamp_top:                       # a roof that runs off the top of the
+        roof_h = max(10, min(roof_h, wall_y + 2))   # canvas loses its ridge
+    y0 = wall_y + 2 - roof_h
+    rise = int(gable_rise * roof_h)
+    apex = y0 + roof_h - 1 - rise
+    bh = body_half if body_half is not None else half_eave * 0.92
+    for i, (c0, hw0) in enumerate(bl):
+        limit = int(hw0) - 1 if bays > 1 else min(int(hw0) - 1, int(bh))
+        _gable_face(img, int(round(c0)), apex, wall_y, rise, hw0, limit,
+                    gable_ramp or MARBLE, seed=seed + i * 13, material=gable,
+                    verge=verge)
+    _ridge_roof(img, y0, roof_h, bl, ramp, seed=seed + 5, rise=rise,
+                top_shrink=top_shrink, tw=tw, th=th)
+    return roof_h, apex, y0
+
+
+def _altana(img, x, y, w, h, seed=0, ramp=WOOD):
+    """Venetian roof terrace: a plank deck on posts, standing on the roof."""
+    rng = random.Random(seed)
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    deck = y + h - 3
+    for sx in range(x + 2, x + w - 2, 7):                      # legs into tile
+        vline(img, sx, deck + 3, deck + 6, ramp[0])
+        vline(img, sx + 1, deck + 3, deck + 6, ramp[1])
+    rect(img, x, deck, w, 3, ramp[2])
+    hline(img, x, x + w - 1, deck, ramp[4])
+    hline(img, x, x + w - 1, deck + 2, ramp[0])
+    for sx in range(x, x + w, 4):
+        vline(img, sx, deck, deck + 2, ramp[1])
+    for sx in range(x + 1, x + w - 1, 3):                      # rail balusters
+        vline(img, sx, y + 2, deck - 1, ramp[1])
+        px(img, sx, y + 3, ramp[3])
+    hline(img, x, x + w - 1, y, ramp[3])
+    hline(img, x, x + w - 1, y + 1, ramp[0])
+    for _ in range(max(1, w // 14)):                           # potted plants
+        pxx = rng.randrange(x + 1, max(x + 2, x + w - 3))
+        rect(img, pxx, deck - 3, 3, 3, TERRA[2])
+        px(img, pxx + 1, deck - 4, (60, 110, 72, 255))
+        px(img, pxx, deck - 5, (78, 132, 90, 255))
+        px(img, pxx + 2, deck - 5, (46, 88, 58, 255))
 
 
 # ---------------------------------------------------------------------------
 # Composite: the Velmare house family
 # ---------------------------------------------------------------------------
+# Every one of these is the same shell — a ridge-toward-camera roof over a
+# gable face over a facade — and differs only in what Venice hangs on it.
 
 def _storey_split(total, n):
     """Ground floor tallest, upper floors slightly shorter going up."""
@@ -778,38 +1087,113 @@ def _storey_split(total, n):
     return hs                                     # [ground, ..., top]
 
 
+def _shell(w, h, wall, roof, *, seed=0, bays=1, bot_half=0.47,
+           body_half=0.41, top_shrink=0.80, gable_rise=0.36, pitch=PITCH,
+           roof_h=None, base="water", face="stucco", quoins=False,
+           verge=None, gable=None, gable_ramp=None, crown=None,
+           tw=TILE_W, th=TILE_H, roof_lo=22, roof_hi=48, gable_quoin=False):
+    """The Velmare shell in the reference camera.
+
+    Draws (in this order) the facade ground, the gable face(s) filling the
+    roof's chevron, and the roof itself so its eave overhangs the wall.
+    Returns (img, geom); callers punch their arcades and windows into the
+    facade using geom.
+    """
+    img = canvas(w, h)
+    cx = w // 2
+    half_eave = bot_half * w
+    bl = [(cx - half_eave + (i + 0.5) * (2.0 * half_eave / bays),
+           half_eave / bays) for i in range(bays)]
+    roof_h = _roof_height(bl, pitch, lo=roof_lo, hi=roof_hi) \
+        if roof_h is None else int(roof_h)
+    rise = int(gable_rise * roof_h)
+    apex = roof_h - 1 - rise
+    wall_y = roof_h - 2
+    bx = int(round(cx - body_half * w))
+    bw = int(round(2.0 * body_half * w))
+    wall_bot = h - 4 if base == "water" else h - 3
+    wall_h = wall_bot - wall_y + 1
+
+    if base != "water":
+        drop_shadow(img, cx, h - 2, bw // 2 + 2)
+
+    if face == "marble":
+        _ashlar(img, bx, wall_y, bw, wall_h, MARBLE, seed=seed, bw=13, bh=6)
+    elif face == "ashlar":
+        _ashlar(img, bx, wall_y, bw, wall_h, wall, seed=seed, bw=11, bh=5)
+    elif face == "brick":
+        T.brick_wall(img, bx, wall_y, bw, wall_h, wall, seed=seed, bw=7, bh=4)
+    else:
+        _stucco(img, bx, wall_y, bw, wall_h, wall, seed=seed, quoins=quoins)
+
+    gmat = gable or ("ashlar" if face in ("marble", "ashlar") else
+                     ("brick" if face == "brick" else "stucco"))
+    gramp = gable_ramp or (MARBLE if face == "marble" else wall)
+    for i, (c0, hw0) in enumerate(bl):
+        limit = int(hw0) - 1 if bays > 1 else min(int(hw0) - 1, bw // 2)
+        _gable_face(img, int(round(c0)), apex, wall_y, rise, hw0, limit,
+                    gramp, seed=seed + i * 13, material=gmat, verge=verge,
+                    quoin=gable_quoin)
+    _ridge_roof(img, 0, roof_h, bl, roof, seed=seed + 5, rise=rise,
+                top_shrink=top_shrink, tw=tw, th=th)
+    shade_band(img, bx, wall_y, bw, 3, strength=2)          # under-eave AO
+
+    return img, {"cx": cx, "roof_h": roof_h, "apex": apex, "rise": rise,
+                 "wall_y": wall_y, "bx": bx, "bw": bw, "wall_bot": wall_bot,
+                 "wall_h": wall_h, "half_eave": half_eave, "bays": bl}
+
+
+def _roof_furniture(img, g, *, chimneys=1, terrace=False, seed=0,
+                    chim_ramp=BRICK_V, shaft=5):
+    """Bell-mouth chimney pots and an altana, standing on the roof plane."""
+    cx, roof_h, he = g["cx"], g["roof_h"], g["half_eave"]
+    if terrace:
+        aw = max(16, int(he * 1.15))
+        ah = min(14, max(10, roof_h // 2))
+        _altana(img, cx - aw // 2, 1, aw, ah, seed=seed)
+    for i in range(chimneys):
+        side = -1 if i % 2 == 0 else 1
+        off = he * (0.56 if not terrace else 0.80)
+        chx = int(round(cx + side * off)) - shaft // 2
+        ch = max(13, roof_h // 2 + 1)
+        top = 1 if not terrace else 0
+        _venetian_chimney(img, chx, top, ch, chim_ramp, seed=seed + i,
+                          shaft=shaft)
+
+
 def canal_house(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee",
                 storeys=3, win=2, balcony=(1,), terrace=False, chimneys=1,
                 quoins=False, base="water", shop=False, poles=(),
-                cloth=None, lanterns=(), roof_frac=0.185, ridge_frac=0.52,
-                overhang=4, banner_ramp=None, flat_top=False, sign=False,
-                grille_ground=True, arch_kind=None):
-    """Narrow tall Velmare house rising straight out of the canal."""
+                cloth=None, lanterns=(), banner_ramp=None, sign=False,
+                grille_ground=True, arch_kind=None,
+                bays=1, bot_half=0.47, body_half=0.41, pitch=PITCH):
+    """Narrow tall Velmare house rising straight out of the canal.
+
+    The roof is the reference hexagon with its ridge running away from the
+    viewer; what makes it Venetian is everything below — the water-level
+    arch the lagoon laps into, the ogee lights, the corbelled balcony and
+    the algae-stained waterline.
+    """
     rng = random.Random(seed)
-    img = canvas(w, h)
-    head = 9 if chimneys else 0
-    roof_h = max(12, int(h * roof_frac))
-    bx = overhang
-    bw = w - overhang * 2
-    wall_top = head + roof_h - 1
-    wall_bot = h - 4                              # last wall row (waterline)
-    if base != "water":
-        wall_bot = h - 3
-    wall_h = wall_bot - wall_top + 1
-    if base == "dry":
-        drop_shadow(img, w // 2, h - 2, bw // 2 + 2)
+    img, g = _shell(w, h, wall, roof, seed=seed, bays=bays,
+                    bot_half=bot_half, body_half=body_half, base=base,
+                    quoins=quoins, pitch=pitch)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
 
-    _stucco(img, bx, wall_top, bw, wall_h, wall, seed=seed, quoins=quoins)
+    # eaves cornice, then the storeys hang below it
+    _cornice(img, bx, wall_y + 1, bw, MARBLE, proj=1, dentil=False)
+    face_top = wall_y + 6
+    body_h = wall_bot - face_top + 1
 
-    hs = _storey_split(wall_h - 4, storeys)       # 4px reserved for the base
-    tops = []
-    yy = wall_bot - 3
+    hs = _storey_split(body_h - 4, storeys)
+    tops, yy = [], wall_bot - 3
     for sh_ in hs:
         yy -= sh_
         tops.append(yy)                           # tops[0] = ground floor top
     ground_top, ground_h = tops[0], hs[0]
 
-    # ---- ground floor ----------------------------------------------------
+    # ---- water floor -----------------------------------------------------
     ak = arch_kind or ("round" if head != "point" else "point")
     if shop:
         _arcade(img, bx + 1, ground_top + 3, bw - 2, ground_h - 3,
@@ -839,15 +1223,14 @@ def canal_house(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee",
     for si in range(1, storeys):
         top, sh_ = tops[si], hs[si]
         _string_course(img, bx, top - 2, bw, MARBLE)
-        n = win if si == 1 else max(1, win)
+        n = win
         wwid = 9 if bw >= 40 else 7
         if si == storeys - 1 and storeys >= 3:
             wwid = 7
         gap = (bw - 8 - n * wwid) / float(max(1, n - 1)) if n > 1 else 0
         xs = ([bx + (bw - wwid) // 2] if n == 1 else
               [int(bx + 4 + i * (wwid + gap)) for i in range(n)])
-        wh = sh_ - 8 if si == 1 else sh_ - 9
-        wh = max(11, wh)
+        wh = max(11, sh_ - (8 if si == 1 else 9))
         kind = head if si == 1 else ("round" if head != "point" else "point")
         for i, wx in enumerate(xs):
             _vwindow(img, wx, top + 4, wwid, wh, kind=kind,
@@ -858,24 +1241,20 @@ def canal_house(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee",
             _balcony(img, bal_x, top + 4 + wh + 2, bal_w, cloth=cloth,
                      seed=seed + si)
 
-    # ---- crown -----------------------------------------------------------
-    _cornice(img, bx, wall_top - 1, bw, MARBLE)
-    if flat_top:
-        _flat_roof(img, bx - 1, wall_top - 6, bw + 2, 6)
-        if terrace:
-            _altana(img, bx + 3, wall_top - 19, bw - 6, 13, seed=seed)
-    else:
-        _velmare_roof(img, 0, head, w, roof_h, roof, seed=seed + 2,
-                      ridge_frac=ridge_frac)
-        shade_band(img, bx, head + roof_h, bw, 3, strength=2)
-        if terrace:
-            _altana(img, bx + 4, head + 1, bw - 8, 12, seed=seed)
-    for i in range(chimneys):
-        cxp = int(w * (0.20 if i % 2 == 0 else 0.74))
-        _venetian_chimney(img, cxp, 0, head + roof_h - 4 if not flat_top
-                          else head + 16, seed=seed + i)
+    # ---- the gable window, up in the chevron -----------------------------
+    # The reference village puts a small light in every gable; here it is a
+    # round-headed one, and it is what tells the eye the triangle is a WALL.
+    if g["rise"] >= 9:
+        gw = 7
+        gy = g["apex"] + max(3, g["rise"] - 9)
+        gh = min(9, g["wall_y"] - gy - 1)
+        if gh >= 6:
+            _vwindow(img, g["cx"] - gw // 2, gy, gw, gh, kind="round",
+                     lit=(rng.random() < 0.5), seed=seed + 71, sill=False)
+
+    _roof_furniture(img, g, chimneys=chimneys, terrace=terrace, seed=seed)
     if banner_ramp:
-        T.banner(img, bx + 4, wall_top + 6, 7, 20, banner_ramp, GOLD[3])
+        T.banner(img, bx + 4, face_top + 6, 7, 20, banner_ramp, GOLD[3])
     if sign:
         T.sign_board(img, bx + bw - 16, tops[0] - 12, 14, 9)
     for (lx, ly) in lanterns:
@@ -884,8 +1263,8 @@ def canal_house(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee",
     outline(img)
     for (px_, y0, y1) in poles:
         _mooring_pole(img, px_, y0, y1,
-                      c_b=rng.choice([(150, 44, 48, 255), (38, 70, 128, 255),
-                                      (40, 96, 84, 255)]))
+                      c_b=rng.choice([(150, 60, 58, 255), (52, 78, 118, 255),
+                                      (54, 100, 90, 255)]))
     if base == "water":
         _ripples(img, 1, h - 2, w - 2, seed=seed + 3)
     return img
@@ -894,25 +1273,22 @@ def canal_house(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee",
 def palazzo(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee", storeys=3,
             arches=3, loggia=4, terrace=False, chimneys=2, base="water",
             cloth=None, marble_face=False, banner_ramp=None, quoins=True,
-            roof_frac=0.16, crest=None, poles=()):
-    """Grander water-front house: arcaded water floor + colonnaded piano nobile."""
+            crest=None, poles=(), bays=None):
+    """Grander water-front house: arcaded water floor under a colonnaded
+    piano nobile, crowned by a ROW of gables rather than one slab."""
     rng = random.Random(seed)
-    img = canvas(w, h)
-    head = 9 if chimneys else 0
-    roof_h = max(13, int(h * roof_frac))
-    bx, bw = 4, w - 8
-    wall_top = head + roof_h - 1
-    wall_bot = h - 4 if base == "water" else h - 3
-    wall_h = wall_bot - wall_top + 1
-    if base == "dry":
-        drop_shadow(img, w // 2, h - 2, bw // 2 + 2)
+    bays = bays or (2 if w < 100 else 3)
+    img, g = _shell(w, h, wall, roof, seed=seed, bays=bays, bot_half=0.47,
+                    body_half=0.43, base=base, quoins=quoins,
+                    face="marble" if marble_face else "stucco",
+                    verge=MARBLE, gable_quoin=not marble_face)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
 
-    if marble_face:
-        _ashlar(img, bx, wall_top, bw, wall_h, MARBLE, seed=seed, bw=13, bh=6)
-    else:
-        _stucco(img, bx, wall_top, bw, wall_h, wall, seed=seed, quoins=quoins)
-
-    hs = _storey_split(wall_h - 4, storeys)
+    _cornice(img, bx, wall_y + 1, bw, MARBLE, proj=2)
+    face_top = wall_y + 7
+    body_h = wall_bot - face_top + 1
+    hs = _storey_split(body_h - 4, storeys)
     tops, yy = [], wall_bot - 3
     for sh_ in hs:
         yy -= sh_
@@ -929,7 +1305,7 @@ def palazzo(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee", storeys=3,
         hline(img, bx - 1, bx + bw, wall_bot - 2, MARBLE[4])
         hline(img, bx, bx + bw - 1, wall_bot, MARBLE[0])
 
-    # ---- piano nobile: a run of ogee lights behind a long balcony --------
+    # ---- piano nobile: ogee lights behind a long balcony -----------------
     p_top, p_h = tops[1], hs[1]
     _string_course(img, bx, p_top - 2, bw, MARBLE)
     lw = 7
@@ -961,15 +1337,13 @@ def palazzo(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee", storeys=3,
             _vwindow(img, wx, top + 4, wwid, max(11, sh_ - 9), kind="round",
                      lit=(rng.random() < 0.3), seed=seed + 30 + i)
 
-    _cornice(img, bx, wall_top - 1, bw, MARBLE)
-    _velmare_roof(img, 0, head, w, roof_h, roof, seed=seed + 2,
-                  ridge_frac=0.55)
-    shade_band(img, bx, head + roof_h, bw, 3, strength=2)
-    if terrace:
-        _altana(img, bx + 6, head + 1, bw - 12, 12, seed=seed)
-    for i in range(chimneys):
-        _venetian_chimney(img, int(w * (0.14 if i % 2 == 0 else 0.80)), 0,
-                          head + roof_h - 4, seed=seed + i)
+    # ---- a pierced roundel in each gable ---------------------------------
+    if g["rise"] >= 10:
+        for i, (c0, _hw) in enumerate(g["bays"]):
+            _oculus(img, int(round(c0)), g["apex"] + g["rise"] // 2 + 1, 4,
+                    MARBLE, lit=(i % 2 == 0))
+
+    _roof_furniture(img, g, chimneys=chimneys, terrace=terrace, seed=seed)
     if crest:
         _lion_panel(img, w // 2 - 11, tops[-1] + 3, 22, 11)
     if banner_ramp:
@@ -985,24 +1359,36 @@ def palazzo(w, h, wall, roof=ROOF_TERRA, *, seed=0, head="ogee", storeys=3,
 def civic_block(w, h, wall, roof=ROOF_TERRA, *, seed=0, arches=5,
                 head="round", storeys=2, steps=True, pediment=False,
                 merlons=False, marble_face=True, flag=None, clockface=False,
-                base="dry", lion=False, roof_frac=0.15, cloth=None,
-                lanterns=True, awn=None, terrace=False):
-    """Plaza-facing public building: arcaded loggia over a stepped platform."""
+                base="dry", lion=False, cloth=None, lanterns=True,
+                terrace=False, bays=None, chimneys=0, pitch=PITCH):
+    """Plaza-facing public building: arcaded loggia over a stepped platform,
+    under a row of gables (or, where it is a palace, behind a crenellated
+    parapet with the roof showing over it)."""
     rng = random.Random(seed)
-    img = canvas(w, h)
-    roof_h = 15 if merlons else max(12, int(h * roof_frac))
-    bx, bw = 4, w - 8
-    wall_top = max(1, roof_h - 1)
-    wall_bot = h - 4 if base == "water" else h - 5
-    wall_h = wall_bot - wall_top + 1
-    if base == "dry":
-        drop_shadow(img, w // 2, h - 2, bw // 2 + 3)
-    if marble_face:
-        _ashlar(img, bx, wall_top, bw, wall_h, MARBLE, seed=seed, bw=13, bh=6)
-    else:
-        _stucco(img, bx, wall_top, bw, wall_h, wall, seed=seed, quoins=True)
+    bays = bays or max(2, int(round(w / 54.0)))
+    img, g = _shell(w, h, wall, roof, seed=seed, bays=bays, bot_half=0.47,
+                    body_half=0.44, base=base, quoins=not marble_face,
+                    face="marble" if marble_face else "stucco",
+                    verge=MARBLE if marble_face else None, pitch=pitch,
+                    roof_hi=42)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
 
-    hs = _storey_split(wall_h - 3, storeys)
+    if merlons:
+        # A crenellated parapet standing in FRONT of the roof.  It needs a
+        # solid band behind the teeth, or the crenel gaps show sky where the
+        # wall should be and the crown reads as debris.
+        _ashlar(img, bx, wall_y - 10, bw, 12, MARBLE, seed=seed + 9, bw=11,
+                bh=5)
+        shade_band(img, bx, wall_y - 10, bw, 3, strength=2)
+        _merlons(img, bx + 2, wall_y - 20, bw - 4, MARBLE, unit=7, gap=4)
+        _cornice(img, bx, wall_y - 1, bw, MARBLE, proj=3)
+        face_top = wall_y + 5
+    else:
+        _cornice(img, bx, wall_y + 1, bw, MARBLE, proj=2)
+        face_top = wall_y + 7
+    body_h = wall_bot - face_top + 1
+    hs = _storey_split(body_h - 3, storeys)
     tops, yy = [], wall_bot - 2
     for sh_ in hs:
         yy -= sh_
@@ -1011,21 +1397,17 @@ def civic_block(w, h, wall, roof=ROOF_TERRA, *, seed=0, arches=5,
     g_top, g_h = tops[0], hs[0]
     _arcade(img, bx + 2, g_top + 5, bw - 4, g_h - 5, arches, kind=head,
             glow=True, water=(base == "water"), seed=seed)
-    if awn:
-        for i in range(arches):
-            pass
     if base == "water":
         _waterline(img, bx, wall_bot - 3, bw, seed=seed)
+    elif steps:
+        for i in range(3):
+            xx, ww = bx - 2 + i, bw + 4 - i * 2
+            rect(img, xx, wall_bot - 1 + i, ww, 2, MARBLE[2])
+            hline(img, xx, xx + ww - 1, wall_bot - 1 + i, MARBLE[4])
+            hline(img, xx, xx + ww - 1, wall_bot + i, MARBLE[1])
     else:
-        if steps:
-            for i in range(3):
-                xx, ww = bx - 2 + i, bw + 4 - i * 2
-                rect(img, xx, wall_bot - 1 + i, ww, 2, MARBLE[2])
-                hline(img, xx, xx + ww - 1, wall_bot - 1 + i, MARBLE[4])
-                hline(img, xx, xx + ww - 1, wall_bot + i, MARBLE[1])
-        else:
-            hline(img, bx - 1, bx + bw, wall_bot - 1, MARBLE[4])
-            hline(img, bx, bx + bw - 1, wall_bot + 1, MARBLE[0])
+        hline(img, bx - 1, bx + bw, wall_bot - 1, MARBLE[4])
+        hline(img, bx, bx + bw - 1, wall_bot + 1, MARBLE[0])
 
     for si in range(1, storeys):
         top, sh_ = tops[si], hs[si]
@@ -1046,26 +1428,24 @@ def civic_block(w, h, wall, roof=ROOF_TERRA, *, seed=0, arches=5,
         _lion_panel(img, w // 2 - 13, tops[-1] + 3, 26, 12)
     if clockface:
         _clock(img, w // 2, tops[-1] + hs[-1] // 2, 11)
+    if pediment and not merlons:
+        pw = (g["bw"] // 3) | 1
+        _pediment(img, w // 2 - pw // 2, g["apex"] - 2, pw, g["rise"] + 8,
+                  MARBLE)
+        _quatrefoil(img, w // 2, g["apex"] + g["rise"] // 2 + 2, 3, GOLD)
+    elif not merlons and g["rise"] >= 9:
+        for (c0, _hw) in g["bays"]:
+            _oculus(img, int(round(c0)), g["apex"] + g["rise"] // 2 + 1, 3,
+                    MARBLE)
 
-    _cornice(img, bx, wall_top - 1, bw, MARBLE)
-    if merlons:
-        _merlons(img, bx + 1, wall_top - 12, bw - 2, MARBLE)
-    else:
-        _velmare_roof(img, 0, 0, w, roof_h, roof, seed=seed + 2,
-                      ridge_frac=0.62)
-        shade_band(img, bx, roof_h, bw, 3, strength=2)
-        if pediment:
-            pw = (bw // 2) | 1
-            _pediment(img, w // 2 - pw // 2, 0, pw, roof_h + 3, MARBLE)
-            _quatrefoil(img, w // 2, roof_h - 3, 3, GOLD)
-    if terrace:
-        _altana(img, bx + 6, 1, bw - 12, 12, seed=seed)
+    if terrace or chimneys:
+        _roof_furniture(img, g, chimneys=chimneys, terrace=terrace, seed=seed)
     if flag:
         for fx in (bx + 9, bx + bw - 11):
-            vline(img, fx, wall_top + 2, wall_top + 26, WOOD[1])
-            vline(img, fx + 1, wall_top + 2, wall_top + 26, WOOD[3])
-            px(img, fx, wall_top + 1, GOLD[4])
-            T.banner(img, fx + 2, wall_top + 4, 8, 18, flag, GOLD[3])
+            vline(img, fx, face_top + 2, face_top + 26, WOOD[1])
+            vline(img, fx + 1, face_top + 2, face_top + 26, WOOD[3])
+            px(img, fx, face_top + 1, GOLD[4])
+            T.banner(img, fx + 2, face_top + 4, 8, 18, flag, GOLD[3])
     if lanterns:
         _lantern(img, bx + 2, g_top + 8)
         _lantern(img, bx + bw - 9, g_top + 8)
@@ -1224,33 +1604,45 @@ def bridge(w, h, *, seed=0, rise=0.62, parapet="baluster", spring=0.18,
                     px(img, x, dy - k, ramp[1])
     # --- shop row / covered gallery --------------------------------------
     if shops:
+        # A row of little shops standing on the crown, each under its own
+        # gable — the roofline is what tells you they are separate lock-ups.
         gy_top = deck_at(int(cx)) - 9
         gw = int(w * 0.62) | 1
         gx = int(cx - gw / 2)
-        gh = 22
+        gh = 18
         _stucco(img, gx, gy_top - gh, gw, gh, wall, seed=seed + 3)
         _arcade(img, gx + 2, gy_top - gh + 9, gw - 4, gh - 9, 5, kind="round",
                 glow=True, seed=seed + 4)
         _cornice(img, gx, gy_top - gh - 1, gw, ramp)
-        _velmare_roof(img, gx - 4, gy_top - gh - 12, gw + 8, 12, roof,
-                      seed=seed + 5, ridge_frac=0.8)
+        _roof_band(img, int(cx), gy_top - gh - 2, gw / 2.0 + 4, roof,
+                   seed=seed + 5, bays=4, body_half=gw / 2.0,
+                   gable_ramp=wall, verge=ramp, roof_lo=14, clamp_top=True)
         shade_band(img, gx, gy_top - gh, gw, 2, strength=2)
     if covered:
+        # The Bridge of Sighs problem: marble gallery on a marble span reads
+        # as one lump.  Giving the gallery a stucco body under its OWN clay
+        # roof separates it from the arch it rides on, and the crossing reads.
         gy = deck_at(int(cx))
         gw = int(x1 - x0) + 8
         gx = int(cx - gw / 2)
-        gh = 30
+        gh = 28
         _stucco(img, gx, gy - gh, gw, gh, wall, seed=seed + 3, quoins=True)
-        _string_course(img, gx, gy - gh + 11, gw, ramp)
+        _string_course(img, gx, gy - gh + 12, gw, ramp)
         _string_course(img, gx - 1, gy - 3, gw + 2, ramp, proj=2)
         shade_band(img, gx, gy - gh, gw, 3, strength=2)
         for wx in (gx + gw // 4 - 4, gx + 3 * gw // 4 - 4):
-            _vwindow(img, wx, gy - gh + 15, 9, 12, kind="ogee", lit=False,
+            _vwindow(img, wx, gy - gh + 16, 9, 11, kind="ogee", lit=False,
                      seed=seed + wx, grille=True, sill=False)
         for i in range(3):                                     # blind panels
-            _quatrefoil(img, gx + gw // 4 + i * (gw // 4), gy - gh + 5, 2, ramp)
+            _quatrefoil(img, gx + gw // 4 + i * (gw // 4), gy - gh + 6, 2, ramp)
         _cornice(img, gx, gy - gh - 1, gw, ramp, proj=2)
-        _merlons(img, gx + 2, gy - gh - 11, gw - 4, ramp, unit=6, gap=3)
+        rh, gap_, y0_ = _roof_band(img, int(cx), gy - gh - 2, gw / 2.0 + 3,
+                                   roof, seed=seed + 6, bays=2,
+                                   body_half=gw / 2.0, gable_ramp=wall,
+                                   verge=ramp, roof_lo=16, roof_hi=26,
+                                   clamp_top=True)
+        _venetian_chimney(img, int(cx) - 2, y0_ + 1, max(11, rh - 4),
+                          seed=seed + 2)
         shade_band(img, gx, gy - gh, gw, 2, strength=2)
     if lamps:
         posts = ([int(cx) - 1] if w < 130 else
@@ -1297,12 +1689,14 @@ def doge_palace(w=192, h=168, seed=11):
             seed=seed, bw=13, bh=6)
 
     # ground arcade — heavy, stubby, pointed
-    _arcade(img, bx + 2, ground_top + 6, bw - 4, ground_h - 3, 9,
-            kind="point", glow=True, seed=seed, pier=5)
-    # loggia — twice as many, slimmer, quatrefoils between the heads
+    _arcade(img, bx + 2, ground_top + 6, bw - 4, ground_h - 3, 8,
+            kind="point", glow=True, seed=seed, pier=6)
+    # loggia — twice as many as the ground arcade would be unreadable at 1x:
+    # nine WIDE bays keep the doubling legible instead of smearing into a
+    # dark band, and each head is big enough to carry its own quatrefoil.
     cent, aw, step, pier = _arcade(img, bx + 2, loggia_top + 8, bw - 4,
-                                   loggia_h - 15, 18, kind="point",
-                                   columns=True, seed=seed + 3, pier=3)
+                                   loggia_h - 15, 9, kind="point",
+                                   columns=True, seed=seed + 3, pier=5)
     # the gallery behind is open and lit, not a void
     dark = {VOID[0][:3], VOID[1][:3], VOID[2][:3]}
     for yy in range(loggia_top + 8, loggia_top + loggia_h - 6):
@@ -1310,22 +1704,19 @@ def doge_palace(w=192, h=168, seed=11):
             if img.getpixel((xx, yy))[:3] in dark:
                 t = (yy - loggia_top - 8) / float(loggia_h - 14)
                 px(img, xx, yy, VOID[1] if t < 0.22 else
-                   ((86, 66, 56, 255) if t < 0.62 else (116, 92, 74, 255)))
+                   ((92, 74, 60, 255) if t < 0.62 else (120, 98, 78, 255)))
     for cxp in cent:
         hline(img, cxp - aw // 2, cxp + aw // 2, loggia_top + loggia_h - 8,
               MARBLE[3])
         hline(img, cxp - aw // 2, cxp + aw // 2, loggia_top + loggia_h - 7,
               MARBLE[1])
     for i in range(len(cent) - 1):
-        _quatrefoil(img, (cent[i] + cent[i + 1]) // 2, loggia_top + 4, 2,
+        _quatrefoil(img, (cent[i] + cent[i + 1]) // 2, loggia_top + 4, 3,
                     MARBLE)
     _string_course(img, bx, loggia_top, bw, MARBLE, proj=2)
     _string_course(img, bx, upper_top + upper_h - 2, bw, MARBLE, proj=2)
 
     # great windows in the diaper wall
-    for i, wx in enumerate((bx + 14, bx + 40, w // 2 - 13, w - bx - 66,
-                            w - bx - 40 - 9, w - bx - 25)):
-        pass
     xs = [bx + 16, bx + 44, w - bx - 53, w - bx - 25]
     for i, wx in enumerate(xs):
         _vwindow(img, wx, upper_top + 12, 9, 24, kind="ogee",
@@ -1339,11 +1730,27 @@ def doge_palace(w=192, h=168, seed=11):
         fx = cwx - 10 + i * 34
         vline(img, fx, upper_top + 6, upper_top + 40, WOOD[1])
         T.banner(img, fx + 1, upper_top + 8, 7, 18, ROOF_RED, GOLD[3])
-    _lion_panel(img, w // 2 - 15, upper_top - 15, 30, 14)
+
+    # The palace roof stands BEHIND the crenellation, in the same camera and
+    # the same clay tile as every other roof in the city — five bays of it
+    # showing over the merlons is what ties the landmark to the skyline.
+    _roof_band(img, w // 2, upper_top - 4, bw / 2.0 - 2, ROOF_TERRA,
+               seed=seed + 21, bays=5, body_half=bw / 2.0 - 4,
+               gable="ashlar", gable_ramp=MARBLE, roof_h=30)
 
     # crown
     _cornice(img, bx, upper_top - 2, bw, MARBLE, proj=3)
     _merlons(img, bx + 2, upper_top - 13, bw - 4, MARBLE, unit=7, gap=4)
+    # central tabernacle riding the crenellation, carrying the winged lion
+    tw_ = 34
+    tx_ = w // 2 - tw_ // 2
+    _ashlar(img, tx_, upper_top - 30, tw_, 20, MARBLE, seed=seed + 31, bw=9,
+            bh=5)
+    _lion_panel(img, tx_ + 3, upper_top - 26, tw_ - 6, 13)
+    _cornice(img, tx_, upper_top - 32, tw_, MARBLE, proj=2)
+    _pediment(img, tx_ + 3, upper_top - 40, tw_ - 6, 9, MARBLE)
+    px(img, w // 2, upper_top - 42, GOLD[4])
+    px(img, w // 2, upper_top - 43, GOLD[3])
 
     # water edge
     _waterline(img, bx, wall_bot - 3, bw, seed=seed)
@@ -1362,11 +1769,12 @@ def basilica(w=168, h=152, seed=13):
     drop_shadow(img, w // 2, h - 2, bw // 2 + 3)
 
     body_top = 58
-    # domes rise behind the facade
-    _dome(img, w // 2, body_top + 2, 22, VERDIGRIS, seed=seed, drum=10)
-    _dome(img, bx + 26, body_top + 6, 15, VERDIGRIS, seed=seed + 1, drum=8)
-    _dome(img, w - bx - 26, body_top + 6, 15, VERDIGRIS, seed=seed + 2,
-          drum=8)
+    # Domes rise BEHIND the facade — and they have to rise clear of the ogee
+    # gables in front of them, or the crown is a zigzag of half-read shapes.
+    _dome(img, w // 2, body_top - 6, 24, VERDIGRIS, seed=seed, drum=12)
+    _dome(img, bx + 28, body_top - 1, 16, VERDIGRIS, seed=seed + 1, drum=9)
+    _dome(img, w - bx - 28, body_top - 1, 16, VERDIGRIS, seed=seed + 2,
+          drum=9)
 
     _ashlar(img, bx, body_top, bw, wall_bot - body_top, MARBLE, seed=seed,
             bw=13, bh=6)
@@ -1386,9 +1794,12 @@ def basilica(w=168, h=152, seed=13):
                 continue
             d = abs(x - cxp) / float(max(1, aw / 2.0))
             v = k / float(max(1, rise))
-            c = GOLD[4] if (d < 0.3 and v > 0.45) else (
-                GOLD[3] if d < 0.62 else GOLD[2])
-            if v < 0.28:
+            # gold mosaic on a deep blue ground, not a flat tan panel
+            c = GOLD[4] if (d < 0.26 and v > 0.55) else (
+                GOLD[3] if d < 0.5 else GOLD[2])
+            if d > 0.78 or v < 0.30:
+                c = (36, 46, 82, 255) if (x + y) % 3 else (48, 60, 100, 255)
+            elif (x * 2 + y) % 7 == 0:
                 c = GOLD[1]
             px(img, x, y, c)
         for k in range(2, rise - 2, 3):                  # figure suggestion
@@ -1398,7 +1809,7 @@ def basilica(w=168, h=152, seed=13):
     # ogee gables with crockets crowning the facade
     for i, cxp in enumerate(cent):
         gw = (aw + pier + 4) | 1
-        gh = 22 if i == 2 else 17
+        gh = 20 if i == 2 else 15
         gy = body_top - gh + 4
         mask, _, rise = _opening_mask(cxp - gw // 2, gy, gw, gh, "ogee",
                                       rise=gh - 2)
@@ -1445,7 +1856,7 @@ def campanile(w=52, h=192, seed=17):
                   seed=seed)
     _cornice(img, cx - 22, base_y - 21, 44, MARBLE, proj=2)
     # shaft
-    sh_top, sh_bot = 46, base_y - 22
+    sh_top, sh_bot = 70, base_y - 22
     T.brick_wall(img, cx - 17, sh_top, 34, sh_bot - sh_top, BRICK_V,
                  seed=seed + 1, bw=7, bh=4)
     for lx in (cx - 17, cx - 8, cx + 1, cx + 10):           # lesene strips
@@ -1457,7 +1868,7 @@ def campanile(w=52, h=192, seed=17):
             rect(img, vx, yy, 3, 9, VOID[0])
             px(img, vx + 1, yy - 1, BRICK_V[4])
     # belfry
-    bel_top, bel_h = 20, 26
+    bel_top, bel_h = 44, 26
     _ashlar(img, cx - 19, bel_top, 38, bel_h, MARBLE, seed=seed + 2, bw=11,
             bh=6)
     _arcade(img, cx - 17, bel_top + 8, 34, bel_h - 8, 2, kind="round",
@@ -1475,107 +1886,110 @@ def campanile(w=52, h=192, seed=17):
     _diaper(img, cx - 17, bel_top - 10, 34, 8, (226, 194, 190, 255),
             (242, 234, 224, 255), size=4)
     _lion_panel(img, cx - 10, bel_top - 9, 20, 7)
-    # spire
-    sp_h = 16
-    for k in range(sp_h):
-        t = k / float(sp_h - 1)
-        half = int(round(t * 17))
-        for x in range(cx - half, cx + half + 1):
-            rel = (x - cx) / float(max(1, half))
-            c = VERDIGRIS[4] if rel < -0.4 else (
-                VERDIGRIS[3] if rel < 0.15 else
-                (VERDIGRIS[2] if rel < 0.6 else VERDIGRIS[1]))
-            px(img, x, bel_top - 11 - sp_h + k, c)
-        px(img, cx - half, bel_top - 11 - sp_h + k, VERDIGRIS[0])
-        px(img, cx + half, bel_top - 11 - sp_h + k, VERDIGRIS[0])
-    for k in range(sp_h):                                    # ribs
-        t = k / float(sp_h - 1)
-        px(img, cx, bel_top - 11 - sp_h + k, VERDIGRIS[4])
+    # spire — NOT forced into gable form.  It keeps its pyramidal volume and
+    # takes the same laid tile courses as every roof in the city.  The whole
+    # cap now fits on the canvas, finial and angel included.
+    sp_h = 18
+    top = bel_top - 13 - sp_h
+    _spire_cap(img, cx, top, top + sp_h - 1, 17, VERDIGRIS, seed=seed + 5,
+               eave=2, tw=6, th=4, tip=False)
     # golden angel weathervane
-    top = bel_top - 11 - sp_h
-    vline(img, cx, top - 9, top - 1, GOLD[2])
-    for (dx, dy) in ((0, -12), (-1, -11), (1, -11), (0, -10), (-2, -10),
-                     (2, -10), (0, -9)):
+    vline(img, cx, top - 8, top - 1, GOLD[2])
+    for (dx, dy) in ((0, -11), (-1, -10), (1, -10), (0, -9), (-2, -9),
+                     (2, -9), (0, -8)):
         px(img, cx + dx, top + dy, GOLD[4])
-    px(img, cx, top - 13, GOLD[3])
+    px(img, cx, top - 12, GOLD[3])
+    px(img, cx, top - 13, GOLD[4])
     outline(img)
     return img
 
 
 def customs_house(w=144, h=104, seed=19):
-    """Low white sea-customs hall with a corner turret and a golden globe."""
+    """Sea-customs hall: a long arcaded shed under a row of clay gables,
+    with the golden-globe turret standing off its seaward corner."""
     img = canvas(w, h)
-    bx, bw = 5, w - 10
+    bx, bw = 4, 104
     wall_bot = h - 4
-    body_top = 34
+    body_top = 27
     _ashlar(img, bx, body_top, bw, wall_bot - body_top, MARBLE, seed=seed,
             bw=13, bh=6)
-    _arcade(img, bx + 2, body_top + 22, bw - 4, wall_bot - body_top - 25, 7,
+    _arcade(img, bx + 2, body_top + 24, bw - 4, wall_bot - body_top - 27, 6,
             kind="round", glow=True, water=True, seed=seed, pier=5)
-    _string_course(img, bx, body_top + 16, bw, MARBLE, proj=2)
-    for i in range(6):
-        _vwindow(img, bx + 9 + i * ((bw - 16) // 6), body_top + 4, 7, 11,
+    _string_course(img, bx, body_top + 18, bw, MARBLE, proj=2)
+    for i in range(5):
+        _vwindow(img, bx + 9 + i * ((bw - 16) // 5), body_top + 5, 7, 11,
                  kind="round", lit=(i % 3 == 0), seed=seed + i)
     _cornice(img, bx, body_top - 2, bw, MARBLE, proj=2)
-    _velmare_roof(img, bx - 4, body_top - 14, bw + 8, 13, ROOF_TERRA,
-                  seed=seed + 2, ridge_frac=0.82)
-    # turret with globe
-    tx = w - 34
-    _ashlar(img, tx, 12, 26, body_top - 12, MARBLE, seed=seed + 3, bw=9, bh=5)
-    _arcade(img, tx + 2, 20, 22, 16, 2, kind="round", seed=seed + 4, pier=3)
-    _cornice(img, tx, 10, 26, MARBLE, proj=2)
-    gcx = tx + 13
+    _roof_band(img, bx + bw // 2, body_top - 3, bw / 2.0 + 3, ROOF_TERRA,
+               seed=seed + 2, bays=3, body_half=bw / 2.0, gable="ashlar",
+               gable_ramp=MARBLE, verge=None)
+    shade_band(img, bx, body_top - 2, bw, 3, strength=2)
+
+    # --- the seaward turret and its golden globe --------------------------
+    tx, tw_ = 110, 30
+    _ashlar(img, tx, 30, tw_, wall_bot - 30, MARBLE, seed=seed + 3, bw=9,
+            bh=5)
+    _arcade(img, tx + 2, 38, tw_ - 4, 18, 2, kind="round", seed=seed + 4,
+            pier=3)
+    _string_course(img, tx, 56, tw_, MARBLE, proj=1)
+    _cornice(img, tx, 28, tw_, MARBLE, proj=2)
+    _balustrade_row(img, tx + 1, 19, tw_ - 2, MARBLE)
+    gcx = tx + tw_ // 2
+    for i in (-7, 0, 7):                                     # atlas figures
+        rect(img, gcx + i - 1, 13, 3, 6, MARBLE[2])
+        px(img, gcx + i, 12, MARBLE[3])
+        px(img, gcx + i + 1, 12, MARBLE[3])
     for dy in range(-5, 6):                                  # golden globe
         for dx in range(-5, 6):
             if dx * dx + dy * dy <= 26:
                 d = (dx + 2) ** 2 + (dy + 2) ** 2
                 c = GOLD[4] if d < 8 else (GOLD[3] if d < 30 else GOLD[2])
-                px(img, gcx + dx, 4 + dy, c)
-    for dy in range(-5, 6):                                  # rim
-        for dx in range(-5, 6):
-            if 21 <= dx * dx + dy * dy <= 26:
-                px(img, gcx + dx, 4 + dy, GOLD[1])
-    for dx in range(-4, 5):                                  # equator band
-        px(img, gcx + dx, 4, GOLD[4] if dx < 0 else GOLD[2])
-    for i in (-4, 0, 4):                                     # atlas figures
-        rect(img, gcx + i - 1, 10, 3, 4, GOLD[2])
-        px(img, gcx + i, 9, GOLD[3])
+                px(img, gcx + dx, 6 + dy, c)
+    for dx in range(-4, 5):
+        px(img, gcx + dx, 6, GOLD[4] if dx < 0 else GOLD[2])
+    px(img, gcx, 0, GOLD[4])                                 # fortune's vane
+    vline(img, gcx, 0, 1, GOLD[3])
     _waterline(img, bx, wall_bot - 3, bw, seed=seed)
-    for i in range(4):
-        _mooring_pole(img, bx + 10 + i * (bw // 4), body_top + 34, wall_bot)
+    _waterline(img, tx, wall_bot - 3, tw_, seed=seed + 4)
+    for px_ in (bx + 1, bx + bw - 5, tx + tw_ - 4):
+        _mooring_pole(img, px_, wall_bot - 24, wall_bot)
     outline(img)
     _ripples(img, 2, h - 2, w - 4, seed=seed + 6)
     return img
 
 
 def arsenal_gate(w=144, h=124, seed=23):
-    """Fortified shipyard gate: brick towers, marble portal, water passage."""
+    """Fortified shipyard gate: brick towers, a marble portal block under a
+    clay roof, and a chained water passage the galleys come out of."""
     img = canvas(w, h)
     wall_bot = h - 4
     drop_shadow(img, w // 2, h - 2, w // 2 - 8)
-    # flanking towers
-    for tx in (4, w - 30):
-        T.brick_wall(img, tx, 22, 26, wall_bot - 22, BRICK_V, seed=seed + tx,
-                     bw=7, bh=4)
-        _cornice(img, tx, 20, 26, MARBLE, proj=2)
-        _merlons(img, tx + 1, 10, 24, MARBLE, unit=6, gap=3)
-        for yy in (40, 62, 84):
-            rect(img, tx + 11, yy, 4, 11, VOID[0])
-            px(img, tx + 12, yy - 1, BRICK_V[4])
-            px(img, tx + 13, yy - 1, BRICK_V[4])
-        _waterline(img, tx, wall_bot - 3, 26, seed=seed + tx)
-    # centre block
-    cx0, cw = 30, w - 60
+    # --- centre block, drawn first so the towers overlap its edges --------
+    cx0, cw = 28, w - 56
     _ashlar(img, cx0, 34, cw, wall_bot - 34, MARBLE, seed=seed, bw=13, bh=6)
-    aw = (cw - 22) | 1
+    aw = (cw - 24) | 1
     _arch_opening(img, cx0 + (cw - aw) // 2, 52, aw, wall_bot - 52 - 1,
                   kind="round", water=True, seed=seed, ring_t=3)
     for sx in (cx0 + 4, cx0 + cw - 9):                       # portal columns
         _column(img, sx, 54, 5, wall_bot - 56, MARBLE)
-    _lion_panel(img, w // 2 - 15, 20, 30, 13)
-    _pediment(img, w // 2 - 20, 6, 40, 14, MARBLE)
+    _lion_panel(img, w // 2 - 15, 36, 30, 13)
     _cornice(img, cx0, 32, cw, MARBLE, proj=2)
-    px(img, w // 2, 4, GOLD[4])
+    _roof_band(img, w // 2, 31, cw / 2.0 + 3, ROOF_TERRA, seed=seed + 3,
+               bays=2, body_half=cw / 2.0, gable="ashlar", gable_ramp=MARBLE,
+               roof_h=28)
+    shade_band(img, cx0, 32, cw, 3, strength=2)
+    px(img, w // 2, 2, GOLD[4])
+    # --- flanking towers --------------------------------------------------
+    for tx in (4, w - 30):
+        T.brick_wall(img, tx, 26, 26, wall_bot - 26, BRICK_V, seed=seed + tx,
+                     bw=7, bh=4)
+        _cornice(img, tx, 24, 26, MARBLE, proj=2)
+        _merlons(img, tx + 1, 14, 24, MARBLE, unit=6, gap=3)
+        for yy in (44, 66, 88):
+            rect(img, tx + 11, yy, 4, 11, VOID[0])
+            px(img, tx + 12, yy - 1, BRICK_V[4])
+            px(img, tx + 13, yy - 1, BRICK_V[4])
+        _waterline(img, tx, wall_bot - 3, 26, seed=seed + tx)
     _waterline(img, cx0, wall_bot - 3, cw, seed=seed + 1)
     # chain across the water gate
     for x in range(cx0 + 6, cx0 + cw - 6, 3):
@@ -1642,52 +2056,82 @@ def campo_well(w=44, h=52, seed=31):
 # ---------------------------------------------------------------------------
 
 def boathouse(w=112, h=104, seed=37):
-    """Squat brick shed whose big arch swallows a whole gondola."""
-    img = canvas(w, h)
-    bx, bw = 4, w - 8
-    wall_bot = h - 4
-    body_top = 26
-    T.brick_wall(img, bx, body_top + 22, bw, wall_bot - body_top - 22,
-                 BRICK_V, seed=seed, bw=7, bh=4)
-    _stucco(img, bx, body_top, bw, 22, CREAM, seed=seed + 1, quoins=True)
-    _string_course(img, bx, body_top + 20, bw, MARBLE)
-    aw = 41
-    ax = bx + (bw - aw) // 2
-    _arch_opening(img, ax, body_top + 26, aw, wall_bot - body_top - 26,
-                  kind="round", water=True, seed=seed, ring_t=2)
-    mk, mcx, mrise = _opening_mask(ax, body_top + 26, aw,
-                                   wall_bot - body_top - 26, "round")
-    for (x_, y_) in mk:                                  # lantern-lit interior
-        if body_top + 34 < y_ < wall_bot - 14:
-            d = abs(x_ - mcx) / float(aw / 2.0)
-            v = (y_ - body_top - 34) / float(max(1, wall_bot - 48 - body_top))
-            e = d * d * 1.1 + (1 - v) * 0.5
-            if e < 0.55:
-                px(img, x_, y_, LAMP[1])
-            elif e < 0.95:
-                px(img, x_, y_, LAMP[0])
-            elif e < 1.3:
-                px(img, x_, y_, VOID[3])
-    _lantern(img, mcx - 3, body_top + 32)
-    _gondola(img, ax + (aw - 22) // 2, wall_bot - 11)
-    for sx in (bx + 5, bx + bw - 14):                   # side doors
-        _arch_opening(img, sx, body_top + 34, 9, wall_bot - body_top - 34,
-                      kind="round", glow=(sx < bx + 10), seed=seed + sx,
-                      ring_t=1)
-        _vwindow(img, sx, body_top + 24, 9, 8, kind="flat", lit=False,
+    """Squero: ONE brick shed, ridge running back over a water arch big
+    enough to swallow a gondola whole.
+
+    The old version stacked a brick box, a cream band and a roof and read as
+    three unrelated buildings; here a single volume in a single material,
+    with the gable face carrying the loft door, keeps it one building.
+    """
+    img, g = _shell(w, h, BRICK_V, ROOF_CLAY, seed=seed, bays=1,
+                    bot_half=0.47, body_half=0.44, base="water",
+                    face="brick", pitch=0.44, gable="brick", gable_rise=0.50,
+                    gable_ramp=BRICK_V, roof_hi=46)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
+    cx = g["cx"]
+
+    # loft door up in the gable, with the hoist beam that serves it
+    gy = g["apex"] + g["rise"] // 2 - 1
+    gh = g["wall_y"] - gy - 2
+    if gh >= 9:
+        _arch_opening(img, cx - 7, gy, 15, gh, kind="round", ring=BRICK_V,
+                      ring_t=2, seed=seed + 5, threshold=False, keystone=False)
+        for sx in range(cx - 5, cx + 6, 3):                   # shutter boards
+            vline(img, sx, gy + 6, gy + gh - 1, WOOD[1])
+            vline(img, sx + 1, gy + 6, gy + gh - 1, WOOD[2])
+        hline(img, cx - 5, cx + 5, gy + gh - 1, WOOD[0])
+        for k in range(11):                                   # projecting jib
+            px(img, cx + 9 + k, gy - 3 + k // 3, WOOD[1])
+            px(img, cx + 9 + k, gy - 2 + k // 3, WOOD[3])
+        px(img, cx + 19, gy + 2, IRON[3])
+        vline(img, cx + 19, gy + 2, gy + 8, IRON[2])
+        rect(img, cx + 17, gy + 8, 5, 4, WOOD[2])             # dangling crate
+        hline(img, cx + 17, cx + 21, gy + 8, WOOD[4])
+
+    _string_course(img, bx, wall_y + 2, bw, MARBLE)
+    aw = 47
+    ax = cx - aw // 2
+    a_top = wall_y + 8
+    _arch_opening(img, ax, a_top, aw, wall_bot - a_top, kind="round",
+                  water=True, seed=seed, ring_t=2)
+    mk, mcx, mrise = _opening_mask(ax, a_top, aw, wall_bot - a_top, "round")
+    # Inside: a flat planked back wall in warm shadow with ONE compact lantern
+    # pool on it.  Painting the whole interior as a gradient turned it into a
+    # glowing shell; a flat wall plus a small light reads as a room.
+    BACK = (88, 70, 54, 255)
+    BACK_D = (64, 50, 40, 255)
+    lcx, lcy = mcx, a_top + mrise + 7
+    for (x_, y_) in sorted(mk):
+        if not (a_top + mrise - 1 < y_ < wall_bot - 8):
+            continue
+        px(img, x_, y_, BACK_D if (x_ - mcx) % 7 == 0 else BACK)
+        if y_ >= wall_bot - 12:                       # shadowed floor/quay
+            px(img, x_, y_, BACK_D)
+    for (x_, y_) in sorted(mk):
+        if not (a_top + mrise - 2 < y_ < wall_bot - 9):
+            continue
+        dx = (x_ - lcx) / 8.5
+        dy = (y_ - lcy) / 8.0
+        e = dx * dx + dy * dy
+        if e < 0.22:
+            px(img, x_, y_, LAMP[2])
+        elif e < 0.55:
+            px(img, x_, y_, LAMP[1])
+        elif e < 1.0:
+            px(img, x_, y_, LAMP[0])
+    _lantern(img, lcx - 3, a_top + mrise - 1)
+    _gondola(img, ax + (aw - 22) // 2, wall_bot - 10)
+    for sx in (bx + 3, bx + bw - 12):                   # side doors + lights
+        _arch_opening(img, sx, wall_bot - 30, 9, 29, kind="round",
+                      glow=(sx < cx), seed=seed + sx, ring_t=1)
+        _vwindow(img, sx, wall_y + 10, 9, 10, kind="round", lit=False,
                  seed=seed + sx, grille=True)
-    for i in range(3):
-        _vwindow(img, bx + 8 + i * ((bw - 16) // 3), body_top + 5, 7, 9,
-                 kind="flat", lit=(i == 1), seed=seed + i)
-    _cornice(img, bx, body_top - 2, bw, MARBLE, proj=2)
-    _velmare_roof(img, 0, 0, w, body_top - 1, ROOF_CLAY, seed=seed + 2,
-                  ridge_frac=0.78)
-    shade_band(img, bx, body_top, bw, 3, strength=2)
-    _venetian_chimney(img, int(w * 0.78), 0, body_top - 3, seed=seed)
+    _roof_furniture(img, g, chimneys=1, seed=seed)
     _waterline(img, bx, wall_bot - 3, bw, seed=seed)
-    _mooring_pole(img, 1, body_top + 30, wall_bot)
-    _mooring_pole(img, w - 4, body_top + 30, wall_bot)
     outline(img)
+    _mooring_pole(img, 1, wall_y + 12, wall_bot)
+    _mooring_pole(img, w - 4, wall_y + 12, wall_bot)
     _ripples(img, 2, h - 2, w - 4, seed=seed + 3)
     return img
 
@@ -1696,7 +2140,6 @@ def gondola_dock(w=112, h=80, seed=41):
     """Striped mooring field, plank pontoon, ferry shelter and two gondolas."""
     img = canvas(w, h)
     deck_y = h - 22
-    # pontoon
     rect(img, 6, deck_y, w - 12, 6, WOOD[2])
     for sx in range(6, w - 6, 5):
         vline(img, sx, deck_y, deck_y + 5, WOOD[1])
@@ -1712,11 +2155,12 @@ def gondola_dock(w=112, h=80, seed=41):
     sx0, sw = w // 2 - 26, 52
     for cxp in (sx0 + 3, sx0 + sw - 6):
         _column(img, cxp, deck_y - 24, 4, 24, MARBLE)
+    _stucco(img, sx0 + 8, deck_y - 24, sw - 16, 12, CREAM, seed=seed + 7)
     rect(img, sx0 + 1, deck_y - 30, sw - 2, 6, MARBLE[2])
     _cornice(img, sx0 + 1, deck_y - 31, sw - 2, MARBLE, proj=2)
-    _velmare_roof(img, sx0 - 3, deck_y - 42, sw + 6, 12, ROOF_TERRA,
-                  seed=seed, ridge_frac=0.8)
-    _stucco(img, sx0 + 8, deck_y - 24, sw - 16, 12, CREAM, seed=seed + 7)
+    _roof_band(img, w // 2, deck_y - 32, sw / 2.0 + 2, ROOF_TERRA,
+               seed=seed + 3, bays=2, body_half=sw / 2.0 - 1,
+               gable_ramp=CREAM, roof_lo=15, roof_hi=22, clamp_top=True)
     T.sign_board(img, w // 2 - 8, deck_y - 22, 16, 9)
     _string_course(img, sx0 + 8, deck_y - 13, sw - 16, MARBLE)
     for bxp in range(sx0 + 10, sx0 + sw - 12, 6):       # bench along the back
@@ -1724,7 +2168,6 @@ def gondola_dock(w=112, h=80, seed=41):
         hline(img, bxp, bxp + 4, deck_y - 8, WOOD[4])
     _lantern(img, sx0 + 1, deck_y - 22)
     _lantern(img, sx0 + sw - 8, deck_y - 22)
-    # mooring poles
     for (px_, ytop) in ((2, deck_y - 26), (w - 6, deck_y - 30),
                         (18, deck_y - 18), (w - 24, deck_y - 20)):
         _mooring_pole(img, px_, ytop, h - 5, w=4)
@@ -1738,17 +2181,19 @@ def gondola_dock(w=112, h=80, seed=41):
 def warehouse(w=112, h=112, *, seed=43, wall=OCHRE, roof=ROOF_CLAY, hoist=True,
               doors=2, banner_ramp=None):
     """Fondaco: broad goods store, water arches below, loading hoist above."""
-    img = canvas(w, h)
-    bx, bw = 4, w - 8
-    wall_bot = h - 4
-    body_top = 20
-    _stucco(img, bx, body_top, bw, wall_bot - body_top, wall, seed=seed,
-            quoins=True)
+    bays = 2 if w < 120 else 3
+    img, g = _shell(w, h, wall, roof, seed=seed, bays=bays, bot_half=0.47,
+                    body_half=0.44, base="water", quoins=True)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
+    _cornice(img, bx, wall_y + 1, bw, MARBLE, proj=2)
+    body_top = wall_y + 7
+
     ground_h = 34
     _arcade(img, bx + 2, wall_bot - 3 - ground_h, bw - 4, ground_h, doors + 1,
             kind="round", glow=True, water=True, seed=seed, pier=6)
     _string_course(img, bx, wall_bot - 3 - ground_h - 3, bw, MARBLE)
-    mid_top = body_top + 16
+    mid_top = body_top + 14
     n = doors + 2
     step = (bw - 10) // n
     for i in range(n):
@@ -1756,26 +2201,23 @@ def warehouse(w=112, h=112, *, seed=43, wall=OCHRE, roof=ROOF_CLAY, hoist=True,
                  wall_bot - 3 - ground_h - 8 - mid_top, kind="round",
                  lit=(i % 2 == 1), seed=seed + i, grille=True)
     for i in range(n):
-        _vwindow(img, bx + 5 + i * step + (step - 7) // 2, body_top + 4, 7, 9,
+        _vwindow(img, bx + 5 + i * step + (step - 7) // 2, body_top + 2, 7, 9,
                  kind="flat", lit=False, seed=seed + 20 + i, grille=True)
-    _cornice(img, bx, body_top - 2, bw, MARBLE, proj=2)
-    _velmare_roof(img, 0, 0, w, body_top - 1, roof, seed=seed + 2,
-                  ridge_frac=0.82)
-    shade_band(img, bx, body_top, bw, 3, strength=2)
     if hoist:
-        hx = w // 2
-        rect(img, hx - 8, body_top - 8, 16, 8, WOOD[2])
-        hline(img, hx - 8, hx + 7, body_top - 8, WOOD[4])
+        hx = g["cx"]
+        rect(img, hx - 8, body_top - 9, 16, 7, WOOD[2])
+        hline(img, hx - 8, hx + 7, body_top - 9, WOOD[4])
+        hline(img, hx - 8, hx + 7, body_top - 3, WOOD[0])
         for k in range(9):                                    # jib beam
-            px(img, hx + 6 + k, body_top - 6 - k // 2, WOOD[1])
-            px(img, hx + 6 + k, body_top - 5 - k // 2, WOOD[3])
-        vline(img, hx + 14, body_top - 10, body_top + 12, IRON[2])
-        rect(img, hx + 12, body_top + 12, 5, 5, WOOD[2])
-        hline(img, hx + 12, hx + 16, body_top + 12, WOOD[4])
+            px(img, hx + 6 + k, body_top - 7 - k // 2, WOOD[1])
+            px(img, hx + 6 + k, body_top - 6 - k // 2, WOOD[3])
+        vline(img, hx + 14, body_top - 11, body_top + 11, IRON[2])
+        rect(img, hx + 12, body_top + 11, 5, 5, WOOD[2])
+        hline(img, hx + 12, hx + 16, body_top + 11, WOOD[4])
     if banner_ramp:
         T.banner(img, bx + 6, mid_top - 2, 8, 24, banner_ramp, GOLD[3])
     _waterline(img, bx, wall_bot - 3, bw, seed=seed)
-    _venetian_chimney(img, int(w * 0.2), 0, body_top - 3, seed=seed)
+    _roof_furniture(img, g, chimneys=1, seed=seed)
     outline(img)
     _mooring_pole(img, 1, wall_bot - 30, wall_bot)
     _mooring_pole(img, w - 4, wall_bot - 26, wall_bot)
@@ -1785,25 +2227,19 @@ def warehouse(w=112, h=112, *, seed=43, wall=OCHRE, roof=ROOF_CLAY, hoist=True,
 
 def fish_market(w=128, h=96, seed=47):
     """Open loggia hall: gothic arches, striped awnings, hanging catch."""
-    img = canvas(w, h)
-    bx, bw = 5, w - 10
-    wall_bot = h - 4
-    body_top = 26
-    _stucco(img, bx, body_top, bw, 22, TERRA, seed=seed, quoins=True)
-    # open hall below the upper storey: columns carrying pointed arches
-    hall_top = body_top + 22
-    _stucco(img, bx, hall_top, bw, wall_bot - 3 - hall_top, TERRA, seed=seed + 1,
-            edges=False)
+    img, g = _shell(w, h, TERRA, ROOF_TERRA, seed=seed, bays=3, bot_half=0.47,
+                    body_half=0.44, base="water", quoins=True)
+    bx, bw = g["bx"], g["bw"]
+    wall_y, wall_bot = g["wall_y"], g["wall_bot"]
+    _cornice(img, bx, wall_y + 1, bw, MARBLE, proj=2)
+    body_top = wall_y + 7
+    hall_top = body_top + 20
     _arcade(img, bx + 1, hall_top + 4, bw - 2, wall_bot - 4 - hall_top, 5,
             kind="point", columns=True, glow=True, seed=seed, pier=6)
     for i in range(5):
-        _vwindow(img, bx + 7 + i * ((bw - 14) // 5), body_top + 5, 7, 12,
+        _vwindow(img, bx + 7 + i * ((bw - 14) // 5), body_top + 3, 7, 12,
                  kind="ogee", lit=(i % 2 == 0), seed=seed + i)
     _string_course(img, bx, hall_top, bw, MARBLE)
-    _cornice(img, bx, body_top - 2, bw, MARBLE, proj=2)
-    _velmare_roof(img, 0, 0, w, body_top - 1, ROOF_TERRA, seed=seed + 2,
-                  ridge_frac=0.8)
-    shade_band(img, bx, body_top, bw, 3, strength=2)
     T.awning(img, bx + 3, hall_top + 3, bw - 6, 7, ROOF_GREEN, MARBLE)
     for i in range(6):                                        # hanging fish
         fx = bx + 10 + i * ((bw - 18) // 6)
@@ -1812,7 +2248,7 @@ def fish_market(w=128, h=96, seed=47):
             hline(img, fx - 1, fx + 1, hall_top + 14 + k,
                   MARBLE[3] if k % 2 else STONE_GREY[3])
         px(img, fx, hall_top + 19, STONE_GREY[1])
-    for i in range(3):                                        # crates on the quay
+    for i in range(3):                                    # crates on the quay
         cx0 = bx + 6 + i * (bw // 3)
         rect(img, cx0, wall_bot - 12, 10, 9, WOOD[2])
         hline(img, cx0, cx0 + 9, wall_bot - 12, WOOD[4])
@@ -1884,12 +2320,12 @@ def _roster():
          storeys=3, win=1, balcony=(), lanterns=((3, 6),))),
         ("e", (64, 120), SAND, ROOF_TERRA, dict(seed=137, head="ogee",
          storeys=3, win=3, shop=True, sign=True, cloth=GRN_CLOTH)),
-        ("f", (52, 112), TERRA, ROOF_CLAY, dict(seed=139, head="point",
+        ("f", (52, 112), TERRA, ROOF_UMBER, dict(seed=139, head="point",
          storeys=3, win=2, arch_kind="point", quoins=True,
          poles=((48, 78, 108),))),
-        ("g", (58, 104), APRICOT, ROOF_TERRA, dict(seed=149, head="round",
-         storeys=2, win=3, chimneys=2, terrace=True, flat_top=True)),
-        ("h", (54, 128), PEACH, ROOF_CLAY, dict(seed=151, head="ogee",
+        ("g", (58, 104), APRICOT, ROOF_ROSA, dict(seed=149, head="round",
+         storeys=2, win=3, chimneys=2, terrace=True)),
+        ("h", (54, 128), PEACH, ROOF_ROSA, dict(seed=151, head="ogee",
          storeys=4, win=2, balcony=(1,), chimneys=1, cloth=RED_CLOTH)),
     ]
     for suffix, (w, h), wall, roof, kw in houses:
@@ -1943,12 +2379,12 @@ def _roster():
                        spring=0.20),
         "bridge", "balustraded marble arch bridge")
     add("vel_bridge_grand", (168, 96),
-        lambda: bridge(168, 96, seed=311, rise=0.60, parapet="baluster",
+        lambda: bridge(168, 96, seed=311, rise=0.50, parapet="baluster",
                        shops=True, spring=0.14),
         "bridge", "grand bridge lined with arcaded shops")
     add("vel_bridge_covered", (120, 96),
-        lambda: bridge(120, 96, seed=313, rise=0.52, parapet="solid",
-                       covered=True, steps=False, lamps=False),
+        lambda: bridge(120, 96, seed=313, rise=0.46, parapet="solid",
+                       covered=True, steps=False, lamps=False, wall=SAND),
         "bridge", "enclosed bridge of sighs")
 
     # ---- arcades & civic -------------------------------------------------
@@ -2050,19 +2486,18 @@ def _roster():
         "fill", "low garden villa on a paved campo")
     add("vel_villa_b", (80, 100),
         lambda: canal_house(80, 100, SEAGREEN, ROOF_CLAY, seed=607,
-                            storeys=2, win=3, base="dry", terrace=True,
-                            flat_top=True),
-        "fill", "flat-roofed villa with a roof terrace")
+                            storeys=2, win=3, base="dry", terrace=True),
+        "fill", "garden villa with an altana on its roof")
     add("vel_villa_c", (84, 108),
         lambda: canal_house(84, 108, APRICOT, ROOF_TERRA, seed=613,
                             storeys=3, win=3, base="dry", chimneys=2),
         "fill", "three-storey villa off the canal")
     add("vel_tenement_a", (72, 136),
-        lambda: canal_house(72, 136, SAND, ROOF_CLAY, seed=617, storeys=5,
+        lambda: canal_house(72, 136, SAND, ROOF_CLAY, seed=617, storeys=4,
                             win=3, balcony=(1, 2), chimneys=2),
         "fill", "tall stacked tenement over the water")
     add("vel_tenement_b", (68, 132),
-        lambda: canal_house(68, 132, TERRA, ROOF_TERRA, seed=619, storeys=5,
+        lambda: canal_house(68, 132, TERRA, ROOF_UMBER, seed=619, storeys=4,
                             win=2, balcony=(1, 3), quoins=True, terrace=True),
         "fill", "narrow tenement with an altana")
     return R
@@ -2070,12 +2505,12 @@ def _roster():
 
 def glassworks(w=96, h=112, seed=587):
     """Murano furnace: brick kiln stacks, glowing mouth, a shop below."""
-    img = canvas(w, h)
-    bx, bw = 4, w - 8
-    wall_bot = h - 4
-    body_top = 30
-    _stucco(img, bx, body_top, bw, wall_bot - body_top, SAND, seed=seed,
-            quoins=True)
+    img, g = _shell(w, h, SAND, ROOF_CLAY, seed=seed, bays=2, bot_half=0.47,
+                    body_half=0.44, base="water", quoins=True)
+    bx, bw = g["bx"], g["bw"]
+    wall_bot = g["wall_bot"]
+    _cornice(img, bx, g["wall_y"] + 1, bw, MARBLE, proj=2)
+    body_top = g["wall_y"] + 7
     # furnace hall: a wide glowing arch
     aw = (bw - 34) | 1
     ax = bx + 6
@@ -2113,16 +2548,15 @@ def glassworks(w=96, h=112, seed=587):
     T.awning(img, sx - 3, wall_bot - 4 - 30, 21, 7, ROOF_GREEN, MARBLE)
     _string_course(img, bx, wall_bot - 4 - fh - 5, bw, MARBLE)
     for i in range(3):
-        _vwindow(img, bx + 8 + i * ((bw - 16) // 3), body_top + 5, 9, 18,
+        _vwindow(img, bx + 8 + i * ((bw - 16) // 3), body_top + 3, 9, 16,
                  kind="round", lit=(i != 1), seed=seed + i)
-    _cornice(img, bx, body_top - 2, bw, MARBLE, proj=2)
-    _velmare_roof(img, 0, 0, w, body_top - 1, ROOF_CLAY, seed=seed + 2,
-                  ridge_frac=0.78)
-    shade_band(img, bx, body_top, bw, 3, strength=2)
-    for i, cxk in enumerate((int(w * 0.18), int(w * 0.5), int(w * 0.8))):
-        _venetian_chimney(img, cxk, 0, body_top - 2 + (0 if i != 1 else -4),
+    # three kiln stacks standing on the roof, smoking
+    for i, cxk in enumerate((int(w * 0.20), int(w * 0.50), int(w * 0.78))):
+        top = 1 if i != 1 else 0
+        _venetian_chimney(img, cxk, top, g["roof_h"] - 4 - top,
                           seed=seed + i, shaft=6)
-        px(img, cxk + 2, 0, T.FIRE[3])
+        px(img, cxk + 2, top, T.FIRE[3])
+        px(img, cxk + 3, top, T.FIRE[2])
     # glass wares on a rack
     for i in range(4):
         gx = sx + 1 + i * 4
