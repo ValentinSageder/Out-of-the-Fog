@@ -1151,7 +1151,7 @@ def gable_house(w, h, *, roof=SLATE, roof_frac=0.58, wall="timber",
                 base="stone", seed=0, top_half=0.40, bot_half=0.49,
                 gable_rise=0.34, body_half=0.37, base_frac=0.26,
                 chimney_side=-1, windows=2, lit=True, door=True,
-                gable_window=True, ledge=True):
+                gable_window=True, ledge=True, fill="slate"):
     """House drawn with the ridge running toward the camera.
 
     roof_frac    share of the canvas the roof occupies
@@ -1219,8 +1219,9 @@ def gable_house(w, h, *, roof=SLATE, roof_frac=0.58, wall="timber",
             d = abs(x - cx) / float(max(1.0, bh_))
             if y <= roof_h - rise * (1.0 - d):
                 (left if x < cx else right).append((x, y))
-    slate_field(img, left, roof, seed=seed + 5, dim=0.80)
-    slate_field(img, right, roof, seed=seed + 6, dim=1.0)
+    lay = thatch_field if fill == "thatch" else slate_field
+    lay(img, left, roof, seed=seed + 5, dim=0.80)
+    lay(img, right, roof, seed=seed + 6, dim=1.0)
     vline(img, cx, 0, apex_y, roof[0])              # ridge
     vline(img, cx - 1, 0, apex_y, roof[3])
     px(img, cx, apex_y, roof[4])
@@ -1250,3 +1251,40 @@ def gable_house(w, h, *, roof=SLATE, roof_frac=0.58, wall="timber",
 
     outline(img, SOFT_OUTLINE)
     return img
+
+
+def thatch_field(img, pts, ramp, seed=0, comb=3, dim=1.0) -> None:
+    """Combed straw fill for the gable_house roof hexagon.
+
+    slate_field lays rectangular courses, which read as stone however warm
+    the ramp is. Thatch instead wants long vertical straw combing, a soft
+    ragged bottom edge and no hard tile seams.
+    """
+    rng = random.Random(seed)
+    by_col = {}
+    for (x, y) in pts:
+        by_col.setdefault(x, []).append(y)
+    for x, ys in by_col.items():
+        ys.sort()
+        streak = ramp[[2, 3, 2, 1, 3, 4, 2, 1][(x * 5 + seed) % 8]]
+        for y in ys:
+            t = (y - ys[0]) / float(max(1, ys[-1] - ys[0]))
+            tone = streak
+            if (x + y // comb) % 7 == 0:          # straw strand shadow
+                tone = ramp[1]
+            elif (x * 3 + y) % 11 == 0:
+                tone = ramp[4]
+            if t > 0.86:                          # darker, denser at the eave
+                tone = ramp[1] if (x + y) % 3 else ramp[0]
+            if dim != 1.0:
+                tone = (int(tone[0] * dim), int(tone[1] * dim),
+                        int(tone[2] * dim), 255)
+            px(img, x, y, tone)
+        # ragged straw ends hanging past the eave
+        if rng.random() < 0.45:
+            for k in range(rng.randint(1, 2)):
+                px(img, x, ys[-1] + 1 + k, ramp[0])
+
+
+STRAW = [(112, 82, 38, 255), (146, 110, 54, 255), (182, 146, 78, 255),
+         (212, 178, 106, 255), (236, 208, 142, 255)]

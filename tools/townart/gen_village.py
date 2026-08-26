@@ -1268,7 +1268,8 @@ def stack_shadow(img, g, side):
 def house(w, h, *, roof=None, roof_frac=0.58, top_frac=0.80, wall="timber",
           seed=0, gable_rise=0.34, body_frac=0.78, base_frac=0.26, margin=3,
           windows=2, lit=True, door=True, gable_window=True, ledge=True,
-          chimneys=1, chimney_side=-1, sign=None, awning=False, extra=None):
+          chimneys=1, chimney_side=-1, sign=None, awning=False, extra=None,
+          fill="slate"):
     """A structure drawn on the reference's camera: the ridge runs toward the
     viewer, so two slate planes meet on a vertical ridge and the near end of the
     roof closes in a gable that points up. Under that chevron sit a boarded
@@ -1293,7 +1294,8 @@ def house(w, h, *, roof=None, roof_frac=0.58, top_frac=0.80, wall="timber",
         seed=seed, top_half=top_half, bot_half=bot_half,
         gable_rise=gable_rise, body_half=body_half, base_frac=base_frac,
         chimney_side=(chimney_side if chimneys else 0), windows=windows,
-        lit=lit, door=door, gable_window=gable_window, ledge=ledge)
+        lit=lit, door=door, gable_window=gable_window, ledge=ledge,
+        fill=fill)
 
     g = gable_geom(w, h, roof_frac=roof_frac, top_half=top_half,
                    bot_half=bot_half, gable_rise=gable_rise,
@@ -1438,9 +1440,10 @@ def house_wood_c():
 def cottage_thatch():
     """The one straw roof left in town: same form and camera, softer ramp and
     a squat, hard-flaring profile so it still reads as the poorest house."""
-    return house(64, 72, roof=STRAW, roof_frac=0.58, top_frac=0.68,
+    return house(64, 72, roof=T.STRAW, roof_frac=0.60, top_frac=0.70,
                  wall="timber", seed=145, base_frac=0.24, body_frac=0.72,
-                 gable_rise=0.38, chimney_side=1, windows=2, lit=True)
+                 gable_rise=0.38, chimney_side=1, windows=2, lit=True,
+                 fill="thatch")
 
 
 def _farmhouse_extra(img, g):

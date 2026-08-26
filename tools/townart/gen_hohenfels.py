@@ -1607,7 +1607,8 @@ def hoh_wall_inner(w=32):
 
 
 def ring_tower(w, h, *, wall, roof, seed, gilt=False, qramp=None, house=None,
-               spire_frac=0.0, statue_niche=False, slits=3, round_body=False):
+               spire_frac=0.0, spire_half=None, statue_niche=False, slits=3,
+               round_body=False):
     """Wall tower.  Where it is roofed the cap is a STEEP POINTED spire tiled
     exactly like the houses' roofs, so the skyline is one language."""
     img = T.canvas(w, h)
@@ -1618,8 +1619,8 @@ def ring_tower(w, h, *, wall, roof, seed, gilt=False, qramp=None, house=None,
     y = 1
     if spire_frac:
         cone_h = int(h * spire_frac)
-        spire_cap(img, cx, 4, cone_h, w // 2 - 7, roof, gilt=gilt, eave=2,
-                  seed=seed)
+        spire_cap(img, cx, 3, cone_h, spire_half or (w // 2 - 9), roof,
+                  gilt=gilt, eave=2, seed=seed)
         y = cone_h + 5
     merlons(img, 2, y, w - 4, 9, wall, period=7, mw=4, phase=1, gilt=gilt)
     crenel_floor(img, 2, y + 9, w - 4, wall, period=7, mw=4, phase=1)
@@ -1671,12 +1672,12 @@ def ring_tower(w, h, *, wall, roof, seed, gilt=False, qramp=None, house=None,
 
 def hoh_tower_outer():
     return ring_tower(48, 92, wall=FIELD, roof=SLATE, seed=211,
-                      slits=3, round_body=True, spire_frac=0.20)
+                      slits=3, round_body=True, spire_frac=0.28)
 
 
 def hoh_tower_middle():
     return ring_tower(48, 108, wall=ASHLAR, roof=SLATE_COOL, seed=212,
-                      spire_frac=0.26, slits=3, house=DRACHENSTEIN)
+                      spire_frac=0.30, slits=3, house=DRACHENSTEIN)
 
 
 def hoh_tower_inner():
