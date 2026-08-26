@@ -30,13 +30,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 # ---------------------------------------------------------------------------
-# City-only primitives
+# City-only primitives — same gamut, grander register
 # ---------------------------------------------------------------------------
 
-def column(img, x, y, w, h, ramp=T.MARBLE):
+BANNER_RED = V.desat_ramp(T.ROOF_RED, 0.50)
+BANNER_BLUE = V.desat_ramp(T.ROOF_BLUE, 0.50)
+BANNER_GREEN = V.desat_ramp(T.ROOF_GREEN, 0.50)
+COPPER = V.desat_ramp(T.GOLD, 0.30)
+STONE_PALE, STONE_DK = V.STONE_PALE, V.STONE_DK
+TIMBER, TIMBER_DK, TIMBER_PALE = V.TIMBER, V.TIMBER_DK, V.TIMBER_PALE
+FIELDSTONE, IRON_M, BRASS = V.FIELDSTONE, V.IRON_M, V.BRASS
+SLATE, SLATE_WARM, SLATE_COOL, SLATE_DK = V.SLATE, V.SLATE_WARM, V.SLATE_COOL, V.SLATE_DK
+WATER_M, CLOTH, STRAW, SOFT = V.WATER_M, V.CLOTH, V.STRAW, V.SOFT
+house, mid, desat = V.house, V.mid, V.desat
+
+
+def column(img, x, y, w, h, ramp=None):
     """Fluted column with a plinth and a flared capital."""
+    ramp = ramp or STONE_PALE
     x, y, w, h = int(x), int(y), int(w), int(h)
-    rect(img, x, y + 2, w, h - 4, ramp[2])
     for i in range(w):
         c = ramp[4] if i == 1 else (ramp[3] if i < w // 2 else
                                     (ramp[1] if i == w - 2 else ramp[2]))
@@ -49,41 +61,112 @@ def column(img, x, y, w, h, ramp=T.MARBLE):
     hline(img, x - 1, x + w, y + h - 1, ramp[1])
 
 
-def pediment(img, cx, y, half, h, ramp=T.MARBLE, tympanum=None):
-    """Classical gable: raking cornice over a plain tympanum field."""
-    spans = V.spans_profile(y, h, cx, [(0.0, 2.0), (1.0, float(half))])
-    V.fill_spans(img, spans, ramp[2])
-    rng = random.Random(7)
-    for yy, x0, x1 in spans:
-        px(img, x0, yy, ramp[1])
-        px(img, x1, yy, ramp[1])
-        if x1 - x0 > 3:
-            px(img, x0 + 1, yy, ramp[4])
-            px(img, x1 - 1, yy, ramp[3])
-        for _ in range(max(0, (x1 - x0) // 12)):
-            px(img, rng.randint(x0 + 2, max(x0 + 2, x1 - 2)), yy, ramp[1])
-    y1 = y + h - 1
-    hline(img, cx - half, cx + half, y1, ramp[1])
-    hline(img, cx - half - 1, cx + half + 1, y1 + 1, ramp[4])
-    hline(img, cx - half - 1, cx + half + 1, y1 + 2, ramp[3])
-    hline(img, cx - half - 1, cx + half + 1, y1 + 3, ramp[1])
-    if tympanum:
-        rect(img, cx - 3, y + h - 9, 7, 5, tympanum)
-        px(img, cx, y + h - 11, tympanum)
-        px(img, cx - 1, y + h - 10, tympanum)
-        px(img, cx + 1, y + h - 10, tympanum)
+def steps(img, x, y, w, n=3, ramp=None):
+    ramp = ramp or STONE_PALE
+    for i in range(n):
+        hline(img, x - i, x + w + i - 1, y + i, ramp[4])
+        hline(img, x - i, x + w + i - 1, y + i + 1, ramp[2])
 
 
-def crenellation(img, x, y, w, h, ramp=T.STONE_GREY, phase=2, period=8,
-                 solid=5, seed=0):
+def entablature(img, x, y, w, ramp=None, h=5):
+    """The lintel band a colonnade carries — reads as the civic register."""
+    ramp = ramp or STONE_PALE
+    rect(img, x, y, w, h, ramp[2])
+    hline(img, x, x + w - 1, y, ramp[4])
+    hline(img, x, x + w - 1, y + h - 2, ramp[1])
+    hline(img, x, x + w - 1, y + h - 1, ramp[3])
+    for sx in range(x + 3, x + w - 1, 7):          # triglyph ticks
+        px(img, sx, y + 2, ramp[1])
+        px(img, sx, y + 3, ramp[1])
+
+
+def colonnade(img, g, n=4, ramp=None, cw=6, inset=3, dark=True):
+    """A row of columns standing in front of the footing, under a lintel, with
+    the hall's dark interior showing between them."""
+    ramp = ramp or STONE_PALE
+    y0 = g["stone_top"] + 3
+    y1 = g["body_bot"] - 1
+    x0 = g["body_x"] + inset
+    x1 = g["body_x"] + g["body_w"] - 1 - inset
+    if dark:
+        V.dark_bay(img, x0, y0, x1 - x0 + 1, y1 - y0 + 1, STONE_DK)
+    entablature(img, g["body_x"] - 1, y0 - 5, g["body_w"] + 2, ramp)
+    span = x1 - x0 + 1
+    gap = (span - n * cw) / float(max(1, n - 1))
+    for i in range(n):
+        column(img, int(x0 + i * (cw + gap)), y0, cw, y1 - y0 + 1, ramp)
+    return y0, y1
+
+
+def wall_banner(img, x, y, h, ramp, emblem=None, w=8):
+    """Cloth hung from an iron rod on the facade — the civic/guild marker."""
+    hline(img, x - 1, x + w, y, IRON_M[1])
+    hline(img, x - 1, x + w, y + 1, IRON_M[3])
+    T.banner(img, x, y + 2, w, h, ramp, emblem or BRASS[3])
+
+
+def gable_disc(img, g, r=8, ramp=None, face=None):
+    """A clock or emblem roundel set into the boarded gable."""
+    ramp = ramp or STONE_PALE
+    cx = g["cx"]
+    cy = g["apex_y"] + r + 3
+    for j in range(-r, r + 1):
+        half = (max(0.0, r * r - j * j)) ** 0.5
+        x0, x1 = int(round(cx - half)), int(round(cx + half))
+        hline(img, x0, x1, cy + j, ramp[4] if abs(j) < r - 1 else ramp[3])
+        px(img, x0, cy + j, V.BEAM_DK)                 # dark rim, so it reads
+        px(img, x1, cy + j, V.BEAM_DK)
+        if abs(j) >= r - 1:
+            hline(img, x0, x1, cy + j, V.BEAM_DK)
+    for j in range(-r + 1, r):
+        half = (max(0.0, (r - 1) * (r - 1) - j * j)) ** 0.5
+        px(img, int(round(cx - half)), cy + j, (face or BRASS)[2])
+        px(img, int(round(cx + half)), cy + j, (face or BRASS)[2])
+    for a in ((0, -r + 3), (r - 3, 0), (0, r - 3), (-r + 3, 0)):
+        px(img, cx + a[0], cy + a[1], T.CHARRED[0])
+    vline(img, cx, cy - r + 4, cy, T.CHARRED[0])       # hands
+    hline(img, cx, cx + r - 5, cy, T.CHARRED[0])
+    px(img, cx, cy, (face or BRASS)[1])
+    return cy
+
+
+def ridge_lantern(img, g, y, w, h, ramp=None, lit=True):
+    """A little roof lantern standing on the ridge — vents a hall or a bath."""
+    ramp = ramp or g["roof"]
+    cx = g["cx"]
+    x = cx - w // 2
+    T.shade_band(img, x - 2, y + h, w + 4, 3, strength=2)
+    V.boards_v(img, x, y, w, h, TIMBER, seed=17, pw=4)
+    for sx in (x, x + w - 2):
+        vline(img, sx, y, y + h - 1, V.POST)
+        vline(img, sx + 1, y, y + h - 1, V.POST_LIT)
+    hline(img, x, x + w - 1, y + h - 1, V.BEAM_DK)
+    if w >= 9 and h >= 6:
+        rect(img, cx - 2, y + 2, 5, h - 4, T.GLASS_LIT if lit else T.GLASS)
+        hline(img, cx - 2, cx + 2, y + 2, (200, 160, 90, 255) if lit
+              else T.GLASS_DARK)
+    V.slate_cone(img, cx, y - h + 2, h - 1, w / 2.0 + 1, ramp, seed=19,
+                 eaves=1, flare=1.5, shoulder=0.5)
+
+
+def crenellation(img, x, y, w, h, ramp=None, phase=2, period=8, solid=5):
     """Merlons + crenels. `phase` shifts the pattern so a merlon can straddle
     a tile seam, which is what keeps the wall pieces tiling."""
+    ramp = ramp or FIELDSTONE
     x, y, w, h = int(x), int(y), int(w), int(h)
+    notch = max(2, h // 4)          # only the notch itself breaks the outline
     for i in range(w):
-        k = (i + phase) % period
-        if k >= solid:
-            continue
+        merlon = (i + phase) % period < solid
         for j in range(h):
+            if not merlon:
+                if j < notch:
+                    continue
+                # the crenel floor: sunken, and lit only where it meets the walk
+                c = ramp[0] if j < h - 2 else ramp[1]
+                if j == notch:
+                    c = T.CHARRED[1]
+                px(img, x + i, y + j, c)
+                continue
             if j == 0:
                 c = ramp[4]
             elif j == 1:
@@ -97,33 +180,23 @@ def crenellation(img, x, y, w, h, ramp=T.STONE_GREY, phase=2, period=8,
             else:
                 c = ramp[2]
             px(img, x + i, y + j, c)
-    # parapet walk showing through the crenels
-    hline(img, x, x + w - 1, y + h, ramp[4])
+    hline(img, x, x + w - 1, y + h, ramp[4])          # walk behind the crenels
     hline(img, x, x + w - 1, y + h + 1, ramp[2])
     for i in range(w):
         if (i + phase) % period < solid:
             px(img, x + i, y + h, ramp[1])
 
 
-def slab_deck(img, x, y, w, h, ramp=T.STONE_GREY, seed=0, s=8):
-    """Flagstone walkway seen from above — checkered, seams every s px."""
-    rng = random.Random(seed)
-    rect(img, x, y, w, h, ramp[2])
-    for row, yy in enumerate(range(y, y + h, s // 2)):
-        for col, sx in enumerate(range(x, x + w, s)):
-            tone = ramp[3] if (row + col) % 2 == 0 else ramp[2]
-            for yyy in range(yy, min(yy + s // 2, y + h)):
-                hline(img, sx, min(sx + s - 1, x + w - 1), yyy, tone)
-            hline(img, sx, min(sx + s - 1, x + w - 1), yy, ramp[4])
-        hline(img, x, x + w - 1, min(yy + s // 2 - 1, y + h - 1), ramp[1])
-    for sx in range(x, x + w, s):
-        vline(img, sx, y, y + h - 1, ramp[1])
-    for _ in range(w * h // 40):
-        px(img, rng.randrange(x, x + w), rng.randrange(y, y + h), ramp[1])
+def slab_deck(img, x, y, w, h, ramp=None, seed=0, s=8):
+    """Flagstone walkway seen from above. Joints key off ABSOLUTE position, so
+    a strip built from this repeats without a seam."""
+    ramp = ramp or FIELDSTONE
+    V.slab_deck_flat(img, x, y, w, h, ramp, seed=seed, s=s)
 
 
-def arch_opening(img, x, y, w, h, ramp=T.STONE_GREY, fill=None):
-    """Round-headed archway with voussoir ring; returns the inner rect."""
+def arch_opening(img, x, y, w, h, ramp=None, fill=None):
+    """Round-headed archway with a voussoir ring."""
+    ramp = ramp or FIELDSTONE
     fill = fill or T.CHARRED[0]
     r = w / 2.0
     cx = x + (w - 1) / 2.0
@@ -149,231 +222,154 @@ def arch_opening(img, x, y, w, h, ramp=T.STONE_GREY, fill=None):
 
 def portcullis(img, x, y, w, h):
     for i in range(0, w, 4):
-        vline(img, x + i, y, y + h - 1, T.IRON[3])
-        vline(img, x + i + 1, y, y + h - 1, T.IRON[1])
+        vline(img, x + i, y, y + h - 1, IRON_M[3])
+        vline(img, x + i + 1, y, y + h - 1, IRON_M[1])
     for j in range(0, h, 5):
-        hline(img, x, x + w - 1, y + j, T.IRON[2])
+        hline(img, x, x + w - 1, y + j, IRON_M[2])
     for i in range(0, w, 4):
-        px(img, x + i, y + h - 1, T.IRON[4])
+        px(img, x + i, y + h - 1, IRON_M[4])
 
 
-def banner_pole(img, x, y, h, ramp, emblem=T.GOLD[3]):
-    vline(img, x, y, y + h - 1, T.WOOD[1])
-    px(img, x, y, T.GOLD[3])
-    T.banner(img, x + 1, y + 2, 8, min(24, h - 4), ramp, emblem)
-
-
-def dome(img, cx, y, r, ramp=T.ROOF_BLUE):
-    """Hemispherical dome with a lantern finial."""
-    for j in range(r + 1):
-        dy = r - j
-        half = max(0.0, r * r - dy * dy) ** 0.5
-        x0, x1 = int(round(cx - half)), int(round(cx + half))
-        if x1 < x0:
-            continue
-        row = V.SHINGLE_TILE[(y + j) % 4]
-        lv = V.shingle_levels(ramp)
-        cxi = (x0 + x1) // 2
-        for x in range(x0, x1 + 1):
-            u = x if x > cxi else 2 * cxi - x
-            px(img, x, y + j, lv[row[u % 5]])
-        px(img, x0, y + j, ramp[0])
-        px(img, x1, y + j, ramp[0])
-    hline(img, cx - r, cx + r, y + r, ramp[0])
-    rect(img, cx - 1, y - 4, 3, 4, T.GOLD[2])
-    px(img, cx, y - 5, T.GOLD[4])
-
-
-def steps(img, x, y, w, n=3, ramp=T.MARBLE):
-    for i in range(n):
-        hline(img, x - i, x + w + i - 1, y + i, ramp[4])
-        hline(img, x - i, x + w + i - 1, y + i + 1, ramp[2])
+def tower_shaft(img, cx, top, base_y, keys, ramp=None, seed=0, kind="ashlar"):
+    """Tapered masonry shaft, barrel-shaded — the town's one round form."""
+    ramp = ramp or FIELDSTONE
+    return V.cylinder_body(img, cx, top, base_y, keys, ramp, seed=seed,
+                           kind=kind, mortar=ramp[0])
 
 
 # ---------------------------------------------------------------------------
-# Civic buildings
+# Civic buildings — the village form, built wider and richer
 # ---------------------------------------------------------------------------
 
 def _town_hall_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    # portico: four columns under an entablature, door recessed behind
-    py = g["low_y"] + 1
-    dw, dh = 18, min(24, base - py - 2)
-    V.double_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    T.shade_band(img, w // 2 - dw // 2 - 12, py + 2, dw + 24, 4, strength=2)
-    for cx in (w // 2 - 30, w // 2 - 15, w // 2 + 11, w // 2 + 26):
-        column(img, cx, py, 5, base - py + 1)
-    rect(img, w // 2 - 33, py - 5, 66, 5, T.MARBLE[2])
-    hline(img, w // 2 - 33, w // 2 + 32, py - 5, T.MARBLE[4])
-    hline(img, w // 2 - 33, w // 2 + 32, py - 2, T.MARBLE[1])
-    hline(img, w // 2 - 33, w // 2 + 32, py - 1, T.MARBLE[3])
-    steps(img, w // 2 - 16, base + 1, 32, 3)
-    # clock face in the gable
-    cy = int(g["roof_h"] * 0.40)
-    cxx = w // 2
-    for j in range(15):
-        dy = 7 - j
-        half = max(0.0, 49 - dy * dy) ** 0.5
-        x0, x1 = int(round(cxx - half)), int(round(cxx + half))
-        hline(img, x0, x1, cy + j, T.MARBLE[4])
-        px(img, x0, cy + j, T.GOLD[2])
-        px(img, x1, cy + j, T.GOLD[2])
-    for a in ((0, -4), (4, 0), (0, 4), (-4, 0)):
-        px(img, cxx + a[0], cy + 7 + a[1], T.GOLD[1])
-    vline(img, cxx, cy + 3, cxx and cy + 7, T.CHARRED[1])
-    hline(img, cxx, cxx + 3, cy + 7, T.CHARRED[1])
-    px(img, cxx, cy + 7, T.GOLD[1])
-    banner_pole(img, g["body_x"] + 4, g["wall_top"] + 3, 32, T.ROOF_BLUE)
-    banner_pole(img, g["body_x"] + g["body_w"] - 5, g["wall_top"] + 3, 32,
-                T.ROOF_RED)
+    V.stone_face(img, g, STONE_PALE, seed=301, bw=12, bh=6)
+    y0, y1 = colonnade(img, g, n=4, cw=6)
+    dw, dh = 20, min(24, y1 - y0)
+    V.double_door(img, g["cx"] - dw // 2, y1 - dh + 1, dw, dh)
+    steps(img, g["cx"] - 18, g["body_bot"], 36, 3)
+    gable_disc(img, g, r=9)
+    for sx in (g["body_x"] + 4, g["body_x"] + g["body_w"] - 13):
+        wall_banner(img, sx, g["wall_y"] + 3, 20,
+                    BANNER_BLUE if sx < g["cx"] else BANNER_RED)
 
 
 def town_hall():
-    return house(96, 104, roof=T.ROOF_RED, roof_frac=0.70, overhang=8,
-                 seed=301, upper="board", lower="stone", lower_frac=0.44,
-                 win_upper=4, win_lower=0, lit=(1, 2), door="none",
-                 chimneys=2, chimney_at=0.88, dormer=True, dormer_w=30,
-                 extra=_town_hall_extra, flare=0.60, ridge_half=9)
+    return house(96, 104, roof=SLATE_COOL, roof_frac=0.56, top_frac=0.84,
+                 wall="plaster", seed=301, base_frac=0.34, body_frac=0.84,
+                 chimneys=2, chimney_side=1, windows=0, door=False,
+                 gable_window=False, extra=_town_hall_extra)
 
 
 def _guild_hall_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    dw, dh = 22, min(24, g["lower_h"] - 1)
-    V.double_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    steps(img, w // 2 - dw // 2 - 1, base + 1, dw + 2, 3)
-    banner_pole(img, g["body_x"] + 3, g["wall_top"] + 2, 34, T.ROOF_GREEN)
-    banner_pole(img, g["body_x"] + g["body_w"] - 4, g["wall_top"] + 2, 34,
-                T.GOLD)
-    V.hang_sign(img, w // 2 - 6, g["low_y"] - 18, T.GOLD[3], 13, 13)
+    dw = 24
+    dh = min(g["base_h"] - 2, 24)
+    dx = g["cx"] - dw // 2
+    V.double_door(img, dx, g["body_bot"] - 1 - dh, dw, dh)
+    steps(img, dx - 1, g["body_bot"], dw + 2, 3)
+    for sx in (g["body_x"] + 3, g["body_x"] + g["body_w"] - 12):
+        wall_banner(img, sx, g["wall_y"] + 3, 22,
+                    BANNER_GREEN if sx < g["cx"] else COPPER)
+    V.hang_sign(img, g["cx"] - 7, g["stone_top"] - 17, BRASS[3], 14, 13)
 
 
 def guild_hall():
-    return house(96, 96, roof=T.ROOF_GREEN, roof_frac=0.72, overhang=7,
-                 seed=302, upper="board", lower="stone", lower_frac=0.40,
-                 win_upper=4, win_lower=0, lit=(0, 3), door="none",
-                 chimneys=2, chimney_at=0.86, upper_rows=2,
-                 extra=_guild_hall_extra, flare=0.62)
+    return house(96, 96, roof=SLATE, roof_frac=0.60, top_frac=0.82,
+                 wall="timber", seed=302, base_frac=0.32, body_frac=0.82,
+                 chimneys=2, chimney_side=-1, windows=2, lit=True, door=False,
+                 extra=_guild_hall_extra)
+
+
+def _temple_extra(img, g):
+    V.stone_face(img, g, STONE_PALE, seed=311, bw=13, bh=7)
+    y0, y1 = colonnade(img, g, n=5, cw=7, inset=2)
+    dw, dh = 18, min(26, y1 - y0)
+    V.plank_door(img, g["cx"] - dw // 2, y1 - dh + 1, dw, dh)
+    px(img, g["cx"], y1 - dh // 2, BRASS[3])
+    steps(img, g["cx"] - 28, g["body_bot"], 56, 5)
+    # sunburst emblem in the gable, where a pediment's tympanum would sit
+    cy = g["apex_y"] + 12
+    rect(img, g["cx"] - 4, cy, 9, 6, BRASS[2])
+    hline(img, g["cx"] - 3, g["cx"] + 3, cy, BRASS[4])
+    for a in (-8, -5, 5, 8):
+        vline(img, g["cx"] + a, cy + 1, cy + 4, BRASS[1])
+    for bx in (g["body_x"] - 4, g["body_x"] + g["body_w"] + 1):  # braziers
+        rect(img, bx, g["body_bot"] - 9, 6, 3, IRON_M[2])
+        vline(img, bx + 2, g["body_bot"] - 6, g["body_bot"] - 1, IRON_M[1])
+        vline(img, bx + 3, g["body_bot"] - 6, g["body_bot"] - 1, IRON_M[3])
+        rect(img, bx + 1, g["body_bot"] - 12, 4, 3, T.FIRE[2])
+        px(img, bx + 2, g["body_bot"] - 14, T.FIRE[3])
+        px(img, bx + 3, g["body_bot"] - 13, T.FIRE[4])
 
 
 def temple():
-    w, h = 96, 112
-    img = T.canvas(w, h)
-    T.drop_shadow(img, w // 2, h - 1, 42)
-    base_y = h - 6
-    cx = w // 2
-    # cella
-    body_x, body_w = 14, 68
-    body_top = 46
-    V.ashlar(img, body_x, body_top, body_w, base_y - body_top + 1,
-             T.STONE_GREY, seed=311, bw=11, bh=6)
-    # portico columns
-    for i in range(5):
-        column(img, 12 + i * 18, 54, 6, base_y - 53)
-    rect(img, 8, 44, 80, 8, T.MARBLE[2])                    # entablature
-    hline(img, 8, 87, 44, T.MARBLE[4])
-    hline(img, 8, 87, 47, T.MARBLE[1])
-    hline(img, 8, 87, 48, T.MARBLE[3])
-    hline(img, 8, 87, 51, T.MARBLE[1])
-    for sx in range(10, 88, 6):                             # triglyphs
-        vline(img, sx, 48, 50, T.MARBLE[1])
-    pediment(img, cx, 20, 42, 24, T.MARBLE, tympanum=T.GOLD[3])
-    for i, ax in enumerate((cx - 43, cx, cx + 43)):          # acroteria
-        rect(img, ax - 1, 40 - (4 if i == 1 else 0) - 4, 3, 4, T.GOLD[2])
-        px(img, ax, 40 - (4 if i == 1 else 0) - 5, T.GOLD[4])
-    # dark interior behind the columns
-    T.shade_band(img, body_x + 2, body_top, body_w - 4, 4, strength=2)
-    V.arch_win(img, cx - 24, 58, 10, 20, glass=T.GLASS)
-    V.arch_win(img, cx + 15, 58, 10, 20, glass=T.GLASS)
-    V.plank_door(img, cx - 8, base_y - 26, 17, 27)
-    px(img, cx, base_y - 14, T.GOLD[3])
-    steps(img, 20, base_y + 1, 56, 5)
-    V.ledge_band(img, body_x - 2, base_y + 1, body_w + 4, 2)
-    # braziers flanking the stair
-    for bx in (10, w - 16):
-        rect(img, bx, base_y - 10, 6, 3, T.IRON[2])
-        vline(img, bx + 2, base_y - 7, base_y - 1, T.IRON[1])
-        vline(img, bx + 3, base_y - 7, base_y - 1, T.IRON[3])
-        rect(img, bx + 1, base_y - 13, 4, 3, T.FIRE[2])
-        px(img, bx + 2, base_y - 15, T.FIRE[3])
-        px(img, bx + 3, base_y - 14, T.FIRE[4])
-    T.outline(img)
-    return img
+    return house(96, 112, roof=SLATE_COOL, roof_frac=0.52, top_frac=0.86,
+                 wall="plaster", seed=311, base_frac=0.36, body_frac=0.84,
+                 chimneys=0, windows=0, door=False, gable_window=False,
+                 extra=_temple_extra)
+
+
+def _courthouse_extra(img, g):
+    V.stone_face(img, g, STONE_PALE, seed=321, bw=12, bh=7)
+    y0, y1 = colonnade(img, g, n=4, cw=7)
+    dw, dh = 22, min(26, y1 - y0)
+    V.double_door(img, g["cx"] - dw // 2, y1 - dh + 1, dw, dh)
+    steps(img, g["cx"] - 24, g["body_bot"], 48, 4)
+    # scales of justice in the gable
+    cx, cy = g["cx"], g["apex_y"] + 9
+    vline(img, cx, cy, cy + 9, BRASS[2])
+    hline(img, cx - 8, cx + 8, cy + 2, BRASS[3])
+    for sx in (cx - 8, cx + 8):
+        vline(img, sx, cy + 2, cy + 4, BRASS[2])
+        hline(img, sx - 2, sx + 2, cy + 5, BRASS[3])
+        hline(img, sx - 1, sx + 1, cy + 6, BRASS[1])
+    px(img, cx, cy - 1, BRASS[4])
 
 
 def courthouse():
-    w, h = 96, 96
-    img = T.canvas(w, h)
-    T.drop_shadow(img, w // 2, h - 1, 42)
-    base_y = h - 6
-    cx = w // 2
-    body_x, body_w = 10, 76
-    body_top = 40
-    V.ashlar(img, body_x, body_top, body_w, base_y - body_top + 1,
-             T.STONE_GREY, seed=321, bw=12, bh=7)
-    V.ledge_band(img, body_x - 2, base_y + 1, body_w + 4, 3)
-    V.ledge_band(img, body_x - 1, body_top - 3, body_w + 2, 3)
-    # portico
-    for i in range(4):
-        column(img, 24 + i * 16, 50, 6, base_y - 49, T.MARBLE)
-    rect(img, 14, 40, 68, 8, T.MARBLE[2])
-    hline(img, 14, 81, 40, T.MARBLE[4])
-    hline(img, 14, 81, 43, T.MARBLE[1])
-    hline(img, 14, 81, 47, T.MARBLE[1])
-    pediment(img, cx, 18, 36, 22, T.MARBLE)
-    rect(img, cx - 2, 14, 5, 4, T.MARBLE[3])                 # apex ornament
-    hline(img, cx - 2, cx + 2, 14, T.MARBLE[4])
-    px(img, cx, 12, T.GOLD[3])
-    px(img, cx, 13, T.GOLD[2])
-    # scales emblem in the tympanum
-    vline(img, cx, 30, 37, T.GOLD[2])
-    hline(img, cx - 7, cx + 7, 32, T.GOLD[3])
-    for sx in (cx - 7, cx + 7):
-        vline(img, sx, 32, 34, T.GOLD[2])
-        hline(img, sx - 2, sx + 2, 35, T.GOLD[3])
-    # roof behind the pediment
+    return house(96, 96, roof=SLATE, roof_frac=0.52, top_frac=0.84,
+                 wall="plaster", seed=321, base_frac=0.38, body_frac=0.84,
+                 chimneys=2, chimney_side=1, windows=0, door=False,
+                 gable_window=False, extra=_courthouse_extra)
 
-    V.arch_win(img, 12, 54, 8, 20, glass=T.GLASS)
-    V.arch_win(img, w - 20, 54, 8, 20, glass=T.GLASS)
-    V.double_door(img, cx - 11, base_y - 25, 22, 26)
-    steps(img, 24, base_y + 1, 48, 5)
-    T.outline(img)
-    return img
+
+def _bathhouse_extra(img, g):
+    V.stone_face(img, g, STONE_PALE, seed=331, bw=11, bh=6)
+    # arcade of arches with the pools glinting inside
+    n, aw = 4, 12
+    span = g["body_w"] - 10
+    gap = (span - n * aw) / float(n - 1)
+    ah = min(26, g["base_h"] + 3)
+    ay = g["body_bot"] - ah
+    for i in range(n):
+        ax = int(g["body_x"] + 5 + i * (aw + gap))
+        arch_opening(img, ax, ay, aw, ah, STONE_PALE, fill=WATER_M[1])
+        for j in range(6):
+            yy = g["body_bot"] - 6 + (j % 3)
+            hline(img, ax + 1, ax + aw - 2, yy - j,
+                  WATER_M[2] if j % 2 else WATER_M[3])
+        hline(img, ax + 2, ax + aw - 3, g["body_bot"] - 3, WATER_M[4])
+    V.ledge_band(img, g["body_x"] - 1, g["body_bot"] - 1, g["body_w"] + 2, 2)
+    ridge_lantern(img, g, int(g["roof_h"] * 0.52), 19, 11, lit=True)
+    oc = g["apex_y"] + 8                                   # oculus in the gable
+    for j in range(-5, 6):
+        half = (max(0.0, 25 - j * j)) ** 0.5
+        x0, x1 = int(round(g["cx"] - half)), int(round(g["cx"] + half))
+        hline(img, x0, x1, oc + j, WATER_M[2] if (j + 5) % 3 else WATER_M[1])
+        px(img, x0, oc + j, V.BEAM_DK)
+        px(img, x1, oc + j, V.BEAM_DK)
+    hline(img, g["cx"] - 4, g["cx"] + 3, oc - 4, STONE_PALE[4])
+    vline(img, g["cx"], oc - 4, oc + 4, STONE_PALE[3])
+    for i, sx in enumerate((g["cx"] - 13, g["cx"] + 10)):  # steam off the vent
+        for j in range(4):
+            px(img, sx + (j % 2), int(g["roof_h"] * 0.32) - j - i * 2,
+               STONE_PALE[4])
 
 
 def bathhouse():
-    w, h = 88, 80
-    img = T.canvas(w, h)
-    T.drop_shadow(img, w // 2, h - 1, 38)
-    base_y = h - 6
-    cx = w // 2
-    body_x, body_w = 6, 76
-    body_top = 34
-    V.ashlar(img, body_x, body_top, body_w, base_y - body_top + 1, T.MARBLE,
-             seed=331, bw=10, bh=6)
-    V.ledge_band(img, body_x - 1, base_y + 1, body_w + 2, 3)
-    V.ledge_band(img, body_x - 1, body_top - 3, body_w + 2, 3)
-    # arcade of arched openings with water glinting inside
-    for i in range(4):
-        ax = body_x + 6 + i * 17
-        arch_opening(img, ax, base_y - 24, 12, 25, T.MARBLE,
-                     fill=T.WATER[1])
-        for j in range(6):
-            yy = base_y - 6 + (j % 3)
-            hline(img, ax + 1, ax + 10, yy - j, T.WATER[2] if j % 2 else
-                  T.WATER[3])
-        hline(img, ax + 2, ax + 9, base_y - 3, T.WATER[4])
-    # low tiled roof + central dome
-    V.shingle_roof(img, V.spans_trapezoid(14, 22, (w - 1) / 2.0, 20,
-                                          (w - 1) / 2.0, flare=0.55),
-                   T.ROOF_BLUE, seed=332, hip=True)
-    dome(img, cx, 6, 16, T.ROOF_BLUE)
-    T.shade_band(img, body_x, body_top, body_w, 3, strength=2)
-    # steam wisps
-    for i, sx in enumerate((cx - 22, cx + 4, cx + 20)):
-        for j in range(4):
-            px(img, sx + (j % 2), body_top - 6 - j - i, T.MARBLE[4])
-    T.outline(img)
-    return img
+    return house(88, 80, roof=SLATE_COOL, roof_frac=0.52, top_frac=0.88,
+                 wall="plaster", seed=331, base_frac=0.34, body_frac=0.86,
+                 chimneys=0, windows=0, door=False, gable_window=False,
+                 extra=_bathhouse_extra)
 
 
 # ---------------------------------------------------------------------------
@@ -381,259 +377,252 @@ def bathhouse():
 # ---------------------------------------------------------------------------
 
 def _manor_a_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    dw, dh = 16, min(22, g["lower_h"] - 1)
-    V.plank_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    steps(img, w // 2 - dw // 2 - 2, base + 1, dw + 4, 3)
-    for cx in (w // 2 - dw // 2 - 6, w // 2 + dw // 2 + 1):
-        column(img, cx, base - dh - 1, 5, dh + 2, T.MARBLE)
-    rect(img, w // 2 - dw // 2 - 8, base - dh - 5, dw + 18, 4, T.MARBLE[2])
-    hline(img, w // 2 - dw // 2 - 8, w // 2 + dw // 2 + 9, base - dh - 5,
-          T.MARBLE[4])
+    dw = 16
+    dh = min(g["base_h"] - 2, 22)
+    dx = g["cx"] - dw // 2
+    dy = g["body_bot"] - 1 - dh
+    V.plank_door(img, dx, dy, dw, dh)
+    for cx in (dx - 8, dx + dw + 2):                       # columned entry
+        column(img, cx, dy - 2, 6, dh + 3)
+    entablature(img, dx - 10, dy - 7, dw + 22, STONE_PALE, h=5)
+    steps(img, dx - 12, g["body_bot"], dw + 24, 3)
+    for sx in (g["body_x"] + 4, g["body_x"] + g["body_w"] - 13):
+        V.win4(img, sx, g["wall_y"] + 4, 9, 10, lit=(sx < g["cx"]))
 
 
 def manor_a():
-    return house(88, 104, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=7,
-                 seed=341, upper="board", lower="stone", lower_frac=0.40,
-                 win_upper=4, win_lower=0, lit=(1,), door="none",
-                 chimneys=2, chimney_at=0.87, dormer=True, dormer_w=26,
-                 upper_rows=2, extra=_manor_a_extra, flare=0.60)
+    return house(88, 104, roof=SLATE, roof_frac=0.56, top_frac=0.84,
+                 wall="plaster", seed=341, base_frac=0.32, body_frac=0.82,
+                 chimneys=2, chimney_side=1, windows=0, door=False,
+                 extra=_manor_a_extra)
 
 
 def _manor_b_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    # corner turret on the right
-    tx, tw = w - 20, 17
-    V.fieldstone(img, tx, 20, tw, base - 19, T.COBBLE, seed=71)
-    V.ledge_band(img, tx - 1, base + 1, tw + 2, 3)
-    V.shingle_roof(img, V.spans_profile(2, 20, tx + (tw - 1) / 2.0,
-                                        [(0.0, 1.5), (0.9, 11.0), (1.0, 11.0)]),
-                   T.ROOF_GREEN, seed=72, hip=True)
-    V.win4(img, tx + 4, 30, 8, 9, lit=True)
-    V.win4(img, tx + 4, 48, 8, 9)
-    V.win4(img, tx + 4, 66, 8, 9)
-    dw, dh = 15, min(21, g["lower_h"] - 1)
-    V.plank_door(img, g["body_x"] + 10, base - dh + 1, dw, dh)
-    steps(img, g["body_x"] + 9, base + 1, dw + 2, 3)
+    """Corner turret projecting toward the camera on the right flank."""
+    tcx = g["body_x"] + g["body_w"] - 4
+    tw = 19
+    ttop = int(g["roof_h"] * 0.52)
+    V.fieldstone(img, tcx - tw // 2, ttop, tw, g["body_bot"] - ttop, FIELDSTONE,
+                 seed=71)
+    V.ledge_band(img, tcx - tw // 2 - 1, g["body_bot"] - 1, tw + 2, 2)
+    T.shade_band(img, tcx - tw // 2, ttop, tw, 3, strength=2)
+    V.slate_cone(img, tcx, ttop - 21, 22, tw / 2.0 + 1, g["roof"], seed=72,
+                 eaves=2, flare=1.5, shoulder=0.5)
+    for sy in (ttop + 6, ttop + 22):
+        V.win4(img, tcx - 4, sy, 8, 9, lit=(sy == ttop + 6))
+    dw = 15
+    dh = min(g["base_h"] - 2, 21)
+    V.plank_door(img, g["body_x"] + 9, g["body_bot"] - 1 - dh, dw, dh)
+    steps(img, g["body_x"] + 8, g["body_bot"], dw + 2, 3)
+    V.win4(img, g["body_x"] + 4, g["wall_y"] + 4, 9, 10, lit=True)
 
 
 def manor_b():
-    return house(88, 104, roof=T.ROOF_GREEN, roof_frac=0.66, overhang=7,
-                 seed=342, upper="plaster", lower="field", lower_frac=0.40,
-                 win_upper=3, win_lower=0, lit=(0,), door="none",
-                 chimneys=1, chimney_at=0.18, upper_rows=2,
-                 extra=_manor_b_extra, flare=0.62, shutters=True)
+    return house(88, 104, roof=SLATE_WARM, roof_frac=0.56, top_frac=0.80,
+                 wall="timber", seed=342, base_frac=0.30, body_frac=0.78,
+                 chimneys=1, chimney_side=-1, windows=0, door=False,
+                 extra=_manor_b_extra)
 
 
 def _inn_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    V.hang_sign(img, 3, g["low_y"] - 24, T.GOLD[3], 13, 14)
-    dw, dh = 15, min(21, g["lower_h"] - 1)
-    V.plank_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    V.barrel(img, w - 14, base - 9)
-    V.barrel(img, w - 22, base - 9)
-    # lantern by the door
-    vline(img, w // 2 + 12, base - 22, base - 18, T.IRON[2])
-    rect(img, w // 2 + 11, base - 18, 4, 5, T.IRON[1])
-    rect(img, w // 2 + 12, base - 17, 2, 3, T.GLASS_LIT)
+    dw = 15
+    dh = min(g["base_h"] - 2, 21)
+    V.plank_door(img, g["cx"] - dw // 2, g["body_bot"] - 1 - dh, dw, dh)
+    V.eave_sign(img, g, BRASS[3], side=-1, w=11, h=12)
+    V.barrel(img, g["body_x"] + g["body_w"] - 10, g["body_bot"] - 10)
+    V.barrel(img, g["body_x"] + g["body_w"] - 18, g["body_bot"] - 10)
+    lx = g["cx"] + dw // 2 + 5                             # lantern by the door
+    vline(img, lx, g["body_bot"] - 22, g["body_bot"] - 18, IRON_M[2])
+    rect(img, lx - 1, g["body_bot"] - 18, 4, 5, IRON_M[1])
+    rect(img, lx, g["body_bot"] - 17, 2, 3, T.GLASS_LIT)
 
 
 def inn():
-    return house(88, 96, roof=T.ROOF_RED, roof_frac=0.62, overhang=7,
-                 seed=351, upper="board", lower="field", lower_frac=0.34,
-                 win_upper=4, win_lower=2, lit=(0, 2), door="none",
-                 chimneys=2, chimney_at=0.86, upper_rows=2,
-                 extra=_inn_extra, flare=0.62)
+    return house(88, 96, roof=SLATE_WARM, roof_frac=0.56, top_frac=0.80,
+                 wall="timber", seed=351, base_frac=0.30, body_frac=0.80,
+                 chimneys=2, chimney_side=1, windows=2, lit=True, door=False,
+                 extra=_inn_extra)
 
 
 def _tavern_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    V.hang_sign(img, 2, g["low_y"] - 22, T.ROOF_RED[3], 12, 13)
-    V.barrel(img, g["body_x"] + 2, base - 9)
-    V.barrel(img, g["body_x"] + 10, base - 9)
-    V.crate(img, w - 16, base - 8, 8)
-    # bench under the window
-    rect(img, w - 30, base - 6, 12, 2, T.WOOD[2])
-    hline(img, w - 30, w - 19, base - 6, T.WOOD[4])
-    vline(img, w - 29, base - 4, base - 1, T.WOOD[1])
-    vline(img, w - 20, base - 4, base - 1, T.WOOD[1])
+    V.eave_sign(img, g, BANNER_RED[3], side=-1, w=10, h=12)
+    V.barrel(img, g["body_x"] + 3, g["body_bot"] - 10)
+    V.barrel(img, g["body_x"] + 11, g["body_bot"] - 10)
+    V.crate(img, g["body_x"] + g["body_w"] - 11, g["body_bot"] - 9, 8)
+    bx = g["body_x"] + g["body_w"] - 26                    # bench under the window
+    rect(img, bx, g["body_bot"] - 7, 13, 2, TIMBER[2])
+    hline(img, bx, bx + 12, g["body_bot"] - 7, TIMBER[4])
+    vline(img, bx + 1, g["body_bot"] - 5, g["body_bot"] - 1, TIMBER_DK[1])
+    vline(img, bx + 11, g["body_bot"] - 5, g["body_bot"] - 1, TIMBER_DK[1])
 
 
 def tavern():
-    return house(80, 88, roof=T.ROOF_RED, roof_frac=0.70, overhang=6,
-                 seed=352, upper="plaster", lower="field", lower_frac=0.42,
-                 win_upper=3, win_lower=1, lit=(0, 1), door="center",
-                 door_w=13, chimneys=1, chimney_at=0.84,
-                 extra=_tavern_extra, flare=0.62)
+    return house(80, 88, roof=SLATE, roof_frac=0.60, top_frac=0.78,
+                 wall="plaster", seed=352, base_frac=0.28, body_frac=0.78,
+                 chimneys=1, chimney_side=1, windows=2, lit=True, door=True,
+                 extra=_tavern_extra)
 
 
 # ---------------------------------------------------------------------------
-# Trades
+# Trades — the shopfronts survive the restyle
 # ---------------------------------------------------------------------------
-
-def _shopfront(img, g, goods, interior=T.CHARRED[1], counter=True):
-    """Shared shop counter: dark interior, wood counter, goods on top."""
-    x = g["body_x"] + 3
-    cw = g["body_w"] - 6
-    cy = g["base_y"] - 13
-    top = g["low_y"] + 3 if g["upper_h"] else g["wall_top"] + 14
-    rect(img, x - 1, top, cw + 2, cy - top, interior)
-    if counter:
-        rect(img, x - 1, cy, cw + 2, 4, T.WOOD[2])
-        hline(img, x - 1, x + cw, cy, T.WOOD[4])
-        hline(img, x - 1, x + cw, cy + 3, T.WOOD[0])
-        V.boards_v(img, x, cy + 4, cw, g["base_y"] - cy - 3, T.WOOD,
-                   seed=88, pw=5)
-    goods(img, x, cy, cw, top)
-
 
 def _bakery_goods(img, x, cy, cw, top):
-    for i in range(4):                              # loaves
-        gx = x + 2 + i * 8
-        rect(img, gx, cy - 4, 6, 4, T.DIRT[3])
-        hline(img, gx + 1, gx + 4, cy - 4, T.DIRT[4])
-        px(img, gx + 2, cy - 3, T.DIRT[2])
+    for i in range(4):                                     # loaves on the counter
+        gx = x + 3 + i * 9
+        rect(img, gx, cy - 4, 7, 4, STRAW[2])
+        hline(img, gx + 1, gx + 5, cy - 4, STRAW[4])
+        px(img, gx + 3, cy - 3, STRAW[1])
         px(img, gx, cy - 4, (0, 0, 0, 0))
-        px(img, gx + 5, cy - 4, (0, 0, 0, 0))
-    for i in range(3):                              # racks inside
-        hline(img, x + 2, x + cw - 3, top + 4 + i * 5, T.WOOD[1])
+        px(img, gx + 6, cy - 4, (0, 0, 0, 0))
+    for i in range(2):                                     # racks in the shop
+        hline(img, x + 2, x + cw - 3, top + 5 + i * 6, TIMBER[1])
         for j in range(4):
-            px(img, x + 5 + j * 7, top + 3 + i * 5, T.DIRT[3])
+            px(img, x + 5 + j * 9, top + 4 + i * 6, STRAW[3])
+            px(img, x + 6 + j * 9, top + 4 + i * 6, STRAW[2])
+    px(img, x + cw // 2, top + 3, T.FIRE[3])               # oven mouth glow
+    px(img, x + cw // 2 + 1, top + 3, T.FIRE[2])
 
 
 def _bakery_extra(img, g):
-    _shopfront(img, g, _bakery_goods)
-    V.hang_sign(img, 2, g["low_y"] - 20, T.GOLD[3], 12, 13)
+    V.shop_bay(img, g, _bakery_goods, seed=361)
+    V.shop_awning(img, g, y=g["stone_top"] - 8)
+    V.eave_sign(img, g, STRAW[3], side=-1)
 
 
 def bakery():
-    return house(72, 80, roof=T.ROOF_RED, roof_frac=0.66, overhang=6,
-                 seed=361, upper="plaster", lower="field", lower_frac=0.44,
-                 win_upper=2, win_lower=0, lit=(0,), door="none",
-                 chimneys=2, chimney_at=0.86, awning=False,
-                 extra=_bakery_extra, flare=0.62)
+    return house(72, 80, roof=SLATE_WARM, roof_frac=0.55, top_frac=0.80,
+                 wall="plaster", seed=361, base_frac=0.34, body_frac=0.80,
+                 chimneys=2, chimney_side=1, windows=0, door=False,
+                 extra=_bakery_extra)
 
 
 def _butcher_goods(img, x, cy, cw, top):
-    for i in range(4):
-        hx = x + 4 + i * 8
-        vline(img, hx, top + 2, top + 4, T.IRON[3])
-        rect(img, hx - 2, top + 5, 5, 8, (128, 46, 50, 255))
-        hline(img, hx - 2, hx + 2, top + 5, (166, 70, 68, 255))
-        px(img, hx, top + 8, (206, 150, 140, 255))
-    rect(img, x + 3, cy - 4, 9, 4, (166, 70, 68, 255))
-    hline(img, x + 4, x + 10, cy - 4, (206, 150, 140, 255))
-    rect(img, x + cw - 14, cy - 3, 8, 3, (128, 46, 50, 255))
+    for i in range(4):                                     # carcasses on hooks
+        hx = x + 5 + i * 9
+        vline(img, hx, top + 2, top + 4, IRON_M[3])
+        rect(img, hx - 2, top + 5, 5, 8, V.MEAT)
+        hline(img, hx - 2, hx + 2, top + 5, V.MEAT_LIT)
+        px(img, hx, top + 8, mid(V.MEAT_LIT, STONE_PALE[4]))
+    rect(img, x + 3, cy - 4, 10, 4, V.MEAT_LIT)            # cuts on the block
+    hline(img, x + 4, x + 11, cy - 4, mid(V.MEAT_LIT, STONE_PALE[4]))
+    rect(img, x + cw - 15, cy - 3, 9, 3, V.MEAT)
+    vline(img, x + cw - 5, cy - 7, cy - 1, IRON_M[3])      # cleaver
+    rect(img, x + cw - 7, cy - 7, 4, 3, IRON_M[4])
 
 
 def _butcher_extra(img, g):
-    _shopfront(img, g, _butcher_goods)
-    V.hang_sign(img, 2, g["low_y"] - 20, (166, 70, 68, 255), 12, 13)
+    V.shop_bay(img, g, _butcher_goods, seed=362)
+    V.eave_sign(img, g, V.MEAT_LIT, side=-1)
 
 
 def butcher():
-    return house(72, 80, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=6,
-                 seed=362, upper="board", lower="field", lower_frac=0.44,
-                 win_upper=2, win_lower=0, lit=(1,), door="none",
-                 chimneys=1, chimney_at=0.20, extra=_butcher_extra,
-                 flare=0.62)
+    return house(72, 80, roof=SLATE, roof_frac=0.55, top_frac=0.78,
+                 wall="timber", seed=362, base_frac=0.34, body_frac=0.80,
+                 chimneys=1, chimney_side=-1, windows=0, door=False,
+                 extra=_butcher_extra)
 
 
 def _apothecary_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    # bay window of coloured bottles
-    bx, bw_ = g["body_x"] + 4, g["body_w"] - 8
-    by = base - 22
-    rect(img, bx - 1, by - 1, bw_ + 2, 20, BEAM_DK)
-    rect(img, bx, by, bw_, 18, T.CHARRED[1])
+    """Bay window of coloured bottles — the one place saturation is earned."""
+    bx = g["body_x"] + 4
+    bw_ = g["body_w"] - 8
+    bh_ = 20
+    by = g["body_bot"] - 4 - bh_
+    rect(img, bx - 2, by - 2, bw_ + 4, bh_ + 3, V.BEAM_DK)
+    V.dark_bay(img, bx, by, bw_, bh_, TIMBER_DK)
     for i in range(3):
-        hline(img, bx, bx + bw_ - 1, by + 5 + i * 6, T.WOOD[1])
+        hline(img, bx, bx + bw_ - 1, by + 5 + i * 6, TIMBER[1])
         for j in range(5):
-            cxx = bx + 3 + j * 8
-            c = (T.ROOF_GREEN[3], T.ROOF_BLUE[3], T.GOLD[3], T.ROOF_RED[3],
-                 T.WATER[3])[(i + j) % 5]
+            cxx = bx + 3 + j * 9
+            c = (BANNER_GREEN[3], BANNER_BLUE[3], COPPER[3], BANNER_RED[3],
+                 WATER_M[3])[(i + j) % 5]
             rect(img, cxx, by + 2 + i * 6, 3, 3, c)
-            px(img, cxx + 1, by + 1 + i * 6, T.STONE_GREY[4])
-    for sx in range(bx, bx + bw_, 9):
-        vline(img, sx, by, by + 17, BEAM_DK)
-    V.plank_door(img, w // 2 - 6, base - 12, 12, 13, arched=False)
-    V.hang_sign(img, 2, g["low_y"] - 20, T.ROOF_GREEN[3], 12, 13)
+            px(img, cxx + 1, by + 1 + i * 6, STONE_PALE[4])
+    for sx in range(bx, bx + bw_, 10):
+        vline(img, sx, by, by + bh_ - 1, V.BEAM_DK)
+    hline(img, bx - 2, bx + bw_ + 1, by + bh_ + 1, STONE_PALE[4])
+    dh = min(g["body_bot"] - 1 - (by + bh_ + 2), 12)
+    if dh >= 7:
+        V.plank_door(img, g["cx"] - 6, g["body_bot"] - 1 - dh, 12, dh,
+                     arched=False)
+    V.eave_sign(img, g, BANNER_GREEN[3], side=-1)
 
 
 def apothecary():
-    return house(72, 88, roof=T.ROOF_GREEN, roof_frac=0.70, overhang=6,
-                 seed=363, upper="plaster", lower="field", lower_frac=0.40,
-                 win_upper=2, win_lower=0, lit=(0,), door="none",
-                 chimneys=1, chimney_at=0.82, upper_rows=2,
-                 extra=_apothecary_extra, flare=0.64)
+    return house(72, 88, roof=SLATE_COOL, roof_frac=0.58, top_frac=0.80,
+                 wall="plaster", seed=363, base_frac=0.32, body_frac=0.80,
+                 chimneys=1, chimney_side=1, windows=0, door=False,
+                 extra=_apothecary_extra)
 
 
 def _tailor_goods(img, x, cy, cw, top):
-    for i, c in enumerate((T.ROOF_BLUE, T.ROOF_RED, T.ROOF_GREEN, T.GOLD)):
-        bx = x + 2 + i * 8
-        rect(img, bx, top + 3, 6, 12, c[2])
-        hline(img, bx, bx + 5, top + 3, c[4])
-        vline(img, bx + 5, top + 4, top + 14, c[1])
+    for i, c in enumerate((BANNER_BLUE, BANNER_RED, BANNER_GREEN, COPPER)):
+        bx = x + 3 + i * 9
+        rect(img, bx, top + 3, 7, 12, c[2])                # bolts on the shelf
+        hline(img, bx, bx + 6, top + 3, c[4])
+        vline(img, bx + 6, top + 4, top + 14, c[1])
         px(img, bx + 2, top + 8, c[4])
-    rect(img, x + 3, cy - 5, 12, 5, T.MARBLE[3])       # bolt on the counter
-    hline(img, x + 3, x + 14, cy - 5, T.MARBLE[4])
-    rect(img, x + cw - 12, cy - 4, 9, 4, T.ROOF_BLUE[3])
+    rect(img, x + 3, cy - 5, 13, 5, STONE_PALE[3])         # bolt on the counter
+    hline(img, x + 3, x + 15, cy - 5, STONE_PALE[4])
+    rect(img, x + cw - 13, cy - 4, 10, 4, BANNER_BLUE[3])
+    px(img, x + cw - 8, cy - 6, IRON_M[4])                 # shears
+    px(img, x + cw - 6, cy - 6, IRON_M[4])
 
 
 def _tailor_extra(img, g):
-    _shopfront(img, g, _tailor_goods)
-    V.hang_sign(img, 2, g["low_y"] - 20, T.ROOF_BLUE[3], 12, 13)
+    V.shop_bay(img, g, _tailor_goods, seed=364)
+    V.shop_awning(img, g, y=g["stone_top"] - 8)
+    V.eave_sign(img, g, BANNER_BLUE[3], side=-1)
 
 
 def tailor():
-    return house(72, 80, roof=T.ROOF_BLUE, roof_frac=0.66, overhang=6,
-                 seed=364, upper="board", lower="plank", lower_frac=0.44,
-                 win_upper=2, win_lower=0, lit=(0,), door="none",
-                 chimneys=1, chimney_at=0.84, extra=_tailor_extra, flare=0.62)
+    return house(72, 80, roof=SLATE, roof_frac=0.55, top_frac=0.82,
+                 wall="plank", seed=364, base_frac=0.34, body_frac=0.80,
+                 chimneys=1, chimney_side=-1, windows=0, door=False,
+                 extra=_tailor_extra)
 
 
 def _brewery_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    # copper mash tun in an open bay on the right
+    """Copper mash tun steaming in an open bay on the right."""
     bx = g["body_x"] + g["body_w"] - 30
-    by = g["low_y"] + 2
-    rect(img, bx, by, 28, base - by + 1, T.CHARRED[1])
-    for sx in (bx - 1, bx + 27):
-        vline(img, sx, by - 2, base, T.WOOD[1])
-        vline(img, sx + 1, by - 2, base, T.WOOD[3])
-    vx, vy, vw, vh = bx + 6, base - 19, 15, 18
+    by = g["stone_top"] - 5
+    bot = g["body_bot"] - 1
+    V.dark_bay(img, bx, by, 28, bot - by + 1)
+    for sx in (bx - 2, bx + 28):
+        vline(img, sx, by - 2, bot, V.POST)
+        vline(img, sx + 1, by - 2, bot, V.POST_LIT)
+    vx, vy, vw, vh = bx + 6, bot - 19, 15, 18
     for j in range(vh):
         bulge = 1 if 3 < j < vh - 3 else 0
         x0, x1 = vx - bulge, vx + vw - 1 + bulge
         for x in range(x0, x1 + 1):
             u = (x - x0) / float(max(1, x1 - x0))
-            c = T.GOLD[0] if u < 0.12 or u > 0.86 else (
-                T.GOLD[3] if 0.22 < u < 0.36 else
-                (T.GOLD[2] if u < 0.62 else T.GOLD[1]))
+            c = COPPER[0] if u < 0.12 or u > 0.86 else (
+                COPPER[3] if 0.22 < u < 0.36 else
+                (COPPER[2] if u < 0.62 else COPPER[1]))
             px(img, x, vy + j, c)
         if j in (2, vh - 4):
-            hline(img, x0, x1, vy + j, T.IRON[2])
-            hline(img, x0, x1, vy + j + 1, T.IRON[1])
-    hline(img, vx - 1, vx + vw, vy, T.GOLD[3])
-    hline(img, vx, vx + vw - 1, vy - 1, T.GOLD[4])
-    hline(img, vx, vx + vw - 1, vy + vh - 1, T.GOLD[0])
-    rect(img, vx + 7, vy - 5, 5, 4, T.IRON[2])           # flue off the tun
-    hline(img, vx + 7, vx + 11, vy - 5, T.IRON[4])
+            hline(img, x0, x1, vy + j, IRON_M[2])
+            hline(img, x0, x1, vy + j + 1, IRON_M[1])
+    hline(img, vx - 1, vx + vw, vy, COPPER[3])
+    hline(img, vx, vx + vw - 1, vy - 1, COPPER[4])
+    hline(img, vx, vx + vw - 1, vy + vh - 1, COPPER[0])
+    rect(img, vx + 7, vy - 5, 5, 4, IRON_M[2])             # flue off the tun
+    hline(img, vx + 7, vx + 11, vy - 5, IRON_M[4])
     for j in range(4):
-        px(img, vx + 8 + (j % 2), vy - 7 - j, T.MARBLE[3])
-    rect(img, vx + 2, base - 4, 4, 3, T.IRON[2])         # tap and pail
-    px(img, vx + 6, base - 3, T.GOLD[3])
-    V.barrel(img, g["body_x"] + 2, base - 9)
-    V.barrel(img, g["body_x"] + 10, base - 9)
-    V.barrel(img, g["body_x"] + 6, base - 18)
+        px(img, vx + 8 + (j % 2), vy - 7 - j, STONE_PALE[3])
+    rect(img, vx + 2, bot - 3, 4, 3, IRON_M[2])            # tap and pail
+    px(img, vx + 6, bot - 2, COPPER[3])
+    V.barrel(img, g["body_x"] + 4, g["body_bot"] - 10)
+    V.barrel(img, g["body_x"] + 14, g["body_bot"] - 10)
 
 
 def brewery():
-    return house(80, 88, roof=T.ROOF_SLATE, roof_frac=0.70, overhang=6,
-                 seed=365, upper="board", lower="field", lower_frac=0.46,
-                 win_upper=3, win_lower=0, lit=(0,), door="left", door_w=11,
-                 chimneys=2, chimney_at=0.88, extra=_brewery_extra,
-                 flare=0.62)
+    return house(80, 88, roof=SLATE, roof_frac=0.58, top_frac=0.82,
+                 wall="timber", seed=365, base_frac=0.34, body_frac=0.82,
+                 chimneys=2, chimney_side=1, windows=1, lit=True, door=False,
+                 extra=_brewery_extra)
 
 
 # ---------------------------------------------------------------------------
@@ -641,148 +630,130 @@ def brewery():
 # ---------------------------------------------------------------------------
 
 def _barracks_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    dw, dh = 18, min(22, g["lower_h"] - 1)
-    V.double_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    banner_pole(img, g["body_x"] + 2, g["wall_top"] + 2, 30, T.ROOF_RED)
-    # weapon rack
-    rx = w - 26
-    hline(img, rx, rx + 16, base - 14, T.WOOD[1])
-    hline(img, rx, rx + 16, base - 1, T.WOOD[1])
+    V.stone_face(img, g, FIELDSTONE, seed=371, bw=10, bh=6)
+    dw = 20
+    dh = min(g["base_h"] - 2, 22)
+    dx = g["cx"] - dw // 2
+    V.double_door(img, dx, g["body_bot"] - 1 - dh, dw, dh)
+    wall_banner(img, g["body_x"] + 4, g["wall_y"] + 3, 18, BANNER_RED)
+    rx = g["body_x"] + g["body_w"] - 24                    # weapon rack
+    hline(img, rx, rx + 16, g["body_bot"] - 15, TIMBER[1])
+    hline(img, rx, rx + 16, g["body_bot"] - 2, TIMBER[1])
     for i in range(5):
-        vline(img, rx + 2 + i * 3, base - 15, base - 2, T.WOOD[2])
-        px(img, rx + 2 + i * 3, base - 17, T.IRON[3])
-        px(img, rx + 2 + i * 3, base - 16, T.IRON[4])
-    # shields by the door
-    for sx in (w // 2 - dw // 2 - 12, w // 2 + dw // 2 + 5):
-        rect(img, sx, base - 20, 7, 6, T.ROOF_RED[2])
-        hline(img, sx, sx + 6, base - 20, T.ROOF_RED[3])
-        hline(img, sx + 1, sx + 5, base - 14, T.ROOF_RED[1])
-        px(img, sx + 3, base - 13, T.ROOF_RED[1])
-        px(img, sx + 3, base - 18, T.GOLD[3])
+        vline(img, rx + 2 + i * 3, g["body_bot"] - 16, g["body_bot"] - 3,
+              TIMBER[2])
+        px(img, rx + 2 + i * 3, g["body_bot"] - 18, IRON_M[3])
+        px(img, rx + 2 + i * 3, g["body_bot"] - 17, IRON_M[4])
+    for sx in (dx - 13, dx + dw + 5):                      # shields by the door
+        rect(img, sx, g["body_bot"] - 21, 8, 7, BANNER_RED[2])
+        hline(img, sx, sx + 7, g["body_bot"] - 21, BANNER_RED[3])
+        hline(img, sx + 1, sx + 6, g["body_bot"] - 15, BANNER_RED[1])
+        px(img, sx + 3, g["body_bot"] - 14, BANNER_RED[1])
+        px(img, sx + 3, g["body_bot"] - 19, BRASS[3])
 
 
 def barracks():
-    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.64, overhang=7,
-                 seed=371, upper="board", lower="stone", lower_frac=0.50,
-                 win_upper=4, win_lower=0, lit=(1, 2), door="none",
-                 chimneys=2, chimney_at=0.88, extra=_barracks_extra,
-                 flare=0.60)
+    return house(96, 80, roof=SLATE_DK, roof_frac=0.50, top_frac=0.86,
+                 wall="plaster", seed=371, base_frac=0.38, body_frac=0.84,
+                 chimneys=2, chimney_side=1, windows=0, door=False,
+                 extra=_barracks_extra)
+
+
+def _stable_extra(img, g):
+    """Three stall bays with half-doors and hay poking over them."""
+    base = g["body_bot"] - 1
+    n, bw_ = 3, 16
+    span = g["body_w"] - 10
+    gap = (span - n * bw_) / float(n - 1)
+    top = g["stone_top"] - 3
+    for i in range(n):
+        bx = int(g["body_x"] + 5 + i * (bw_ + gap))
+        rect(img, bx - 2, top - 2, bw_ + 4, base - top + 4, TIMBER_DK[1])
+        hline(img, bx - 2, bx + bw_ + 1, top - 2, TIMBER[3])
+        V.dark_bay(img, bx, top, bw_, base - top + 1)
+        V.boards_v(img, bx, base - 13, bw_, 14, V.BOARD_LIGHT, seed=382 + i,
+                   pw=4)
+        hline(img, bx, bx + bw_ - 1, base - 14, TIMBER_DK[0])
+        hline(img, bx, bx + bw_ - 1, base - 13, V.BOARD_LIGHT[4])
+        hline(img, bx, bx + bw_ - 1, base - 4, IRON_M[2])
+        hline(img, bx, bx + bw_ - 1, base - 3, IRON_M[1])
+        vline(img, bx, base - 13, base, TIMBER_DK[0])
+        vline(img, bx + bw_ - 1, base - 13, base, TIMBER_DK[0])
+        for j in range(3):
+            px(img, bx + 4 + j * 5, base - 14, STRAW[3])
+            px(img, bx + 5 + j * 5, base - 13, STRAW[2])
+    hy = g["apex_y"] + 5                                   # hay loft in the gable
+    hw = 18
+    rect(img, g["cx"] - hw // 2 - 1, hy - 1, hw + 2, 14, V.BEAM_DK)
+    V.dark_bay(img, g["cx"] - hw // 2, hy, hw, 12, TIMBER_DK)
+    for i in range(11):
+        px(img, g["cx"] - 6 + i, hy + 8 + (i % 3), STRAW[3])
+        px(img, g["cx"] - 6 + i, hy + 9 + (i % 3), STRAW[1])
 
 
 def stable():
-    w, h = 88, 72
-    img = T.canvas(w, h)
-    T.drop_shadow(img, w // 2, h - 1, 38)
-    base_y = h - 4
-    body_x, body_w = 6, 76
-    roof_h = 26
-    wall_top = roof_h - 2
-    V.boards_h(img, body_x, wall_top, body_w, base_y - wall_top + 1, BOARD,
-               seed=381, ph=5)
-    for sx in (body_x, body_x + body_w - 2):
-        vline(img, sx, wall_top, base_y, POST)
-        vline(img, sx + 1, wall_top, base_y, POST_LIT)
-    V.ledge_band(img, body_x - 1, base_y + 1, body_w + 2, 3)
-    # three stall bays with half-doors
-    for i in range(3):
-        bx = body_x + 5 + i * 23
-        bw_ = 18
-        rect(img, bx - 2, base_y - 29, bw_ + 4, 30, T.WOOD[1])
-        hline(img, bx - 2, bx + bw_ + 1, base_y - 29, T.WOOD[3])
-        rect(img, bx, base_y - 27, bw_, 28, T.CHARRED[1])
-        T.shade_band(img, bx, base_y - 27, bw_, 3, strength=2)
-        V.boards_v(img, bx, base_y - 14, bw_, 15, V.BOARD_LIGHT,
-                   seed=382 + i, pw=4)
-        hline(img, bx, bx + bw_ - 1, base_y - 15, T.WOOD[0])
-        hline(img, bx, bx + bw_ - 1, base_y - 14, V.BOARD_LIGHT[4])
-        hline(img, bx, bx + bw_ - 1, base_y - 4, T.IRON[2])
-        hline(img, bx, bx + bw_ - 1, base_y - 3, T.IRON[1])
-        vline(img, bx, base_y - 14, base_y, T.WOOD[0])
-        vline(img, bx + bw_ - 1, base_y - 14, base_y, T.WOOD[0])
-        for j in range(3):                       # hay poking out
-            px(img, bx + 3 + j * 5, base_y - 15, T.THATCH[3])
-            px(img, bx + 4 + j * 5, base_y - 14, T.THATCH[2])
-    V.shingle_roof(img, V.spans_trapezoid(0, roof_h, (w - 1) / 2.0, 12,
-                                          (w - 1) / 2.0, flare=0.58),
-                   T.ROOF_RED, seed=383, hip=True)
-    V.eave_shadow(img, body_x, wall_top, body_w, 3)
-    # hay loft opening + hay pile
-    rect(img, w // 2 - 8, 6, 17, 13, BEAM_DK)
-    rect(img, w // 2 - 7, 7, 15, 11, T.CHARRED[1])
-    for i in range(9):
-        px(img, w // 2 - 6 + i, 15 + (i % 3), T.THATCH[3])
-        px(img, w // 2 - 6 + i, 16 + (i % 3), T.THATCH[1])
-    T.outline(img)
-    return img
+    return house(88, 72, roof=SLATE_WARM, roof_frac=0.48, top_frac=0.86,
+                 wall="plank", seed=381, base_frac=0.38, body_frac=0.84,
+                 chimneys=0, windows=0, door=False, gable_window=False,
+                 extra=_stable_extra)
 
 
 def _warehouse_extra(img, g):
-    w, base = g["w"], g["base_y"]
-    dw, dh = 34, min(30, g["lower_h"] - 1)
-    rect(img, w // 2 - dw // 2 - 1, base - dh, dw + 2, dh + 1, BEAM_DK)
-    V.double_door(img, w // 2 - dw // 2, base - dh + 1, dw, dh)
-    T.shade_band(img, w // 2 - dw // 2, base - dh + 1, dw, 3, strength=2)
-    hy = g["roof_h"] - 14
-    rect(img, w // 2 - 3, hy, 7, 5, T.WOOD[2])
-    hline(img, w // 2 - 3, w // 2 + 3, hy, T.WOOD[4])
-    vline(img, w // 2, hy + 5, hy + 12, T.IRON[2])
-    rect(img, w // 2 - 3, hy + 12, 7, 4, T.WOOD[1])
+    V.cargo_doors(img, g, 36)
+    V.loft_hoist(img, g)
     for i in range(3):
-        V.crate(img, g["body_x"] + 2 + (i % 2) * 9, base - 8 - (i // 2) * 8, 8)
-    V.barrel(img, w - 14, base - 9)
-    V.barrel(img, w - 22, base - 9)
+        V.crate(img, g["body_x"] + 3 + (i % 2) * 9,
+                g["body_bot"] - 9 - (i // 2) * 8, 8)
+    V.barrel(img, g["body_x"] + g["body_w"] - 10, g["body_bot"] - 10)
+    V.barrel(img, g["body_x"] + g["body_w"] - 18, g["body_bot"] - 10)
 
 
 def warehouse():
-    return house(96, 80, roof=T.ROOF_SLATE, roof_frac=0.66, overhang=7,
-                 seed=391, upper="board", lower="plank", lower_frac=0.52,
-                 win_upper=3, win_lower=0, lit=(), door="none", chimneys=0,
-                 extra=_warehouse_extra, flare=0.60)
+    return house(96, 80, roof=SLATE, roof_frac=0.50, top_frac=0.86,
+                 wall="plank", seed=391, base_frac=0.38, body_frac=0.84,
+                 chimneys=0, windows=2, lit=False, door=False,
+                 extra=_warehouse_extra)
+
+
+def _granary_extra(img, g):
+    """Lift the store off the ground on staddle stones — vermin can't climb
+    a mushroom cap, which is the whole point of the form."""
+    w, h = g["w"], g["h"]
+    floor = g["body_bot"] - 11
+    for y in range(floor + 3, h):                          # clear the ground
+        for x in range(w):
+            px(img, x, y, (0, 0, 0, 0))
+    T.drop_shadow(img, g["cx"], h - 2, g["bod"])
+    hline(img, g["body_x"] - 1, g["body_x"] + g["body_w"], floor, V.POST_LIT)
+    hline(img, g["body_x"] - 1, g["body_x"] + g["body_w"], floor + 1, V.BEAM_DK)
+    hline(img, g["body_x"] - 1, g["body_x"] + g["body_w"], floor + 2, V.BEAM_DK)
+    for sx in (g["body_x"] + 4, g["cx"] - 5, g["body_x"] + g["body_w"] - 14):
+        V.fieldstone(img, sx, floor + 7, 10, h - floor - 8, FIELDSTONE, seed=401)
+        rect(img, sx - 2, floor + 3, 14, 4, FIELDSTONE[3])  # mushroom cap
+        hline(img, sx - 2, sx + 11, floor + 3, FIELDSTONE[4])
+        hline(img, sx - 2, sx + 11, floor + 6, FIELDSTONE[1])
+    for r in range(3):                                     # vent slots
+        for c in range(4):
+            vx = g["body_x"] + 6 + c * 11
+            vy = g["wall_y"] + 5 + r * 11
+            if vy + 4 >= floor:
+                continue
+            rect(img, vx, vy, 6, 3, T.CHARRED[0])
+            hline(img, vx, vx + 5, vy - 1, TIMBER[4])
+            hline(img, vx, vx + 5, vy + 3, TIMBER[0])
+    dh = 20                                                # loading door + ladder
+    V.plank_door(img, g["cx"] - 7, floor - dh, 15, dh)
+    for j in range(6):
+        hline(img, g["cx"] - 5, g["cx"] + 5, floor + 4 + j * 2, TIMBER[2])
+    vline(img, g["cx"] - 6, floor + 3, h - 2, TIMBER[1])
+    vline(img, g["cx"] + 6, floor + 3, h - 2, TIMBER[1])
 
 
 def granary():
-    w, h = 72, 96
-    img = T.canvas(w, h)
-    T.drop_shadow(img, w // 2, h - 1, 28)
-    base_y = h - 3
-    body_x, body_w = 8, 56
-    roof_h = 34
-    wall_top = roof_h - 2
-    stilt_top = base_y - 13
-    # staddle stones lifting the store off the ground
-    for sx in (body_x + 3, w // 2 - 4, body_x + body_w - 11):
-        V.fieldstone(img, sx, stilt_top + 5, 9, 9, T.COBBLE, seed=401)
-        rect(img, sx - 2, stilt_top + 1, 13, 4, T.STONE_GREY[3])
-        hline(img, sx - 2, sx + 10, stilt_top + 1, T.STONE_GREY[4])
-        hline(img, sx - 2, sx + 10, stilt_top + 4, T.STONE_GREY[1])
-    V.boards_v(img, body_x, wall_top, body_w, stilt_top - wall_top + 1, BOARD,
-               seed=402, pw=5)
-    for sx in (body_x, body_x + body_w - 2, body_x + body_w // 2 - 1):
-        vline(img, sx, wall_top, stilt_top, POST)
-        vline(img, sx + 1, wall_top, stilt_top, POST_LIT)
-    hline(img, body_x - 1, body_x + body_w, stilt_top, BEAM_DK)
-    hline(img, body_x - 1, body_x + body_w, stilt_top - 1, POST_LIT)
-    # vent slots
-    for r in range(3):
-        for c in range(4):
-            vx = body_x + 6 + c * 12
-            vy = wall_top + 8 + r * 12
-            rect(img, vx, vy, 6, 3, T.CHARRED[0])
-            hline(img, vx, vx + 5, vy - 1, T.WOOD[4])
-            hline(img, vx, vx + 5, vy + 3, T.WOOD[0])
-    V.shingle_roof(img, V.spans_trapezoid(0, roof_h, (w - 1) / 2.0, 8,
-                                          (w - 1) / 2.0, flare=0.60),
-                   T.ROOF_RED, seed=403, hip=True)
-    V.eave_shadow(img, body_x, wall_top, body_w, 3)
-    # loading door + ladder
-    V.plank_door(img, w // 2 - 7, stilt_top - 20, 15, 21)
-    for j in range(7):
-        hline(img, w // 2 - 5, w // 2 + 5, stilt_top + 2 + j * 2, T.WOOD[2])
-    vline(img, w // 2 - 6, stilt_top, base_y, T.WOOD[1])
-    vline(img, w // 2 + 6, stilt_top, base_y, T.WOOD[1])
-    T.outline(img)
-    return img
+    return house(72, 96, roof=SLATE_WARM, roof_frac=0.44, top_frac=0.84,
+                 wall="plank", seed=402, base_frac=0.12, body_frac=0.80,
+                 chimneys=0, windows=0, door=False, gable_window=True,
+                 extra=_granary_extra)
 
 
 def watchtower():
@@ -791,61 +762,50 @@ def watchtower():
     T.drop_shadow(img, w // 2, h - 1, 20)
     base_y = h - 4
     cx = (w - 1) / 2.0
-    top = 26
-    spans = V.spans_profile(top, base_y - top + 1, cx, [(0.0, 14), (1.0, 19)])
-    V.fill_spans(img, spans, MORTAR)
-    V.ashlar(img, 4, top, 40, base_y - top + 1, T.STONE_GREY, seed=411,
-             bw=9, bh=5)
-    sd = V.spans_dict(spans)
-    for y in range(top, base_y + 1):
-        a, b = sd[y]
-        for x in range(w):
-            if x < a or x > b:
-                px(img, x, y, (0, 0, 0, 0))
-    V.cylinder_shade(img, spans)
+    top = 28
+    spans = tower_shaft(img, cx, top, base_y, [(0.0, 14), (1.0, 19)],
+                        FIELDSTONE, seed=411)
     V.ledge_band(img, 3, base_y + 1, 42, 3)
-    # corbelled parapet
-    rect(img, 5, top - 4, 38, 4, T.STONE_GREY[2])
-    hline(img, 5, 42, top - 4, T.STONE_GREY[4])
-    hline(img, 5, 42, top - 1, T.STONE_GREY[0])
-    crenellation(img, 6, top - 14, 36, 10, T.STONE_GREY, phase=2)
-    # small roofed lookout inside the parapet
-    V.shingle_roof(img, V.spans_profile(2, 13, cx, [(0.0, 2), (1.0, 13)]),
-                   T.ROOF_SLATE, seed=412, hip=True, dim=-1)
+    rect(img, 5, top - 4, 38, 4, FIELDSTONE[2])            # corbelled parapet
+    hline(img, 5, 42, top - 4, FIELDSTONE[4])
+    hline(img, 5, 42, top - 1, FIELDSTONE[0])
+    crenellation(img, 6, top - 15, 36, 11, FIELDSTONE, phase=2)
+    V.slate_cone(img, cx, 2, 15, 13.0, SLATE_DK, seed=412, eaves=1, flare=1.5,
+                 shoulder=0.5)                             # roofed lookout
     for sx in (13, 33):
-        vline(img, sx, 14, top - 14, T.WOOD[1])
-        vline(img, sx + 1, 14, top - 14, T.WOOD[3])
-    # brazier on the parapet
-    rect(img, 20, top - 20, 7, 4, T.IRON[2])
-    rect(img, 21, top - 23, 5, 3, T.FIRE[2])
-    px(img, 23, top - 25, T.FIRE[3])
-    px(img, 22, top - 24, T.FIRE[4])
+        vline(img, sx, 17, top - 15, TIMBER_DK[1])
+        vline(img, sx + 1, 17, top - 15, TIMBER[3])
+    rect(img, 20, top - 21, 7, 4, IRON_M[2])               # brazier
+    rect(img, 21, top - 24, 5, 3, T.FIRE[2])
+    px(img, 23, top - 26, T.FIRE[3])
+    px(img, 22, top - 25, T.FIRE[4])
     V.win4(img, int(cx) - 4, top + 14, 8, 9, lit=True)
     V.win4(img, int(cx) - 4, top + 34, 8, 9)
     V.plank_door(img, int(cx) - 6, base_y - 19, 12, 20)
-    T.outline(img)
+    T.outline(img, SOFT)
     return img
 
 
 # ---------------------------------------------------------------------------
-# Fortress
+# Fortress — a wall is not a house, but it is the same stone and the same light
 # ---------------------------------------------------------------------------
 
 def fort_wall_h():
     """32x48, seamless when repeated horizontally: merlons straddle the seam,
-    every course spans the full canvas width so outline() adds no side edge."""
+    every course spans the full canvas width so outline() adds no side edge,
+    and every tone keys off absolute position so neighbours match."""
     w, h = 32, 48
     img = T.canvas(w, h)
-    crenellation(img, 0, 0, w, 11, T.STONE_GREY, phase=2)
-    slab_deck(img, 0, 13, w, 8, T.STONE_GREY, seed=421, s=8)
-    hline(img, 0, w - 1, 21, T.STONE_GREY[4])            # front lip
-    hline(img, 0, w - 1, 22, T.STONE_GREY[0])
-    V.ashlar(img, 0, 23, w, 21, T.STONE_GREY, seed=422, bw=8, bh=5)
-    T.shade_band(img, 0, 23, w, 3, strength=2)           # AO under the lip
-    hline(img, 0, w - 1, 44, T.STONE_GREY[1])
-    V.ashlar(img, 0, 45, w, 2, T.STONE_DARK, seed=423, bw=8, bh=3)
-    hline(img, 0, w - 1, 47, T.STONE_DARK[1])
-    T.outline(img)
+    crenellation(img, 0, 0, w, 11, FIELDSTONE, phase=2)
+    slab_deck(img, 0, 13, w, 8, FIELDSTONE, seed=421, s=8)
+    hline(img, 0, w - 1, 21, FIELDSTONE[4])                # front lip
+    hline(img, 0, w - 1, 22, FIELDSTONE[0])
+    V.ashlar_tile(img, 0, 23, w, 21, FIELDSTONE, bw=8, bh=5, seed=2)
+    T.shade_band(img, 0, 23, w, 3, strength=2)             # AO under the lip
+    hline(img, 0, w - 1, 44, FIELDSTONE[1])
+    V.ashlar_tile(img, 0, 45, w, 2, STONE_DK, bw=8, bh=3, seed=1)
+    hline(img, 0, w - 1, 47, STONE_DK[1])
+    T.outline(img, SOFT)
     return img
 
 
@@ -854,8 +814,8 @@ def fort_wall_v():
     with parapets down both flanks, all patterns on an 8px vertical period."""
     w, h = 32, 64
     img = T.canvas(w, h)
-    slab_deck(img, 7, 0, 18, h, T.STONE_GREY, seed=431, s=8)
-    R = T.STONE_GREY
+    slab_deck(img, 7, 0, 18, h, FIELDSTONE, seed=431, s=8)
+    R = FIELDSTONE
     for y in range(h):
         merlon = (y + 2) % 8 < 5
         depth = 7 if merlon else 3            # crenels are notches, not gaps
@@ -875,7 +835,7 @@ def fort_wall_v():
             hline(img, 25, 31, y, R[1])
         px(img, 6, y, R[1])                   # inner faces of the parapets
         px(img, 25, y, R[1])
-    T.outline(img)
+    T.outline(img, SOFT)
     return img
 
 
@@ -885,38 +845,27 @@ def fort_tower():
     T.drop_shadow(img, w // 2, h - 1, 21)
     base_y = h - 4
     cx = (w - 1) / 2.0
-    top = 24
-    spans = V.spans_profile(top, base_y - top + 1, cx, [(0.0, 16), (1.0, 21)])
-    V.fill_spans(img, spans, MORTAR)
-    V.ashlar(img, 2, top, 44, base_y - top + 1, T.STONE_GREY, seed=441,
-             bw=9, bh=5)
-    sd = V.spans_dict(spans)
-    for y in range(top, base_y + 1):
-        a, b = sd[y]
-        for x in range(w):
-            if x < a or x > b:
-                px(img, x, y, (0, 0, 0, 0))
-    V.cylinder_shade(img, spans)
+    top = 26
+    tower_shaft(img, cx, top, base_y, [(0.0, 16), (1.0, 21)], FIELDSTONE,
+                seed=441)
     V.ledge_band(img, 1, base_y + 1, 46, 3)
-    # machicolated head
-    rect(img, 2, top - 5, 44, 5, T.STONE_GREY[2])
-    hline(img, 2, 45, top - 5, T.STONE_GREY[4])
-    hline(img, 2, 45, top - 1, T.STONE_GREY[0])
-    for sx in range(4, 45, 5):                          # corbels
-        px(img, sx, top, T.STONE_GREY[0])
-        px(img, sx + 1, top, T.STONE_GREY[3])
-    crenellation(img, 3, top - 15, 42, 10, T.STONE_GREY, phase=1)
-    # conical cap
-    V.shingle_roof(img, V.spans_profile(2, 15, cx, [(0.0, 2), (1.0, 16)]),
-                   T.ROOF_SLATE, seed=442, hip=True, dim=-1)
+    rect(img, 2, top - 5, 44, 5, FIELDSTONE[2])            # machicolated head
+    hline(img, 2, 45, top - 5, FIELDSTONE[4])
+    hline(img, 2, 45, top - 1, FIELDSTONE[0])
+    for sx in range(4, 45, 5):                             # corbels
+        px(img, sx, top, FIELDSTONE[0])
+        px(img, sx + 1, top, FIELDSTONE[3])
+    crenellation(img, 3, top - 16, 42, 11, FIELDSTONE, phase=1)
+    V.slate_cone(img, cx, 1, 16, 14.0, SLATE_DK, seed=442, eaves=1, flare=1.5,
+                 shoulder=0.5)
     V.win4(img, int(cx) - 4, top + 12, 8, 9, lit=True)
-    for sy in (top + 28, top + 42):                     # arrow slits
+    for sy in (top + 28, top + 42):                        # arrow slits
         for sx in (int(cx) - 12, int(cx) + 9):
             rect(img, sx, sy, 3, 9, T.CHARRED[0])
-            hline(img, sx, sx + 2, sy - 1, T.STONE_GREY[4])
-            hline(img, sx, sx + 2, sy + 9, T.STONE_GREY[1])
+            hline(img, sx, sx + 2, sy - 1, FIELDSTONE[4])
+            hline(img, sx, sx + 2, sy + 9, FIELDSTONE[1])
     V.plank_door(img, int(cx) - 6, base_y - 19, 12, 20)
-    T.outline(img)
+    T.outline(img, SOFT)
     return img
 
 
@@ -926,34 +875,30 @@ def fort_gate():
     T.drop_shadow(img, w // 2, h - 1, 44)
     base_y = h - 4
     cx = w // 2
-    # curtain between the towers
-    V.ashlar(img, 24, 22, 48, base_y - 21, T.STONE_GREY, seed=451, bw=9, bh=5)
-    crenellation(img, 24, 10, 48, 10, T.STONE_GREY, phase=4)
-    hline(img, 24, 71, 21, T.STONE_GREY[0])
-    # flanking towers
-    for tx in (2, 70):
-        V.ashlar(img, tx, 14, 24, base_y - 13, T.STONE_DARK, seed=452 + tx,
-                 bw=8, bh=5)
-        crenellation(img, tx, 2, 24, 10, T.STONE_DARK, phase=2)
-        hline(img, tx, tx + 23, 13, T.STONE_DARK[0])
+    V.ashlar_tile(img, 24, 22, 48, base_y - 21, FIELDSTONE, bw=9, bh=5, seed=3)
+    crenellation(img, 24, 10, 48, 10, FIELDSTONE, phase=4)
+    hline(img, 24, 71, 21, FIELDSTONE[0])
+    for tx in (2, 70):                                     # flanking towers
+        V.ashlar_tile(img, tx, 14, 24, base_y - 13, STONE_DK, bw=8, bh=5,
+                      seed=5)
+        crenellation(img, tx, 2, 24, 10, STONE_DK, phase=2)
+        hline(img, tx, tx + 23, 13, STONE_DK[0])
         V.ledge_band(img, tx - 1, base_y + 1, 26, 3)
         for sy in (26, 42):
             rect(img, tx + 10, sy, 3, 10, T.CHARRED[0])
-            hline(img, tx + 10, tx + 12, sy - 1, T.STONE_DARK[4])
+            hline(img, tx + 10, tx + 12, sy - 1, STONE_DK[4])
     V.ledge_band(img, 23, base_y + 1, 50, 3)
-    # gateway
-    gw, gh = 30, 40
-    arch_opening(img, cx - gw // 2, base_y - gh + 1, gw, gh, T.STONE_GREY)
+    gw, gh = 30, 40                                        # gateway
+    arch_opening(img, cx - gw // 2, base_y - gh + 1, gw, gh, FIELDSTONE)
     portcullis(img, cx - gw // 2 + 2, base_y - gh + 8, gw - 4, gh - 9)
-    # murder holes / machicolation over the arch
-    rect(img, cx - 20, base_y - gh - 6, 40, 5, T.STONE_GREY[2])
-    hline(img, cx - 20, cx + 19, base_y - gh - 6, T.STONE_GREY[4])
-    hline(img, cx - 20, cx + 19, base_y - gh - 2, T.STONE_GREY[0])
+    rect(img, cx - 20, base_y - gh - 6, 40, 5, FIELDSTONE[2])   # machicolation
+    hline(img, cx - 20, cx + 19, base_y - gh - 6, FIELDSTONE[4])
+    hline(img, cx - 20, cx + 19, base_y - gh - 2, FIELDSTONE[0])
     for sx in range(cx - 17, cx + 18, 6):
         rect(img, sx, base_y - gh - 5, 3, 3, T.CHARRED[0])
-    banner_pole(img, 20, 24, 28, T.ROOF_RED)
-    banner_pole(img, w - 21, 24, 28, T.ROOF_RED)
-    T.outline(img)
+    for bx in (19, w - 27):
+        wall_banner(img, bx, 26, 26, BANNER_RED)
+    T.outline(img, SOFT)
     return img
 
 
@@ -963,42 +908,37 @@ def fort_keep():
     T.drop_shadow(img, w // 2, h - 1, 56)
     base_y = h - 5
     cx = w // 2
-    # main block
     bx, bw_ = 20, 88
     btop = 30
-    V.ashlar(img, bx, btop, bw_, base_y - btop + 1, T.STONE_GREY, seed=461,
-             bw=11, bh=6)
+    V.ashlar_tile(img, bx, btop, bw_, base_y - btop + 1, FIELDSTONE, bw=11,
+                  bh=6, seed=4)
     V.ledge_band(img, bx - 2, base_y + 1, bw_ + 4, 4)
     V.ledge_band(img, bx - 1, btop + 30, bw_ + 2, 3)
-    crenellation(img, bx, btop - 12, bw_, 10, T.STONE_GREY, phase=3)
-    hline(img, bx, bx + bw_ - 1, btop - 1, T.STONE_GREY[0])
-    # corner turrets
-    for tx in (4, w - 32):
-        V.ashlar(img, tx, 20, 28, base_y - 19, T.STONE_DARK, seed=462 + tx,
-                 bw=9, bh=5)
+    crenellation(img, bx, btop - 12, bw_, 10, FIELDSTONE, phase=3)
+    hline(img, bx, bx + bw_ - 1, btop - 1, FIELDSTONE[0])
+    for tx in (4, w - 32):                                 # corner turrets
+        V.ashlar_tile(img, tx, 22, 28, base_y - 21, STONE_DK, bw=9, bh=5,
+                      seed=6)
         V.ledge_band(img, tx - 1, base_y + 1, 30, 4)
-        crenellation(img, tx, 8, 28, 10, T.STONE_DARK, phase=2)
-        hline(img, tx, tx + 27, 19, T.STONE_DARK[0])
-        V.shingle_roof(img, V.spans_profile(0, 12, tx + 13.5,
-                                            [(0.0, 2), (1.0, 15)]),
-                       T.ROOF_SLATE, seed=463, hip=True, dim=-1)
-        for sy in (34, 52, 70):
+        crenellation(img, tx, 10, 28, 10, STONE_DK, phase=2)
+        hline(img, tx, tx + 27, 21, STONE_DK[0])
+        V.slate_cone(img, tx + 14, 1, 11, 13.0, SLATE_DK, seed=463, eaves=1,
+                     flare=1.0, shoulder=0.5)
+        for sy in (36, 54, 72):
             rect(img, tx + 12, sy, 4, 11, T.CHARRED[0])
-            hline(img, tx + 12, tx + 15, sy - 1, T.STONE_DARK[4])
-            hline(img, tx + 12, tx + 15, sy + 11, T.STONE_DARK[1])
-    # great hall windows
-    for sx in (cx - 30, cx - 6, cx + 18):
+            hline(img, tx + 12, tx + 15, sy - 1, STONE_DK[4])
+            hline(img, tx + 12, tx + 15, sy + 11, STONE_DK[1])
+    for sx in (cx - 30, cx - 6, cx + 18):                  # great hall windows
         V.arch_win(img, sx, btop + 8, 12, 20, lit=(sx == cx - 6))
     for sx in (cx - 26, cx + 14):
         V.win4(img, sx, btop + 40, 10, 11, lit=True)
-    # gate
-    gw, gh = 26, 34
-    arch_opening(img, cx - gw // 2, base_y - gh + 1, gw, gh, T.STONE_GREY)
+    gw, gh = 26, 34                                        # gate
+    arch_opening(img, cx - gw // 2, base_y - gh + 1, gw, gh, FIELDSTONE)
     V.double_door(img, cx - gw // 2 + 3, base_y - gh + 9, gw - 6, gh - 10)
     steps(img, cx - 16, base_y + 1, 32, 4)
-    banner_pole(img, bx + 6, btop + 2, 34, T.ROOF_RED)
-    banner_pole(img, bx + bw_ - 7, btop + 2, 34, T.ROOF_BLUE)
-    T.outline(img)
+    wall_banner(img, bx + 6, btop + 3, 30, BANNER_RED)
+    wall_banner(img, bx + bw_ - 14, btop + 3, 30, BANNER_BLUE)
+    T.outline(img, SOFT)
     return img
 
 

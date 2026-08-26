@@ -3,70 +3,70 @@
     "file": "hoh_commons_house_a.png",
     "w": 64,
     "h": 80,
-    "kind": "timber-and-cobble commons house, red shingle roof",
+    "kind": "commons house: boarded gable, slate ridge roof, rubble footing",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_house_b.png",
     "w": 68,
     "h": 82,
-    "kind": "slate-roofed commons house with a lean-to store shed",
+    "kind": "commons house: plaster panels under a warm slate roof",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_house_c.png",
     "w": 72,
     "h": 88,
-    "kind": "wide commons house, dormer and twin chimneys",
+    "kind": "tall commons house, steep cool-slate roof",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_house_d.png",
     "w": 64,
     "h": 84,
-    "kind": "thatched commons cottage with a lean-to shed",
+    "kind": "planked commons cottage, low broad roof",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_house_e.png",
     "w": 72,
     "h": 84,
-    "kind": "brick-and-plank commons house, green roof",
+    "kind": "wide commons house, plastered gable",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_house_f.png",
     "w": 80,
     "h": 88,
-    "kind": "tall commons house, two dormers and twin chimneys",
+    "kind": "big commons house, mossy slate roof",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_shop_a.png",
     "w": 72,
     "h": 84,
-    "kind": "commons shopfront with awning and hanging sign",
+    "kind": "commons shopfront: counter bay, striped cloth, hanging sign",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_shop_b.png",
     "w": 72,
     "h": 84,
-    "kind": "brick commons shop, striped awning",
+    "kind": "plastered commons shop, blue awning",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_shop_c.png",
     "w": 80,
     "h": 84,
-    "kind": "corner commons shop with a store shed",
+    "kind": "corner commons shop with a lean-to store shed",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_inn.png",
     "w": 96,
     "h": 104,
-    "kind": "commons inn: four upper lights, sign, lantern, house banner",
+    "kind": "commons inn: twin gables, lit lights, sign, lantern, house banner",
     "ring": "commons"
   },
   {
@@ -80,7 +80,7 @@
     "file": "hoh_market_hall.png",
     "w": 128,
     "h": 96,
-    "kind": "market hall: open stone arcade under a timber hall and bell cupola",
+    "kind": "market hall: three gabled bays over an open stone arcade",
     "ring": "commons"
   },
   {
@@ -94,28 +94,28 @@
     "file": "hoh_market_stall_b.png",
     "w": 56,
     "h": 56,
-    "kind": "market stall, blue-striped awning and hanging wares",
+    "kind": "market booth under a small tiled ridge roof",
     "ring": "commons"
   },
   {
     "file": "hoh_commons_well.png",
     "w": 48,
     "h": 52,
-    "kind": "public well with a shingled canopy and windlass",
+    "kind": "public well with a tiled canopy and windlass",
     "ring": "commons"
   },
   {
     "file": "hoh_granary.png",
     "w": 84,
     "h": 104,
-    "kind": "granary with hoist beam, loading door and vent slits",
+    "kind": "granary with hoist beam, gable loading door and vent slits",
     "ring": "commons"
   },
   {
     "file": "hoh_wall_outer.png",
     "w": 32,
     "h": 58,
-    "kind": "outer ring curtain wall, tileable horizontally",
+    "kind": "outer ring rubble curtain wall, tileable horizontally",
     "ring": "wall"
   },
   {
@@ -136,14 +136,14 @@
     "file": "hoh_tower_outer.png",
     "w": 48,
     "h": 92,
-    "kind": "outer ring round fieldstone wall tower",
+    "kind": "outer ring rubble wall tower with a tiled pointed cap",
     "ring": "wall"
   },
   {
     "file": "hoh_tower_middle.png",
     "w": 48,
     "h": 108,
-    "kind": "middle ring ashlar tower, slate cone and Drachenstein banner",
+    "kind": "middle ring ashlar tower, tiled spire and Drachenstein banner",
     "ring": "wall"
   },
   {
@@ -157,14 +157,14 @@
     "file": "hoh_gate_outer.png",
     "w": 96,
     "h": 96,
-    "kind": "outer ring gatehouse, twin towers and portcullis passage",
+    "kind": "outer ring gatehouse, gabled block over a portcullis passage",
     "ring": "wall"
   },
   {
     "file": "hoh_gate_middle.png",
     "w": 112,
     "h": 108,
-    "kind": "middle ring gatehouse, coned towers and both houses' banners",
+    "kind": "middle ring gatehouse, spired towers and both houses' banners",
     "ring": "wall"
   },
   {
@@ -178,70 +178,70 @@
     "file": "hoh_manor_a.png",
     "w": 88,
     "h": 108,
-    "kind": "noble manor with garden hedges",
+    "kind": "noble manor: twin ashlar gables and garden hedges",
     "ring": "noble"
   },
   {
     "file": "hoh_manor_b.png",
     "w": 96,
     "h": 112,
-    "kind": "noble manor with a corner turret and dormers",
+    "kind": "noble manor with a corner turret",
     "ring": "noble"
   },
   {
     "file": "hoh_manor_c.png",
     "w": 88,
     "h": 104,
-    "kind": "older fieldstone manor, green roof",
+    "kind": "older dark-ashlar manor, mossy slate roof",
     "ring": "noble"
   },
   {
     "file": "hoh_manor_d.png",
     "w": 104,
     "h": 116,
-    "kind": "great manor: two turrets and flanking statues",
+    "kind": "great manor: three gables, two turrets, flanking statues",
     "ring": "noble"
   },
   {
     "file": "hoh_falkenrath_manor.png",
     "w": 128,
     "h": 132,
-    "kind": "House von Falkenrath seat: crimson-and-gold, falcon arms",
+    "kind": "House von Falkenrath seat: crimson roof, gold falcon arms",
     "ring": "noble"
   },
   {
     "file": "hoh_drachenstein_manor.png",
     "w": 128,
     "h": 132,
-    "kind": "House von Drachenstein seat: deep blue and silver, dragon arms",
+    "kind": "House von Drachenstein seat: deep blue roof, silver dragon arms",
     "ring": "noble"
   },
   {
     "file": "hoh_barracks.png",
     "w": 120,
     "h": 92,
-    "kind": "city barracks: crenellated ashlar block with arms racks",
+    "kind": "city barracks: four gabled bays, arrow slits and arms racks",
     "ring": "noble"
   },
   {
     "file": "hoh_stable.png",
     "w": 104,
     "h": 90,
-    "kind": "noble stable with hay loft and three stalls",
+    "kind": "noble stable: twin gables, hay lofts and three stalls",
     "ring": "noble"
   },
   {
     "file": "hoh_garden_pavilion.png",
     "w": 72,
     "h": 80,
-    "kind": "garden pavilion: arcaded marble with a green gilded roof",
+    "kind": "garden pavilion: arcaded marble under a tiled green cap",
     "ring": "noble"
   },
   {
     "file": "hoh_noble_chapel.png",
     "w": 84,
     "h": 120,
-    "kind": "noble chapel with rose window and bell spire",
+    "kind": "noble chapel: rose window in the gable, tiled bell spire",
     "ring": "noble"
   },
   {
@@ -262,14 +262,14 @@
     "file": "hoh_noble_gate.png",
     "w": 80,
     "h": 84,
-    "kind": "manor court gate: stone piers and a wrought-iron leaf",
+    "kind": "manor court gate: capped stone piers and a wrought-iron leaf",
     "ring": "noble"
   },
   {
     "file": "hoh_palace_center.png",
     "w": 192,
     "h": 200,
-    "kind": "the imperial palace: gilded dome, grand portico, blue-gold wings",
+    "kind": "the imperial palace: gilded dome, grand portico, blue-gold gables",
     "ring": "palace"
   },
   {
@@ -290,7 +290,7 @@
     "file": "hoh_throne_hall.png",
     "w": 156,
     "h": 148,
-    "kind": "throne hall: forty-foot lights and a crowned portal",
+    "kind": "throne hall: three blue-gold gables over a giant order",
     "ring": "palace"
   },
   {
@@ -311,7 +311,7 @@
     "file": "hoh_royal_stable.png",
     "w": 108,
     "h": 92,
-    "kind": "royal stable: three arched stalls under a blue-gold roof",
+    "kind": "royal stable: three arched stalls under blue-gold gables",
     "ring": "palace"
   },
   {
@@ -332,7 +332,7 @@
     "file": "hoh_colonnade_b.png",
     "w": 76,
     "h": 96,
-    "kind": "palace ward colonnade with an end pavilion",
+    "kind": "palace ward colonnade with a gabled end pavilion",
     "ring": "palace"
   },
   {
@@ -353,7 +353,7 @@
     "file": "hoh_royal_monument.png",
     "w": 64,
     "h": 128,
-    "kind": "gilded imperial obelisk on a stepped plinth",
+    "kind": "imperial victory column on a stepped plinth",
     "ring": "palace"
   }
 ]
