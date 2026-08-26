@@ -9,10 +9,12 @@ so each sprite is built as
     carved arch openings       (voussoir ring + keystone, gloom or forge-fire)
     pale dressed plinth        (seats the bay on the hall floor)
 
-Rendering technique is deliberately identical to art/Forge/PNG/Exterior_house.png
-and art/Dungeon 1/PNG/walls_floor.png — same 5-step tonal ramps, same 1px warm
-outline (townstyle.OUTLINE), same detail scale.  Only the MATERIAL changes:
-blue-grey basalt/granite, bronze and gold inlay, and forge-orange light.
+Rendering technique matches the restyled village and city exactly: chunky
+staggered masonry courses laid by `course_field` (the same technique as
+townstyle.slate_field), a soft dark-brown outline (townstyle.SOFT_OUTLINE)
+rather than black, and one muted tonal family.  Only the MATERIAL changes:
+neutral basalt/granite greys, warm iron, restrained gold inlay, and
+forge-orange light that spills ONTO the masonry instead of repainting it.
 
 Everything here writes art/Towns/generated/khaz_*.png.  Run directly:
     python3 tools/townart/gen_khaz.py
@@ -31,38 +33,63 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import townstyle as T  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Khaz Mordain palette — cool blue-grey rock, warm metal, forge fire
+# Khaz Mordain palette — one muted family: neutral basalt/granite, warm iron
 # ---------------------------------------------------------------------------
+# Calibrated against the restyled village ramps in townstyle (FIELDSTONE runs
+# 74->174 neutral grey, SLATE 58->152 warm grey, TIMBER 74->200 warm brown).
+# The hold sits a stop or two darker than the village because it is lit only
+# by fire, but it stays in the SAME hue family — nothing here is violet, and
+# nothing is saturated except the fire itself.
 
-BASALT = [(16, 16, 24, 255), (26, 26, 38, 255), (40, 40, 56, 255),
-          (58, 58, 78, 255), (84, 82, 106, 255)]
-GRANITE = [(32, 32, 46, 255), (50, 50, 68, 255), (72, 72, 93, 255),
-           (101, 101, 128, 255), (134, 138, 168, 255)]
-PALE = [(50, 50, 68, 255), (80, 86, 106, 255), (112, 120, 146, 255),
-        (140, 148, 180, 255), (168, 174, 212, 255)]
-GLOOM = [(8, 8, 12, 255), (14, 14, 22, 255), (22, 22, 34, 255),
-         (32, 32, 48, 255), (46, 46, 66, 255)]
-ASH = [(24, 22, 24, 255), (38, 36, 38, 255), (56, 53, 54, 255),
-       (78, 74, 76, 255), (102, 98, 100, 255)]
+BASALT = [(20, 19, 19, 255), (32, 30, 29, 255), (46, 44, 42, 255),
+          (63, 60, 56, 255), (85, 81, 75, 255)]
+GRANITE = [(45, 44, 42, 255), (65, 63, 59, 255), (89, 86, 80, 255),
+           (115, 111, 103, 255), (143, 138, 128, 255)]
+PALE = [(70, 68, 63, 255), (98, 96, 89, 255), (128, 125, 116, 255),
+        (157, 153, 142, 255), (186, 181, 168, 255)]
+GLOOM = [(22, 20, 18, 255), (32, 29, 26, 255), (44, 40, 36, 255),
+         (58, 52, 46, 255), (76, 68, 60, 255)]
+ASH = [(26, 24, 23, 255), (40, 37, 35, 255), (58, 54, 51, 255),
+       (80, 75, 70, 255), (105, 99, 92, 255)]
 
-BRONZE = [(48, 32, 18, 255), (84, 56, 28, 255), (126, 88, 44, 255),
-          (170, 124, 64, 255), (212, 172, 104, 255)]
-COPPER = [(58, 26, 16, 255), (94, 44, 24, 255), (140, 72, 38, 255),
-          (186, 110, 58, 255), (222, 152, 92, 255)]
-CRYSTAL = [(16, 42, 60, 255), (26, 74, 104, 255), (44, 120, 156, 255),
-           (88, 176, 208, 255), (158, 222, 240, 255)]
-TIMBER = [(34, 22, 18, 255), (54, 34, 26, 255), (80, 52, 38, 255),
-          (110, 74, 50, 255), (142, 100, 66, 255)]
-CLOTH_RED = [(60, 20, 26, 255), (92, 28, 32, 255), (128, 40, 42, 255),
-             (166, 56, 52, 255), (198, 84, 70, 255)]
+BRONZE = [(50, 36, 22, 255), (78, 57, 34, 255), (112, 84, 50, 255),
+          (148, 114, 72, 255), (186, 152, 104, 255)]
+COPPER = [(58, 33, 21, 255), (90, 53, 31, 255), (128, 79, 46, 255),
+          (166, 109, 68, 255), (200, 147, 100, 255)]
+CRYSTAL = [(24, 42, 48, 255), (36, 66, 77, 255), (56, 99, 114, 255),
+           (92, 143, 158, 255), (142, 191, 202, 255)]
+TIMBER = [(46, 31, 20, 255), (70, 48, 30, 255), (98, 70, 44, 255),
+          (128, 95, 62, 255), (158, 122, 84, 255)]
+CLOTH_RED = [(52, 25, 24, 255), (78, 35, 32, 255), (108, 49, 42, 255),
+             (140, 69, 56, 255), (170, 97, 78, 255)]
 
-GOLD = T.GOLD
-IRON = T.IRON
-FIRE = T.FIRE
-WATER = T.WATER
+# Restrained gold: brass-toned inlay, never the saturated yellow of a coin
+# sprite.  Fire stays the brightest thing in the hold because it is the only
+# light source, but it is still pulled down out of pure orange.
+GOLD = [(74, 52, 22, 255), (106, 76, 33, 255), (142, 105, 47, 255),
+        (178, 138, 74, 255), (212, 178, 118, 255)]
+IRON = [(36, 34, 33, 255), (56, 53, 51, 255), (80, 76, 72, 255),
+        (110, 105, 99, 255), (144, 138, 130, 255)]
+FIRE = [(104, 38, 18, 255), (158, 68, 26, 255), (206, 114, 38, 255),
+        (234, 166, 70, 255), (250, 214, 140, 255)]
+WATER = [(30, 48, 56, 255), (44, 70, 82, 255), (64, 98, 112, 255),
+         (94, 132, 146, 255), (132, 172, 184, 255)]
 
-LIGHT_WARM = (255, 170, 74)
-LIGHT_COOL = (150, 216, 250)
+# Hearth light seen THROUGH a window is warmer and paler than open flame —
+# the village's lit windows are cream, not orange, and these must match.
+HEARTH = [(88, 50, 24, 255), (140, 90, 40, 255), (192, 142, 70, 255),
+          (226, 184, 112, 255), (246, 222, 164, 255)]
+
+# Statues are carved out of the same rock as the hall — one notch under
+# PALE so a brazier standing at their feet lights them instead of
+# bleaching them.
+CARVED = [(60, 58, 54, 255), (86, 83, 78, 255), (114, 110, 103, 255),
+          (142, 137, 128, 255), (170, 165, 154, 255)]
+
+LIGHT_WARM = (255, 180, 100)
+LIGHT_COOL = (170, 214, 232)
+
+SOFT_OUTLINE = T.SOFT_OUTLINE
 
 BAYER4 = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
@@ -88,8 +115,14 @@ def light_pool(img, cx, cy, r, strength=1.0, color=LIGHT_WARM, ry=None):
     This is the workhorse of the hold's lighting: braziers, forge mouths and
     lit windows all spill a warm pool onto the masonry around them.  Four hard
     steps + a 4x4 Bayer boundary keep it firmly pixel-art.
+
+    The mix factors are deliberately low.  Forge glow has to read as LIGHT
+    landing on stone — the masonry courses must still be legible through it —
+    not as a coat of orange paint, so the strongest step only carries the
+    stone about halfway to the light colour.
     """
     ry = ry if ry is not None else r
+    strength = min(1.0, strength)
     y0, y1 = int(cy - ry) - 1, int(cy + ry) + 1
     x0, x1 = int(cx - r) - 1, int(cx + r) + 1
     for yy in range(max(0, y0), min(img.height, y1 + 1)):
@@ -107,39 +140,108 @@ def light_pool(img, cx, cy, r, strength=1.0, color=LIGHT_WARM, ry=None):
             step = min(3, step)
             if step <= 0:
                 continue
-            f = (0.20, 0.40, 0.62)[step - 1] * strength
+            f = (0.13, 0.26, 0.42)[step - 1] * strength
             img.putpixel((xx, yy), _mix(p, color, f))
+
+
+TONE_CYCLE = (2, 3, 2, 1, 3, 2, 4, 1)
+
+
+def course_field(img, pts, ramp, seed=0, tw=10, th=6, ox=0, oy=0, dim=1.0,
+                 lit_top=True):
+    """Chunky staggered masonry courses over an arbitrary set of pixels.
+
+    This is townstyle.slate_field's technique — the one the restyled village
+    roofs and walls are laid with — with a local origin so a bay's courses
+    start at its own top-left instead of the canvas origin.  Each block gets
+    its own tone off a repeating cycle (so neighbours differ by a real step,
+    not a fleck), a lit top row, a dark bottom lip and a dark left seam.
+    """
+    by_row = {}
+    for (x, y) in pts:
+        by_row.setdefault(y, []).append(x)
+    for y, xs in by_row.items():
+        ly = y - oy
+        row = ly // th
+        off = (tw // 2) if row % 2 else 0
+        for x in xs:
+            lx = x - ox + off
+            k = lx // tw
+            idx = TONE_CYCLE[(k * 7 + row * 13 + seed) % 8]
+            tone = ramp[idx]
+            if ly % th == th - 1:
+                tone = ramp[0]                       # bottom lip of the course
+            elif lit_top and ly % th == 0:
+                tone = ramp[min(4, idx + 2)]         # lit top edge of the block
+            if lx % tw == 0:
+                tone = ramp[0]                       # vertical joint
+            if dim != 1.0:
+                tone = (int(tone[0] * dim), int(tone[1] * dim),
+                        int(tone[2] * dim), 255)
+            T.px(img, x, y, tone)
+
+
+def tile_seams(img, pts, tw=8, th=5, seed=0, dark=0.64, light=1.18, ox=0,
+               oy=0):
+    """Modulate an ALREADY-SHADED surface with staggered courses.
+
+    `course_field` paints flat blocks; this instead scales what is there, so
+    curved forms — column shafts, arch rings, furnace cones — keep their
+    volume shading while still reading as individually laid stone.
+    """
+    for (x, y) in pts:
+        if not (0 <= x < img.width and 0 <= y < img.height):
+            continue
+        r, g, b, a = img.getpixel((x, y))
+        if a < 200:
+            continue
+        ly, lx0 = y - oy, x - ox
+        row = ly // th
+        off = (tw // 2) if row % 2 else 0
+        lx = lx0 + off
+        k = lx // tw
+        if lx % tw == 0 or ly % th == th - 1:
+            f = dark
+        elif ly % th == 0:
+            f = light
+        else:
+            f = 1.0 + 0.06 * (((k * 7 + row * 13 + seed) % 5) - 2)
+        img.putpixel((x, y), (min(255, int(r * f)), min(255, int(g * f)),
+                              min(255, int(b * f)), 255))
+
+
+def rect_pts(x, y, w, h):
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    return [(xx, yy) for yy in range(y, y + h) for xx in range(x, x + w)]
 
 
 def ashlar(img, x, y, w, h, ramp=GRANITE, seed=0, bw=10, bh=6, stagger=True,
            fleck=0.03, lit_top=True):
-    """Heavy square-cut dwarven masonry: block body, lit top edge, dark lip.
+    """Heavy square-cut dwarven masonry laid in chunky staggered courses.
 
-    Matches the block logic of art/Dungeon 1/PNG/walls_floor.png — the mortar
-    grid shows as a dark 1px lattice and every block carries a light top row.
+    Rendered with `course_field`, i.e. the same technique as the village
+    roofs and walls, so a hall facade and a village gable read as stone cut
+    by the same hands.
     """
     x, y, w, h = int(x), int(y), int(w), int(h)
     rng = random.Random(seed)
-    T.rect(img, x, y, w, h, ramp[0])
-    row = 0
-    yy = y
-    while yy < y + h:
-        cur_h = min(bh, y + h - yy)
-        off = (bw // 2) if (stagger and row % 2) else 0
-        xx = x - off
-        while xx < x + w:
-            bx0 = max(x, xx)
-            bx1 = min(x + w - 1, xx + bw - 2)
-            if bx1 >= bx0:
-                ti = rng.choice([2, 2, 2, 3, 1])
-                tone = ramp[ti]
-                for j in range(max(1, cur_h - 1)):
-                    T.hline(img, bx0, bx1, yy + j, tone)
-                if lit_top and cur_h >= 2:
-                    T.hline(img, bx0, bx1, yy, ramp[min(4, ti + 1)])
-            xx += bw
-        yy += cur_h
-        row += 1
+    course_field(img, rect_pts(x, y, w, h), ramp, seed=seed, tw=bw, th=bh,
+                 ox=x, oy=y, lit_top=lit_top)
+    if not stagger:
+        # unstaggered variant: re-lay with every course on the same joints
+        for yy in range(y, y + h):
+            row = (yy - y) // bh
+            for xx in range(x, x + w):
+                k = (xx - x) // bw
+                idx = TONE_CYCLE[(k * 7 + row * 13 + seed) % 8]
+                tone = ramp[idx]
+                if (yy - y) % bh == bh - 1:
+                    tone = ramp[0]
+                elif lit_top and (yy - y) % bh == 0:
+                    tone = ramp[min(4, idx + 2)]
+                if (xx - x) % bw == 0:
+                    tone = ramp[0]
+                T.px(img, xx, yy, tone)
     for _ in range(int(w * h * fleck)):
         fx, fy = x + rng.randrange(w), y + rng.randrange(h)
         p = img.getpixel((fx, fy))
@@ -251,21 +353,76 @@ def arch_spans(w, h, grow=0):
 
 
 def gloom_fill(img, ax, ay, spans, dark=GLOOM, floor=True):
-    """Fill an arch interior with receding darkness."""
+    """Fill an arch interior with a RECEDING PASSAGE rather than flat black.
+
+    A hall opening painted one solid dark value reads as a hole punched in
+    the sprite — which is exactly what made the old tunnel_mouth_a fail.  A
+    lit soffit, jamb returns catching a little of the hall light, and a floor
+    running back into the dark turn the same silhouette into depth without
+    adding a single bright pixel.
+    """
     rows = sorted(spans)
+    if not rows:
+        return
     n = len(rows)
+    span_h = max(1, rows[-1] - rows[0])
+    floor_h = max(3, min(n - 1, int(span_h * 0.24)))
     for i, row in enumerate(rows):
         x0, x1 = spans[row]
         t = i / float(max(1, n - 1))
-        tone = dark[1] if t < 0.25 else dark[0]
-        T.hline(img, ax + x0, ax + x1, ay + row, tone)
-        if t < 0.12:
+        wdt = x1 - x0 + 1
+        jamb = max(1, int(wdt * 0.13))
+        T.hline(img, ax + x0, ax + x1, ay + row,
+                dark[1] if t < 0.30 else dark[0])
+        if t < 0.10:                              # lit soffit of the vault
             T.hline(img, ax + x0, ax + x1, ay + row, dark[2])
-    if floor and rows:
-        row = rows[-1]
-        x0, x1 = spans[row]
-        T.hline(img, ax + x0, ax + x1, ay + row, dark[3])
-        T.hline(img, ax + x0, ax + x1, ay + row - 1, dark[2])
+        elif t < 0.18:
+            T.hline(img, ax + x0, ax + x1, ay + row, dark[1])
+        if t > 0.05 and wdt > 8:                  # jamb returns, near side lit
+            T.hline(img, ax + x0, ax + x0 + jamb - 1, ay + row,
+                    dark[2] if t < 0.5 else dark[1])
+            T.hline(img, ax + x1 - jamb + 1, ax + x1, ay + row, dark[1])
+    if floor:
+        for k in range(floor_h):
+            row = rows[-1 - k]
+            x0, x1 = spans[row]
+            inset = int(k * 0.8)
+            if x1 - inset <= x0 + inset:
+                break
+            u = k / float(max(1, floor_h - 1))
+            tone = dark[3] if u < 0.22 else (dark[2] if u < 0.55 else dark[1])
+            T.hline(img, ax + x0 + inset, ax + x1 - inset, ay + row, tone)
+        back = rows[-floor_h]                     # floor meets the back wall
+        bx0, bx1 = spans[back]
+        T.hline(img, ax + bx0, ax + bx1, ay + back, dark[0])
+
+
+def receding_rings(img, ax, ay, aw, ah, n=2, ramp=PALE, step=6, dim=0.42):
+    """Draw n progressively smaller, dimmer arch rings inside an opening.
+
+    A passage arch whose interior is one dark value reads as a hole; showing
+    the NEXT arches of the same passage marching away into the dark is what
+    tells the eye it is a corridor.  Purely dim tones — no new light.
+    """
+    for k in range(1, n + 1):
+        inset = step * k
+        iw, ih = aw - inset * 2, ah - inset
+        if iw < 10 or ih < 12:
+            break
+        f = dim ** k
+        tone = [tuple(int(c * f) for c in t[:3]) + (255,) for t in ramp]
+        spans = arch_spans(iw, ih, 0)
+        rows = sorted(spans)
+        for row in rows:
+            x0, x1 = spans[row]
+            for xx in (x0, x0 + 1, x1 - 1, x1):
+                T.px(img, ax + inset + xx, ay + inset + row,
+                     tone[3] if xx in (x0 + 1, x1 - 1) else tone[1])
+        top = rows[0]
+        tx0, tx1 = spans[top]
+        for j in range(2):
+            T.hline(img, ax + inset + tx0, ax + inset + tx1,
+                    ay + inset + top + j, tone[3] if j else tone[1])
 
 
 def fire_fill(img, ax, ay, spans, seed=0, heat=1.0):
@@ -474,14 +631,29 @@ def ornament_band(img, x, y, w, style="chevron", ramp=GOLD, h=6, seed=0,
 
 
 def cornice(img, x, y, w, ramp=PALE, gold=True, style="chevron", seed=0,
-            dull=False):
-    """Projecting carved cornice: dark shadow lip, dressed band, ornament."""
+            dull=True):
+    """Projecting carved cornice: dark shadow lip, dressed band, ornament.
+
+    `dull` is the DEFAULT here on purpose.  Every bay in the hold carries a
+    cornice, so a bright gold run on each one turns the whole street into
+    yellow rickrack.  Dulled inlay reads as dark brass let into the stone,
+    which is what "restrained gold" means; the handful of landmarks that
+    should actually gleam pass dull=False.
+    """
     T.rect(img, x, y, w, 3, ramp[3])
     T.hline(img, x, x + w - 1, y, ramp[4])
     T.hline(img, x, x + w - 1, y + 3, ramp[1])
-    T.rect(img, x + 1, y + 4, w - 2, 7, ramp[2])
-    for sx in range(int(x) + 4, int(x + w) - 2, 9):
-        T.vline(img, sx, y + 4, y + 10, ramp[1])
+    # the cornice band is dressed stone too — lay it as blocks, not a bar,
+    # but keep the tone spread narrow: a cornice is dressed ashlar, so it
+    # must not read as chequerboard rubble
+    for i in range(int(w) - 2):
+        k = i // 9
+        idx = _clamp(TONE_CYCLE[(k * 7 + seed) % 8], 1, 3)
+        for j in range(7):
+            tone = ramp[idx] if j else ramp[min(4, idx + 1)]
+            if i % 9 == 0:
+                tone = ramp[1]
+            T.px(img, x + 1 + i, y + 4 + j, tone)
     ornament_band(img, x + 2, y + 5, w - 4, style=style,
                   ramp=GOLD if gold else ramp, h=5, seed=seed, dull=dull)
     T.hline(img, x + 1, x + w - 2, y + 11, ramp[0])
@@ -513,6 +685,11 @@ def carved_column(img, x, y, w, h, ramp=GRANITE, seed=0, gold=True, bands=2,
         idx = _flute_shade(i, w, flutes)
         for yy in range(sh_y0, sh_y1):
             T.px(img, x + i, yy, ramp[idx])
+    # A dwarven shaft is a stack of drums, not a turned pole: modulate the
+    # cylinder shading with tall courses so the joints read without flattening
+    # the volume.
+    tile_seams(img, rect_pts(x, y + capital, w, sh_y1 - sh_y0), tw=max(6, w),
+               th=9, seed=seed, ox=x, oy=sh_y0, dark=0.70, light=1.14)
     for _ in range(int(w * (sh_y1 - sh_y0) * 0.018)):
         T.px(img, x + rng.randrange(w), rng.randrange(sh_y0, sh_y1), ramp[1])
     # capital: square abacus slab over a flared echinus
@@ -550,25 +727,41 @@ def carved_column(img, x, y, w, h, ramp=GRANITE, seed=0, gold=True, bands=2,
             inlay_line(img, x - 1, x + w, by + 2, dull=dull)
 
 
-def plinth_row(img, x, y, w, ramp=PALE, h=4, dull=False):
-    """Pale dressed footing course that seats a bay on the hall floor."""
-    T.rect(img, x, y, w, h, ramp[2])
-    T.hline(img, x, x + w - 1, y, ramp[4])
-    T.hline(img, x, x + w - 1, y + h - 1, ramp[0])
-    for sx in range(int(x) + 5, int(x + w) - 1, 11):
-        T.vline(img, sx, y + 1, y + h - 2, ramp[1])
+def plinth_row(img, x, y, w, ramp=PALE, h=4, dull=False, seed=0):
+    """Pale dressed footing course that seats a bay on the hall floor.
+
+    Laid as individual kerb blocks with their own tones so it matches the
+    village's stone footing rather than reading as a painted bar.
+    """
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    for i in range(w):
+        k = i // 11
+        idx = TONE_CYCLE[(k * 7 + seed) % 8]
+        for j in range(h):
+            tone = ramp[idx]
+            if j == 0:
+                tone = ramp[min(4, idx + 1)]
+            elif j >= h - 2:
+                tone = ramp[0] if j == h - 1 else ramp[1]
+            if i % 11 == 0:
+                tone = ramp[0]
+            T.px(img, x + i, y + j, tone)
 
 
 def pilaster(img, x, y, w, h, ramp=PALE, gold=True, seed=0, dull=False):
-    """Flat engaged pier framing a bay — what makes facades tile as a street."""
-    for i in range(int(w)):
+    """Flat engaged pier framing a bay — what makes facades tile as a street.
+
+    Built out of stacked dressed blocks: cylinder-ish cross shading first,
+    then chunky courses cut through it.
+    """
+    x, y, w, h = int(x), int(y), int(w), int(h)
+    for i in range(w):
         t = i / float(max(1, w - 1))
         idx = 3 - int(abs(t - 0.3) * 4.4)
-        for yy in range(int(y), int(y + h)):
+        for yy in range(y, y + h):
             T.px(img, x + i, yy, ramp[_clamp(idx, 0, 4)])
-    for yy in range(int(y), int(y + h), 7):
-        T.hline(img, x, x + w - 1, yy, ramp[1])
-        T.hline(img, x, x + w - 1, yy + 1, ramp[3])
+    tile_seams(img, rect_pts(x, y, w, h), tw=max(6, w), th=7, seed=seed + 3,
+               ox=x, oy=y, dark=0.68, light=1.20)
     if gold:
         inlay_line(img, x + 1, x + w - 2, int(y + h * 0.5), dull=dull)
 
@@ -640,9 +833,9 @@ def slit_window(img, x, y, w, h, lit=True, ramp=PALE, glow=True, bars=True,
     if lit:
         for row in range(h):
             t = row / float(max(1, h - 1))
-            c = FIRE[4] if t > 0.72 else (FIRE[3] if t > 0.4 else FIRE[2])
+            c = HEARTH[4] if t > 0.72 else (HEARTH[3] if t > 0.4 else HEARTH[2])
             T.hline(img, x, x + w - 1, y + row, c)
-        T.hline(img, x, x + w - 1, y, FIRE[1])
+        T.hline(img, x, x + w - 1, y, HEARTH[1])
     else:
         for row in range(h):
             T.hline(img, x, x + w - 1, y + row, GLOOM[1] if row else GLOOM[0])
@@ -652,7 +845,7 @@ def slit_window(img, x, y, w, h, lit=True, ramp=PALE, glow=True, bars=True,
             T.hline(img, x, x + w - 1, y + h // 2, IRON[1])
     if lit and glow:
         light_pool(img, x + w / 2.0, y + h / 2.0, max(w, h) * 1.5,
-                   strength=0.62)
+                   strength=0.48)
 
 
 def flame(img, cx, base_y, w, h, seed=0, ramp=FIRE):
@@ -719,7 +912,7 @@ def brazier(img, x, y, w=14, h=20, lit=True, seed=0, glow_r=28, ramp=BRONZE,
             T.hline(img, x + 2 + k, x + w - 3 - k, by + 1 + k,
                     fc[2] if k else fc[3])
         flame(img, x + w // 2, by + 1, w - 2, fh, seed=seed, ramp=fc)
-        light_pool(img, x + w / 2.0, by - fh * 0.3, glow_r,
+        light_pool(img, x + w / 2.0, by - fh * 0.3, glow_r, strength=0.62,
                    color=LIGHT_WARM if fire_color is None else LIGHT_COOL)
     else:
         for k in range(2):
@@ -758,7 +951,7 @@ def forge_mouth(img, x, y, w, h, lit=True, seed=0, ring_ramp=PALE, glow=True,
     if lit and glow:
         rows = sorted(spans)
         cy = y + rows[int(len(rows) * 0.78)] if rows else y + h
-        light_pool(img, x + w / 2.0, cy, w * 1.55, strength=0.92, ry=h * 1.35)
+        light_pool(img, x + w / 2.0, cy, w * 1.55, strength=0.62, ry=h * 1.35)
     return spans
 
 
@@ -1030,7 +1223,8 @@ def shell(w, h, *, seed=0, rock_h=16, wall=GRANITE, plinth=5, piers=True,
 
 
 def finish(img, seed=0):
-    T.outline(img)
+    """Soft dark-brown outline — never pure black, matching the village."""
+    T.outline(img, SOFT_OUTLINE)
     return img
 
 
@@ -1198,7 +1392,7 @@ def lantern(img, x, y, lit=True, seed=0, ramp=BRONZE, glow_r=16, cool=False):
     T.px(img, x + 3, y, ramp[2])
     if lit:
         light_pool(img, x + 3, y + 6, glow_r,
-                   color=LIGHT_COOL if cool else LIGHT_WARM, strength=0.8)
+                   color=LIGHT_COOL if cool else LIGHT_WARM, strength=0.6)
 
 
 def chain(img, x, y0, y1, ramp=IRON):
@@ -1241,15 +1435,22 @@ def rubble(img, x, y, w, h, seed=0, ramp=BASALT, slope=True):
                           _clamp(by, 0, img.height - 1)))
         if p[3] < 200:
             continue
-        bw, bh = rng.randrange(2, 6), rng.randrange(2, 4)
-        tone = ramp[rng.choice([1, 1, 3, 3, 4])]
+        # Fallen masonry is BLOCKS, not gravel: give each chunk a real tone
+        # step, a lit top face and a dark bottom lip so the pile reads as the
+        # same laid stone the ceiling was cut from.
+        bw, bh = rng.randrange(3, 8), rng.randrange(2, 5)
+        ti = rng.choice([1, 1, 2, 3, 3, 4])
+        tone = ramp[ti]
+        keep = set(c[:3] for c in ramp)
         for yy in range(by, by + bh):
             for xx in range(bx, bx + bw):
                 q = img.getpixel((_clamp(xx, 0, img.width - 1),
                                   _clamp(yy, 0, img.height - 1)))
-                if q[3] >= 200 and q[:3] in set(c[:3] for c in ramp):
+                if q[3] >= 200 and q[:3] in keep:
                     T.px(img, xx, yy, tone)
-        T.hline(img, bx, bx + bw - 1, by, ramp[4])
+        T.hline(img, bx, bx + bw - 1, by, ramp[min(4, ti + 1)])
+        T.hline(img, bx, bx + bw - 1, by + bh - 1, ramp[0])
+        T.px(img, bx, by, ramp[0])
 
 
 def ore_vein(img, x, y, w, h, seed=0, ore=GOLD, veins=4, ln=14):
@@ -1439,7 +1640,7 @@ def wall_bracket(img, x, y, lit=True, seed=0, glow_r=22):
     T.hline(img, x + 3, x + 9, y + 4, BRONZE[0])
     if lit:
         flame(img, x + 6, y - 1, 7, 9, seed=seed)
-        light_pool(img, x + 6, y - 2, glow_r, strength=0.85)
+        light_pool(img, x + 6, y - 2, glow_r, strength=0.6)
 
 def bellows(img, x, y, ln, ht, seed=0, wood=TIMBER, metal=IRON, flip=False):
     """Smith's bellows in side view: round board tapering to an iron nozzle."""
@@ -1548,7 +1749,7 @@ def facade_d(w=72, h=96, seed=131):
     nw, nh = 24, 42
     nx, ny2 = 7, y1 - nh
     niche(img, nx, ny2, nw, nh, seed=seed + 1)
-    dwarf_statue(img, nx + 2, ny2 + 6, nw - 4, nh - 7, ramp=PALE,
+    dwarf_statue(img, nx + 2, ny2 + 6, nw - 4, nh - 7, ramp=CARVED,
                  seed=seed + 2, plinth=False)
     T.shade_band(img, nx, ny2, nw, 8, strength=1)
     aw, ah = 22, 34
@@ -1719,7 +1920,7 @@ def pillar_d(w=26, h=96, seed=231):
     T.hline(img, 1, w - 2, rock + 3, PALE[0])
     plinth_row(img, 0, h - 8, w, h=6)
     T.shade_band(img, 3, rock + 4, w - 6, 6, strength=1)
-    dwarf_statue(img, 2, rock + 6, w - 4, h - rock - 14, ramp=PALE,
+    dwarf_statue(img, 2, rock + 6, w - 4, h - rock - 14, ramp=CARVED,
                  seed=seed + 1, plinth=False)
     depths = rough_rock(img, 0, 0, w, rock, seed=seed + 5, stalactites=1)
     for i, d in enumerate(depths):
@@ -1735,7 +1936,9 @@ def arch_a(w=64, h=96, seed=241):
     aw, ah = 34, 54
     ax, ay = w // 2 - aw // 2, y1 - ah
     carve_arch(img, ax, ay, aw, ah, ring=4, seed=seed + 1)
-    ornament_band(img, 12, y0 + 2, w - 24, style="chevron", h=5, seed=seed + 2)
+    receding_rings(img, ax, ay, aw, ah, n=2, step=6)
+    ornament_band(img, 12, y0 + 2, w - 24, style="chevron", h=5, seed=seed + 2,
+                  dull=True)
     return finish(img)
 
 
@@ -1745,6 +1948,7 @@ def arch_b(w=80, h=96, seed=251):
     aw, ah = 46, 62
     ax, ay = w // 2 - aw // 2, y1 - ah
     carve_arch(img, ax, ay, aw, ah, ring=5, seed=seed + 1)
+    receding_rings(img, ax, ay, aw, ah, n=2, step=7)
     for bx in (7, w - 15):
         brazier(img, bx, ny + 22, 8, 16, lit=True, seed=seed + bx, glow_r=24)
     return finish(img)
@@ -1774,17 +1978,29 @@ def buttress(w=32, h=96, seed=261):
 
 
 def vault_rib(w=64, h=36, seed=271):
-    """Ceiling rib: rock spandrels above a dressed arch springing across."""
+    """Ceiling rib springing across the hall, landing on dressed springers.
+
+    The old version was a thin ring floating in a field of rock, so it read
+    as an orphaned cutout.  Two things fix that: the rib is now a real depth
+    of voussoirs, and it visibly LANDS — heavy stepped springer blocks at
+    both ends sit on the bottom edge of the canvas with a contact shadow, so
+    the piece has feet wherever it is placed.
+    """
     img = T.canvas(w, h)
     r = w / 2.0
     cx = (w - 1) / 2.0
     rng = random.Random(seed)
     ramp_set = set(c[:3] for c in BASALT)
+    sp_w, sp_h = 13, 15                       # springer block footprint
 
     def rib_xy(ang, rad):
         return (int(round(cx + math.cos(ang) * rad)),
                 int(round((h - 1) - math.sin(ang) * rad * (h / float(r)))))
 
+    T.drop_shadow(img, sp_w // 2, h - 1, sp_w // 2 + 1)
+    T.drop_shadow(img, w - 1 - sp_w // 2, h - 1, sp_w // 2 + 1)
+
+    # --- raw rock spandrels ------------------------------------------------
     for yy in range(h):
         for xx in range(w):
             dy = ((h - 1) - yy) * (r / float(h))
@@ -1804,30 +2020,70 @@ def vault_rib(w=64, h=36, seed=271):
                     T.px(img, xx, yy, tone)
     T.hline(img, 0, w - 1, 0, BASALT[3])
     T.hline(img, 0, w - 1, 1, BASALT[1])
-    nv = 11
-    for step in range(0, 720):
-        ang = math.pi * step / 719.0
+
+    # --- the rib: a real depth of voussoirs --------------------------------
+    # Kept a stop darker than the pale plinth stone so it sits in the gloom of
+    # the ceiling rather than glowing like marble.
+    RIB = [PALE[0], PALE[1], GRANITE[3], PALE[2], PALE[3]]
+    depth = 11
+    nv = 15
+    for step in range(0, 1200):
+        ang = math.pi * step / 1199.0
         idx = int(ang / (math.pi / nv))
-        for layer in range(8):
+        for layer in range(depth):
             px_, py = rib_xy(ang, r * 0.97 - layer)
             if not (0 <= px_ < w and 0 <= py < h):
                 continue
-            if layer == 0 or layer >= 7:
-                tone = PALE[1]
+            if layer == 0 or layer >= depth - 1:
+                tone = RIB[0]                  # crisp extrados / intrados
             elif layer == 1:
-                tone = PALE[4] if idx % 2 else PALE[3]
+                tone = RIB[4] if idx % 2 else RIB[3]
+            elif layer >= depth - 3:
+                tone = RIB[1]                  # shaded soffit under the rib
             else:
-                tone = PALE[3] if idx % 2 else PALE[2]
+                tone = RIB[3] if idx % 2 else RIB[2]
             T.px(img, px_, py, tone)
-    for k in range(nv + 1):
+    for k in range(nv + 1):                    # voussoir joints
         ang = math.pi * k / float(nv)
-        for layer in range(9):
+        for layer in range(depth + 1):
             px_, py = rib_xy(ang, r * 0.97 - layer)
-            T.px(img, px_, py, PALE[0])
+            T.px(img, px_, py, RIB[0])
+
+    # --- springers: the rib lands on stacked corbel blocks -----------------
+    for side in (0, 1):
+        bx = 0 if side == 0 else w - sp_w
+        by = h - sp_h
+        for k in range(sp_h):
+            grow = 0 if k < 4 else (2 if k < 10 else 4)
+            x0 = max(0, bx - (grow if side else 0))
+            x1 = min(w - 1, bx + sp_w - 1 + (0 if side else grow))
+            for xx in range(x0, x1 + 1):
+                kk = (xx - bx) // 7
+                idx = TONE_CYCLE[(kk * 7 + (k // 5) * 13 + side + seed) % 8]
+                tone = RIB[_clamp(idx, 0, 4)]
+                if k % 5 == 0:
+                    tone = RIB[min(4, idx + 1)]
+                elif k % 5 == 4:
+                    tone = RIB[0]
+                if (xx - bx) % 7 == 0:
+                    tone = RIB[0]
+                T.px(img, xx, by + k, tone)
+            T.px(img, x0, by + k, RIB[1])
+            T.px(img, x1, by + k, RIB[1])
+        T.hline(img, max(0, bx - 4), min(w - 1, bx + sp_w + 3), h - 1, RIB[0])
+        inlay_line(img, max(1, bx - 2), min(w - 2, bx + sp_w + 1), h - 6,
+                   dull=True)
+    # ambient occlusion where the rock meets the springer heads
+    for side in (0, 1):
+        bx = 0 if side == 0 else w - sp_w
+        T.shade_band(img, bx, h - sp_h - 3, sp_w, 3, strength=1)
+
     # gold keystone at the crown
-    T.rect(img, int(cx) - 3, 1, 7, 9, GOLD[2])
+    T.rect(img, int(cx) - 3, 1, 7, 10, GOLD[2])
     T.hline(img, int(cx) - 3, int(cx) + 3, 1, GOLD[4])
-    T.hline(img, int(cx) - 3, int(cx) + 3, 9, GOLD[0])
+    T.hline(img, int(cx) - 3, int(cx) + 3, 10, GOLD[0])
+    T.vline(img, int(cx) - 3, 1, 10, GOLD[1])
+    T.vline(img, int(cx) + 3, 1, 10, GOLD[1])
     T.px(img, int(cx), 5, GOLD[4])
     return finish(img)
 
@@ -1931,12 +2187,13 @@ def great_gate(w=192, h=160, seed=301):
     T.hline(img, 26, w - 27, ly, PALE[4])
     T.hline(img, 26, w - 27, ly + 11, PALE[0])
     ornament_band(img, 30, ly + 2, w - 60, style="rune", h=9, seed=seed + 5)
-    cornice(img, 18, wall_y0 + 1, w - 36, style="chevron", seed=seed + 6)
+    cornice(img, 18, wall_y0 + 1, w - 36, style="chevron", seed=seed + 6,
+            dull=False)
     for sx in (18, w - 60):
         ashlar(img, sx - 2, wall_y1 - 106, 46, 106, seed=seed + sx, bw=11,
                bh=7)
         niche(img, sx, wall_y1 - 104, 42, 100, seed=seed + sx, ring=3)
-        dwarf_statue(img, sx + 3, wall_y1 - 92, 36, 88, ramp=PALE,
+        dwarf_statue(img, sx + 3, wall_y1 - 92, 36, 88, ramp=CARVED,
                      seed=seed + sx, plinth=False)
         T.shade_band(img, sx, wall_y1 - 104, 42, 12, strength=1)
     for bx in (26, w - 42):
@@ -2071,8 +2328,8 @@ def _heartfurnace(lit, w=144, h=136, seed=321):
         for k in range(2):
             T.hline(img, fbx + 7, fbx + fbw - 8, ry + 1 + k,
                     FIRE[4] if k == 0 else FIRE[3])
-        light_pool(img, w / 2.0, ry + 1, 46, strength=0.7, ry=14)
-        light_pool(img, w / 2.0, fby + fbh * 0.8, 76, strength=0.9, ry=58)
+        light_pool(img, w / 2.0, ry + 1, 46, strength=0.5, ry=14)
+        light_pool(img, w / 2.0, fby + fbh * 0.8, 76, strength=0.6, ry=58)
         rng = random.Random(seed + 9)
         for _ in range(16):
             sx = w // 2 + rng.randrange(-30, 31)
@@ -2155,6 +2412,7 @@ def grand_stair(w=128, h=96, seed=341):
     aw, ah = 44, 50
     ax, ay = w // 2 - aw // 2, rock_h + 6
     carve_arch(img, ax, ay, aw, ah, ring=4, seed=seed + 1)
+    receding_rings(img, ax, ay, aw, ah, n=2, step=7)
     # steps descending toward the viewer
     n = 9
     top_w, bot_w = 52, w - 8
@@ -2164,12 +2422,15 @@ def grand_stair(w=128, h=96, seed=341):
         sx = w // 2 - sw // 2
         sy = ay + ah - 4 + int(k * (h - ay - ah - 2) / float(n))
         sh = max(3, int((h - ay - ah + 2) / float(n)) + 1)
-        T.rect(img, sx, sy, sw, sh, PALE[2])
-        T.hline(img, sx, sx + sw - 1, sy, PALE[4])
-        T.hline(img, sx, sx + sw - 1, sy + 1, PALE[3])
-        T.hline(img, sx, sx + sw - 1, sy + sh - 1, PALE[0])
-        T.px(img, sx, sy, PALE[0])
-        T.px(img, sx + sw - 1, sy, PALE[0])
+        T.rect(img, sx, sy, sw, sh, CARVED[2])
+        for tx in range(sx, sx + sw):
+            if (tx - sx) % 13 == 0:
+                T.vline(img, tx, sy + 1, sy + sh - 2, CARVED[1])
+        T.hline(img, sx, sx + sw - 1, sy, CARVED[4])
+        T.hline(img, sx, sx + sw - 1, sy + 1, CARVED[3])
+        T.hline(img, sx, sx + sw - 1, sy + sh - 1, CARVED[0])
+        T.px(img, sx, sy, CARVED[0])
+        T.px(img, sx + sw - 1, sy, CARVED[0])
     # balustrades
     for side in (-1, 1):
         for k in range(n):
@@ -2279,29 +2540,90 @@ def forge_b(w=80, h=96, seed=411):
         else:
             T.vline(img, shx + 7, shy + 3, shy + 11, IRON[4])
             T.hline(img, shx + 3, shx + 11, shy + 6, IRON[4])
-    # mail shirt on a peg
-    mx, my = 46, ny + 6
-    T.hline(img, mx - 2, mx + 20, my - 2, TIMBER[3])
+    # --- mail shirt hanging from a peg ------------------------------------
+    # The old one was a checkerboard rectangle, which read as a texture swatch
+    # rather than a garment.  What makes mail legible at this scale is the
+    # SILHOUETTE (square shoulders, short sleeves stepping out, a waist, a
+    # flared hem with hanging links) plus a riveted-ring weave that is offset
+    # course to course and shaded — lit across the shoulders, dark under the
+    # arms and in the fold down the middle.
+    mx, my = 45, ny + 5
+    # Drop the wall into shadow behind the shirt: polished mail is close in
+    # value to dressed granite, so without this the silhouette dissolves.
+    T.shade_band(img, mx - 6, my - 2, 30, 28, strength=2)
+    T.rect(img, mx + 6, my - 4, 3, 4, TIMBER[2])            # peg
+    T.px(img, mx + 6, my - 4, TIMBER[4])
+    T.hline(img, mx - 2, mx + 20, my - 2, TIMBER[3])        # rail
     T.hline(img, mx - 2, mx + 20, my - 1, TIMBER[1])
-    for k in range(22):
-        t = k / 21.0
-        if t < 0.28:
-            cw = 19                                     # shoulders and sleeves
-        elif t < 0.36:
-            cw = 13
-        else:
-            cw = 15
-        cx0 = mx + 9 - cw // 2
-        for i in range(cw):
-            T.px(img, cx0 + i, my + k,
-                 IRON[2] if (i + k) % 2 == 0 else IRON[1])
-        T.px(img, cx0, my + k, IRON[0])
-        T.px(img, cx0 + cw - 1, my + k, IRON[0])
-    T.hline(img, mx, mx + 18, my, IRON[4])
-    T.hline(img, mx + 4, mx + 14, my + 6, IRON[0])       # neck opening
-    T.hline(img, mx + 5, mx + 13, my + 7, IRON[3])
-    for i in range(0, 15, 2):
-        T.px(img, mx + 2 + i, my + 21, IRON[0])
+
+    mcx = mx + 8
+    BODY = 6                                                # half-width, torso
+    SLEEVE_TOP, SLEEVE_BOT = 2, 10
+
+    def mail_half(k):
+        """Half-width of the shirt at row k — the garment's silhouette."""
+        if k <= 1:
+            return 5                                        # shoulder yoke
+        if k <= 17:
+            return BODY                                     # torso
+        if k <= 19:
+            return BODY + 1
+        return BODY + 3                                     # flared skirt
+
+    def weave(xx, k, shade):
+        """Riveted rings, offset course to course."""
+        ring = ((xx + (k % 2) * 2) % 4 == 0)
+        if ring:
+            return IRON[min(4, shade + 1)]
+        return IRON[shade]
+
+    # torso + skirt
+    for k in range(23):
+        half = mail_half(k)
+        for xx in range(mcx - half, mcx + half + 1):
+            u = (xx - mcx) / float(half)
+            shade = 3 if -0.8 < u < 0.25 else 2             # lit from the left
+            if u > 0.7:
+                shade = 2
+            if k >= 18:
+                shade = max(2, shade - 1)                   # skirt in shadow
+            T.px(img, xx, my + k, weave(xx, k, shade))
+        T.px(img, mcx - half, my + k, IRON[0])
+        T.px(img, mcx + half, my + k, IRON[0])
+    # sleeves: separate blocks either side, with an armhole seam and a cuff
+    for side in (-1, 1):
+        for k in range(SLEEVE_TOP, SLEEVE_BOT + 1):
+            near = BODY + 1
+            far = BODY + 5 if k > SLEEVE_TOP + 1 else BODY + 3
+            for d in range(near, far + 1):
+                xx = mcx + side * d
+                shade = 3 if side < 0 else 2
+                if d >= far - 1:
+                    shade = max(2, shade - 1)
+                T.px(img, xx, my + k, weave(xx, k, shade))
+            T.px(img, mcx + side * far, my + k, IRON[0])
+        # armhole seam and cuff
+        T.vline(img, mcx + side * BODY, my + SLEEVE_TOP, my + SLEEVE_BOT,
+                IRON[1])
+        T.hline(img, mcx + side * (BODY + 1), mcx + side * (BODY + 5),
+                my + SLEEVE_BOT, IRON[0])
+        T.hline(img, mcx + side * (BODY + 1), mcx + side * (BODY + 5),
+                my + SLEEVE_TOP, IRON[4])
+    # collar, neck opening, belt
+    T.hline(img, mcx - 5, mcx + 5, my, IRON[4])
+    for k in range(1, 4):                                   # V of the neck
+        wdt = 2 - (k - 1) // 2
+        T.hline(img, mcx - wdt, mcx + wdt, my + k, GLOOM[1])
+        T.px(img, mcx - wdt - 1, my + k, IRON[0])
+        T.px(img, mcx + wdt + 1, my + k, IRON[0])
+    T.hline(img, mcx - 2, mcx + 2, my + 4, IRON[4])
+    for k in (15, 16):                                      # leather belt
+        T.hline(img, mcx - BODY, mcx + BODY, my + k, TIMBER[2 if k == 15 else 1])
+    T.px(img, mcx + 1, my + 15, GOLD[3])
+    T.px(img, mcx + 1, my + 16, GOLD[1])
+    for i in range(-(BODY + 3), BODY + 4, 2):               # hanging hem links
+        T.px(img, mcx + i, my + 23, IRON[0])
+        T.px(img, mcx + i, my + 24, IRON[1])
     # bench with a helm and hammer
     T.rect(img, 6, y1 - 15, 34, 6, TIMBER[2])
     T.hline(img, 6, 39, y1 - 15, TIMBER[4])
@@ -2392,17 +2714,23 @@ def smelter(w=88, h=112, seed=441):
         t = (yy - rock_h + 2) / float(max(1, stack_bot - rock_h + 2))
         return int(sw0 * (0.60 + 0.40 * t))
 
+    # The stack is soot-blackened fire-brick, laid in its own courses — the
+    # old version was the same granite as the wall behind it, so the whole
+    # sprite read as flat wall with a fire painted on.
+    stack_pts = []
     for yy in range(rock_h - 2, stack_bot):
         cw = stack_w(yy)
         cx0 = sx0 + (sw0 - cw) // 2
-        T.hline(img, cx0, cx0 + cw - 1, yy, GRANITE[2])
-        T.px(img, cx0, yy, GRANITE[0])
-        T.px(img, cx0 + 1, yy, GRANITE[3])
-        T.px(img, cx0 + 2, yy, GRANITE[3])
-        T.px(img, cx0 + cw - 1, yy, GRANITE[0])
-        T.px(img, cx0 + cw - 2, yy, GRANITE[1])
-        if (yy - rock_h) % 7 == 0:
-            T.hline(img, cx0 + 1, cx0 + cw - 2, yy, GRANITE[1])
+        stack_pts.extend((xx, yy) for xx in range(cx0, cx0 + cw))
+    course_field(img, stack_pts, ASH, seed=seed + 11, tw=9, th=6,
+                 ox=sx0, oy=rock_h - 2)
+    for yy in range(rock_h - 2, stack_bot):
+        cw = stack_w(yy)
+        cx0 = sx0 + (sw0 - cw) // 2
+        T.px(img, cx0, yy, ASH[0])
+        T.px(img, cx0 + 1, yy, ASH[4])
+        T.px(img, cx0 + cw - 1, yy, ASH[0])
+        T.px(img, cx0 + cw - 2, yy, ASH[1])
     for hy in (rock_h + 6, rock_h + 30, rock_h + 54):
         cw = stack_w(hy) + 4
         cx0 = sx0 + (sw0 - cw) // 2
@@ -2413,21 +2741,85 @@ def smelter(w=88, h=112, seed=441):
             T.px(img, sx, hy + 1, IRON[0])
     forge_mouth(img, sx0 + 9, h - 54, 26, 28, lit=True, seed=seed + 1,
                 ring_ramp=GRANITE)
-    # tap spout pouring into a mould on the right
+    # --- tap-hole, pouring stream and mould -------------------------------
+    # Previously a flat yellow bar sitting on an iron block, which read as a
+    # gold ingot on a crate.  Metal pours: the stream has to leave a tap hole
+    # in the stack, narrow as it falls, splash where it lands, and fill the
+    # mould as a graded pool with a cooling crust at the rim.
     spx = sx0 + sw0 - 2
-    T.rect(img, spx, h - 40, 16, 5, IRON[2])
-    T.hline(img, spx, spx + 15, h - 40, IRON[4])
-    T.hline(img, spx, spx + 15, h - 36, IRON[0])
-    for k in range(16):
-        T.vline(img, spx + 13, h - 35, h - 35 + k, FIRE[4])
-        T.vline(img, spx + 14, h - 35, h - 35 + k, FIRE[3])
-        T.vline(img, spx + 15, h - 35, h - 35 + k, FIRE[2])
-    T.rect(img, spx + 6, h - 20, 24, 10, IRON[1])
-    T.hline(img, spx + 6, spx + 29, h - 20, IRON[3])
-    T.hline(img, spx + 6, spx + 29, h - 11, IRON[0])
-    for k in range(3):
-        T.hline(img, spx + 8, spx + 27, h - 19 + k, FIRE[4 - k])
-    light_pool(img, spx + 16, h - 22, 44, strength=0.9)
+    tap_y = h - 42
+    T.rect(img, spx - 6, tap_y, 8, 7, GRANITE[1])           # tap-hole surround
+    T.hline(img, spx - 6, spx + 1, tap_y, GRANITE[3])
+    T.rect(img, spx - 4, tap_y + 2, 5, 4, FIRE[1])
+    T.rect(img, spx - 3, tap_y + 3, 3, 2, FIRE[3])
+    # clay runner sloping away from the tap
+    for k in range(11):
+        rx = spx + k
+        ry = tap_y + 3 + k // 2
+        T.hline(img, rx, rx, ry, ASH[3])
+        T.px(img, rx, ry - 1, ASH[4])
+        T.px(img, rx, ry + 1, ASH[1])
+        T.px(img, rx, ry + 2, ASH[0])
+        if k > 1:
+            T.px(img, rx, ry, FIRE[4] if k % 2 else FIRE[3])
+    # the falling stream: two pixels wide, wobbling, brightest at the core
+    pour_x = spx + 11
+    mould_y = h - 20
+    for yy in range(tap_y + 8, mould_y):
+        t = (yy - tap_y - 8) / float(max(1, mould_y - tap_y - 8))
+        sway = 1 if t > 0.55 else 0
+        T.px(img, pour_x + sway, yy, FIRE[4])
+        T.px(img, pour_x + 1 + sway, yy, FIRE[3])
+        if t > 0.3:
+            T.px(img, pour_x - 1 + sway, yy, FIRE[2])
+    # Stone mould, drawn as an open trough seen slightly from above: a back
+    # rim, the melt lying in the channel, then a front lip in front of it.
+    mw = 27
+    mxx = pour_x - 7
+    T.rect(img, mxx - 2, mould_y - 4, mw + 4, 13, ASH[2])
+    course_field(img, rect_pts(mxx - 2, mould_y - 4, mw + 4, 13), ASH,
+                 seed=seed + 13, tw=9, th=6, ox=mxx - 2, oy=mould_y - 4)
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y + 8, ASH[0])
+    T.vline(img, mxx - 2, mould_y - 4, mould_y + 8, ASH[0])
+    T.vline(img, mxx + mw + 1, mould_y - 4, mould_y + 8, ASH[0])
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y - 4, ASH[4])   # back rim, lit
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y - 3, ASH[3])
+    # the melt lying in the channel, hottest where the stream lands
+    for i in range(mw - 2):
+        xx = mxx + 1 + i
+        d = abs(xx - pour_x) / float(mw / 2.0)
+        for j in range(5):
+            v = 1.05 - d * 0.85 - abs(j - 2) * 0.20
+            if v > 0.80:
+                c = FIRE[4]
+            elif v > 0.58:
+                c = FIRE[3]
+            elif v > 0.36:
+                c = FIRE[2]
+            elif v > 0.16:
+                c = FIRE[1]
+            else:
+                c = ASH[1]                                     # cooled crust
+            T.px(img, xx, mould_y - 2 + j, c)
+    T.hline(img, mxx + 1, mxx + mw - 2, mould_y - 2, FIRE[1])  # shaded far side
+    # front lip of the trough, in front of the melt
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y + 3, PALE[1])
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y + 4, PALE[2])
+    T.hline(img, mxx - 2, mxx + mw + 1, mould_y + 5, PALE[0])
+    for sx in range(mxx + 4, mxx + mw - 2, 9):
+        T.vline(img, sx, mould_y + 3, mould_y + 5, PALE[0])
+    # splash sparks where the stream hits
+    rng2 = random.Random(seed + 7)
+    for _ in range(10):
+        sx = pour_x + rng2.randrange(-6, 7)
+        sy = mould_y - 3 - rng2.randrange(0, 7)
+        T.px(img, sx, sy, FIRE[4] if rng2.random() < 0.5 else FIRE[3])
+    # a cooled ingot turned out of an earlier pour
+    T.rect(img, mxx - 13, h - 13, 11, 4, ASH[3])
+    T.hline(img, mxx - 13, mxx - 3, h - 13, ASH[4])
+    T.hline(img, mxx - 13, mxx - 3, h - 10, ASH[0])
+    T.px(img, mxx - 11, h - 12, FIRE[1])
+    light_pool(img, pour_x, mould_y, 40, strength=0.85)
     light_pool(img, sx0 + 22, h - 34, 42, strength=0.6)
     ore_pile(img, 4, h - 22, 16, 12, seed=seed + 2, ore=COPPER, ramp=ASH)
     plinth_row(img, 0, h - 7, w, h=5)
@@ -2532,6 +2924,7 @@ def mine_head_a(w=80, h=88, seed=501):
     aw, ah = 34, 36
     ax, ay = w // 2 - aw // 2, y1 - ah
     carve_arch(img, ax, ay, aw, ah, ring=3, seed=seed + 1, key=False)
+    receding_rings(img, ax, ay, aw, ah, n=2, step=5)
     timber_frame(img, ax - 6, ay - 22, aw + 12, ah + 22, brace=True)
     # winch wheel
     wx, wy = w // 2, ay - 30
@@ -2620,9 +3013,19 @@ def _tunnel(w, h, seed, style):
     ax, ay = w // 2 - aw // 2, h - 6 - ah
     spans = arch_spans(aw, ah, 0)
     rows = sorted(spans)
-    for row, (x0, x1) in spans.items():
+    # Interior: soffit, jamb returns, then dark — never one flat value, or
+    # the mouth reads as a hole cut in the sprite.
+    for i, row in enumerate(rows):
+        x0, x1 = spans[row]
+        t = i / float(max(1, len(rows) - 1))
         for xx in range(x0, x1 + 1):
-            T.px(img, ax + xx, ay + row, GLOOM[0])
+            T.px(img, ax + xx, ay + row, GLOOM[1] if t < 0.32 else GLOOM[0])
+        wdt = x1 - x0 + 1
+        if wdt > 10 and t > 0.06:
+            jamb = max(1, int(wdt * 0.12))
+            T.hline(img, ax + x0, ax + x0 + jamb - 1, ay + row,
+                    GLOOM[2] if t < 0.55 else GLOOM[1])
+            T.hline(img, ax + x1 - jamb + 1, ax + x1, ay + row, GLOOM[1])
     for i, row in enumerate(rows[:6]):
         x0, x1 = spans[row]
         T.hline(img, ax + x0, ax + x1, ay + row, GLOOM[2 - min(2, i // 3)])
@@ -2657,7 +3060,33 @@ def _tunnel(w, h, seed, style):
         T.px(img, ax + x0 + 1, ay + row, BASALT[0])
         T.px(img, ax + x1 - 1, ay + row, BASALT[0])
     if style == 0:
-        timber_frame(img, ax - 4, ay + 6, aw + 8, ah - 2, brace=True)
+        # A Deep Road mouth is not a hole: you can see the shoring marching
+        # back into it.  Three receding timber ring-frames, each smaller and
+        # darker than the last, give the opening depth and stop it reading as
+        # a black rectangle — which is what the _b lantern and _c boards do
+        # for their variants.
+        ring_top = ay + int(ah * 0.30)
+        for k, (shrink, dim) in enumerate(((7, 0.74), (13, 0.52),
+                                           (18, 0.34))):
+            rw = aw - shrink * 2
+            if rw < 12:
+                break
+            rx0 = ax + shrink
+            ry0 = ring_top + k * 4
+            ry1 = h - 7 - k * 3
+            beam = [tuple(int(c * dim) for c in t[:3]) + (255,)
+                    for t in TIMBER]
+            T.rect(img, rx0, ry0, rw, 4, beam[2])
+            T.hline(img, rx0, rx0 + rw - 1, ry0, beam[3])
+            T.hline(img, rx0, rx0 + rw - 1, ry0 + 3, beam[0])
+            for px_ in (rx0, rx0 + rw - 4):
+                T.rect(img, px_, ry0 + 4, 4, ry1 - ry0 - 4, beam[2])
+                T.vline(img, px_, ry0 + 4, ry1 - 1, beam[1])
+                T.vline(img, px_ + 1, ry0 + 4, ry1 - 1, beam[3])
+                T.vline(img, px_ + 3, ry0 + 4, ry1 - 1, beam[0])
+            # lagging boards spanning between this ring and the last
+            for sx in range(rx0 + 5, rx0 + rw - 5, 6):
+                T.vline(img, sx, ry0 - 3, ry0 - 1, beam[1])
         rails(img, 3, w - 4, h - 8)
         for k in range(1, floor_n - 2):                  # rails running in
             row = rows[-1 - k]
@@ -2673,7 +3102,17 @@ def _tunnel(w, h, seed, style):
                 T.hline(img, lx, rx, yy, TIMBER[1])
                 T.px(img, lx, yy, IRON[4])
                 T.px(img, rx, yy, IRON[4])
+        timber_frame(img, ax - 4, ay + 6, aw + 8, ah - 2, brace=True)
+        # a loaded cart standing on the rails, half out of the mouth; dropped
+        # a stop so it sits INSIDE the tunnel's shadow instead of floating
+        ore_cart(img, w // 2 - 9, h - 22, 19, 15, seed=seed + 4, ore=COPPER)
+        T.shade_band(img, w // 2 - 11, h - 27, 23, 22, strength=1)
+        # pit lamp hung off the head timber, which is what lights all of it
+        T.vline(img, ax + 9, ay + 8, ay + 13, IRON[2])
+        lantern(img, ax + 6, ay + 12, lit=True, seed=seed + 5, glow_r=30)
+        light_pool(img, w / 2.0, h - 16, 30, strength=0.35, ry=18)
     elif style == 1:
+        receding_rings(img, ax, ay, aw, ah, n=2, step=7, dim=0.5)
         timber_frame(img, ax - 3, ay + 10, aw + 6, ah - 6, brace=False)
         lantern(img, ax - 9, ay + 14, lit=True, seed=seed + 2, glow_r=24)
         for k in range(3):
@@ -2815,14 +3254,24 @@ def brewery(w=88, h=96, seed=601):
     ny = cornice(img, 2, y0 + 1, w - 4, style="cable", seed=seed)
     # copper kettle over a fire
     kx, ky, kw = 10, y1 - 42, 34
+    # Beaten copper: cylinder shading first so it is a vessel and not an
+    # orange slab, then riveted plate seams so it reads as hammered sheet.
     for k in range(26):
         t = k / 25.0
         cw = int(kw * (0.76 + 0.24 * math.sin(math.pi * (0.2 + t * 0.8))))
         cx0 = kx + (kw - cw) // 2
-        T.hline(img, cx0, cx0 + cw - 1, ky + k, COPPER[2])
+        for i in range(cw):
+            u = i / float(max(1, cw - 1))
+            idx = 3 - int(abs(u - 0.30) * 4.6)
+            if (i + (k // 6) * 3) % 9 == 0:            # vertical plate seam
+                idx -= 1
+            if k % 6 == 5:                             # hammered course lip
+                idx -= 1
+            T.px(img, cx0 + i, ky + k, COPPER[_clamp(idx, 0, 4)])
         T.px(img, cx0, ky + k, COPPER[0])
         T.px(img, cx0 + 1, ky + k, COPPER[4])
-        T.px(img, cx0 + cw - 1, ky + k, COPPER[1])
+        T.px(img, cx0 + cw - 1, ky + k, COPPER[0])
+        T.px(img, cx0 + cw - 2, ky + k, COPPER[1])
     T.hline(img, kx - 2, kx + kw + 1, ky, COPPER[4])
     T.hline(img, kx - 2, kx + kw + 1, ky + 1, COPPER[3])
     T.hline(img, kx - 2, kx + kw + 1, ky + 2, COPPER[1])
@@ -2871,7 +3320,7 @@ def meadhall(w=112, h=96, seed=611):
     T.rect(img, hx - 9, floor_y - 5, 19, 6, GRANITE[1])
     T.hline(img, hx - 9, hx + 9, floor_y - 5, GRANITE[3])
     flame(img, hx, floor_y - 5, 17, 22, seed=seed + 3)
-    light_pool(img, hx, floor_y - 12, 52, strength=1.0, ry=38)
+    light_pool(img, hx, floor_y - 12, 52, strength=0.72, ry=38)
     for i, (bx, bw2) in enumerate(((ax + 5, 17), (ax + aw - 22, 17))):
         ty = floor_y - 14 + i * 3
         T.rect(img, bx, ty, bw2, 3, GLOOM[4])
@@ -2880,7 +3329,7 @@ def meadhall(w=112, h=96, seed=611):
         T.vline(img, bx + bw2 - 3, ty + 3, ty + 10, GLOOM[4])
         T.rect(img, bx - 2, ty + 8, bw2 + 4, 2, GLOOM[4])
         T.hline(img, bx - 2, bx + bw2 + 1, ty + 8, GLOOM[3])
-    light_pool(img, ax + aw / 2.0, ay + ah * 0.92, 74, strength=0.7, ry=44)
+    light_pool(img, ax + aw / 2.0, ay + ah * 0.92, 74, strength=0.5, ry=44)
     for sx in (16, w - 32):
         T.rect(img, sx, ey + 18, 16, 16, TIMBER[2])
         T.hline(img, sx, sx + 15, ey + 18, TIMBER[4])
@@ -2944,7 +3393,7 @@ def barracks(w=96, h=96, seed=621):
 def shrine(w=72, h=96, seed=631):
     """Shrine of the Forge-Father: an anvil altar under an eternal flame."""
     img, y0, y1 = shell(w, h, seed=seed, piers=False)
-    cornice(img, 0, y0 + 1, w, style="rune", seed=seed)
+    cornice(img, 0, y0 + 1, w, style="rune", seed=seed, dull=False)
     aw, ah = 46, 56
     ax, ay = w // 2 - aw // 2, y1 - ah
     carve_arch(img, ax, ay, aw, ah, ring=4, seed=seed + 1)
@@ -2988,7 +3437,7 @@ def statue_hall(w=96, h=104, seed=641):
         nx = 5 + i * 30
         nw, nh = 22, 56
         niche(img, nx, y1 - nh, nw, nh, seed=seed + i, ring=3)
-        dwarf_statue(img, nx + 2, y1 - nh + 8, nw - 4, nh - 10, ramp=PALE,
+        dwarf_statue(img, nx + 2, y1 - nh + 8, nw - 4, nh - 10, ramp=CARVED,
                      seed=seed + i * 7, plinth=False,
                      weapon=("hammer", "axe", "book")[i])
         T.shade_band(img, nx, y1 - nh, nw, 10, strength=1)
@@ -3059,7 +3508,7 @@ def market_arcade(w=128, h=88, seed=661):
 
 def treasury(w=80, h=96, seed=671):
     img, y0, y1 = shell(w, h, seed=seed)
-    cornice(img, 2, y0 + 1, w - 4, style="rune", seed=seed)
+    cornice(img, 2, y0 + 1, w - 4, style="rune", seed=seed, dull=False)
     aw, ah = 42, 46
     ax, ay = w // 2 - aw // 2, y1 - ah
     carve_arch(img, ax, ay, aw, ah, ring=4, seed=seed + 1)
