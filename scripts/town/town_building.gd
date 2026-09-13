@@ -15,9 +15,10 @@ const FIRE_SHEET_PATH := "res://art/Dungeon 1/PNG/fire_animation.png"
 const FIRE_CELL := Vector2i(44, 48)
 const FIRE_FPS := 8.0
 
+# Fallbacks for windmill art whose BUILDING_DEFS entry names no "blades"
+# texture or "hub": the axle painted at (40, 37) on the old 80x128 canvas ->
+# local (0, -91) with the sprite bottom-center anchored at the node origin.
 const BLADES_TEXTURE_PATH := "res://art/Towns/generated/windmill_blades.png"
-# Axle hub painted at (40, 37) on the 80x128 windmill canvas -> local (0, -91)
-# with the sprite bottom-center anchored at the node origin.
 const WINDMILL_HUB_OFFSET := Vector2(0, -91)
 const BLADES_SPIN_RAD_PER_SEC := 0.8
 
@@ -127,7 +128,7 @@ func apply_damage_state(damage: float) -> void:
 		_sprite.modulate = Color(1, 1, 1)
 		set_burning(false)
 	if _blades != null:
-		_blades.visible = not ruined
+		_apply_blades(ruined)
 		_blades.modulate = _sprite.modulate
 	if _night_sprite != null:
 		var tint := _sprite.modulate
@@ -193,7 +194,7 @@ func _process(delta: float) -> void:
 		if _state_timer <= 0.0:
 			_state_timer = STATE_REFRESH_SECONDS
 			_update_state_visuals(false)
-	if _blades != null and _blades.visible:
+	if _blades != null and _blades.visible and not _ruined:
 		_blades.rotation += BLADES_SPIN_RAD_PER_SEC * delta
 	if _burning and not _fire_sprites.is_empty():
 		_fire_time += delta
@@ -230,15 +231,29 @@ func _ensure_children() -> void:
 
 
 func _ensure_blades() -> void:
-	if _blades != null or not ResourceLoader.exists(BLADES_TEXTURE_PATH):
+	var def: Dictionary = TownRegistry.BUILDING_DEFS.get(building_id, {})
+	var path := String(def.get("blades", BLADES_TEXTURE_PATH))
+	if _blades != null or not ResourceLoader.exists(path):
 		return
 	_blades = Sprite2D.new()
 	_blades.name = "blades"
-	_blades.texture = load(BLADES_TEXTURE_PATH)
-	_blades.position = WINDMILL_HUB_OFFSET
+	_blades.texture = load(path)
+	_blades.position = def.get("hub", WINDMILL_HUB_OFFSET)
 	_blades.z_index = 1
 	add_child(_blades)
 	set_process(true)
+
+
+## A ruined mill keeps its charred, motionless sails when the art has them
+## ("blades_burnt"); otherwise the sails are gone.
+func _apply_blades(ruined: bool) -> void:
+	var def: Dictionary = TownRegistry.BUILDING_DEFS.get(building_id, {})
+	var path := String(def.get("blades", BLADES_TEXTURE_PATH))
+	if ruined:
+		path = String(def.get("blades_burnt", ""))
+	_blades.visible = not path.is_empty() and ResourceLoader.exists(path)
+	if _blades.visible and _blades.texture.resource_path != path:
+		_blades.texture = load(path)
 
 
 func _apply_texture(burnt: bool) -> void:

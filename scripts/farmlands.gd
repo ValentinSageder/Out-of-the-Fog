@@ -516,7 +516,8 @@ func _decorate_gates_and_dock() -> void:
 
 
 func _add_prop_sprite(prop_name: String, base_position: Vector2) -> void:
-	var texture := _load_texture(ART_DIR + prop_name + ".png")
+	var texture := _load_texture(TownRegistryLib.building_texture_path(prop_name)
+		if TownRegistryLib.BUILDING_DEFS.has(prop_name) else TownRegistryLib.prop_texture_path(prop_name))
 	if texture == null:
 		return
 	var sprite := Sprite2D.new()
@@ -528,7 +529,7 @@ func _add_prop_sprite(prop_name: String, base_position: Vector2) -> void:
 
 
 func _add_decor_sprite(decor_name: String, center_position: Vector2) -> void:
-	var texture := _load_texture(ART_DIR + decor_name + ".png")
+	var texture := _load_texture(TownRegistryLib.decor_texture_path(decor_name))
 	if texture == null:
 		return
 	var sprite := Sprite2D.new()
@@ -732,7 +733,7 @@ func _setup_ferry() -> void:
 	_ferry_root.name = "VelmareFerry"
 	_ferry_root.position = FERRY_POS
 	_ysort_layer.add_child(_ferry_root)
-	var texture := _load_texture(ART_DIR + "boat_sail.png")
+	var texture := _load_texture(TownRegistryLib.prop_texture_path("boat_sail"))
 	if texture != null:
 		var sprite := Sprite2D.new()
 		sprite.texture = texture
