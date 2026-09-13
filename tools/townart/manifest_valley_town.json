@@ -1,0 +1,434 @@
+[
+ {
+  "id": "house_wood_a",
+  "w": 81,
+  "h": 140,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "house_wood_b",
+  "w": 81,
+  "h": 140,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "house_wood_c",
+  "w": 81,
+  "h": 150,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "house_stone_a",
+  "w": 97,
+  "h": 145,
+  "footprint": [
+   -43,
+   -25,
+   87,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "cottage_thatch",
+  "w": 81,
+  "h": 130,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "fishmonger",
+  "w": 81,
+  "h": 140,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "storehouse",
+  "w": 97,
+  "h": 135,
+  "footprint": [
+   -43,
+   -25,
+   87,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "farmhouse",
+  "w": 111,
+  "h": 155,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "smithy",
+  "w": 97,
+  "h": 145,
+  "footprint": [
+   -43,
+   -25,
+   87,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "barn",
+  "w": 127,
+  "h": 167,
+  "footprint": [
+   -58,
+   -25,
+   117,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "dock_house",
+  "w": 81,
+  "h": 142,
+  "footprint": [
+   -35,
+   -37,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -17
+  ],
+  "states": true
+ },
+ {
+  "id": "tavern",
+  "w": 111,
+  "h": 185,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "bakery",
+  "w": 97,
+  "h": 145,
+  "footprint": [
+   -43,
+   -25,
+   87,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "warehouse",
+  "w": 127,
+  "h": 167,
+  "footprint": [
+   -58,
+   -25,
+   117,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "town_hall",
+  "w": 151,
+  "h": 213,
+  "footprint": [
+   -70,
+   -25,
+   141,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "guild_hall",
+  "w": 139,
+  "h": 205,
+  "footprint": [
+   -64,
+   -25,
+   129,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "manor_a",
+  "w": 111,
+  "h": 185,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "manor_b",
+  "w": 111,
+  "h": 185,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "inn",
+  "w": 111,
+  "h": 215,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "apothecary",
+  "w": 81,
+  "h": 150,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "brewery",
+  "w": 111,
+  "h": 155,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "barracks",
+  "w": 139,
+  "h": 175,
+  "footprint": [
+   -64,
+   -25,
+   129,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "stable",
+  "w": 127,
+  "h": 167,
+  "footprint": [
+   -58,
+   -25,
+   117,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "butcher",
+  "w": 81,
+  "h": 140,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "tailor",
+  "w": 81,
+  "h": 140,
+  "footprint": [
+   -35,
+   -25,
+   71,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "granary",
+  "w": 97,
+  "h": 175,
+  "footprint": [
+   -43,
+   -25,
+   87,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ },
+ {
+  "id": "courthouse",
+  "w": 139,
+  "h": 205,
+  "footprint": [
+   -64,
+   -25,
+   129,
+   20
+  ],
+  "door": [
+   0,
+   -5
+  ],
+  "states": true
+ }
+]

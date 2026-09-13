@@ -862,6 +862,18 @@ static func is_city(town_id: String) -> bool:
 static func has_knight(town_id: String) -> bool:
 	return not (get_town(town_id).get("knight", {}) as Dictionary).is_empty()
 
+# Suffixes of the window-state art; a door-open variant appends "_open".
+const STATE_SUFFIXES := {"day": "", "night": "_night", "grey": "_grey", "purple": "_purple"}
+
+## Window/door state art for buildings flagged "states": true; any other
+## building keeps its single texture.
+static func building_state_texture_path(building_id: String, state: String = "day", door_open: bool = false) -> String:
+	var def: Dictionary = BUILDING_DEFS.get(building_id, {})
+	var base := String(def.get("texture", ART_DIR + building_id + ".png"))
+	if not bool(def.get("states", false)):
+		return base
+	return "%s%s%s.png" % [base.get_basename(), STATE_SUFFIXES.get(state, ""), "_open" if door_open else ""]
+
 static func building_texture_path(building_id: String, burnt: bool = false) -> String:
 	var def: Dictionary = BUILDING_DEFS.get(building_id, {})
 	if burnt and not NO_BURNT_VARIANT.has(building_id):

@@ -1,27 +1,17 @@
 extends Node
 
-## Smoke test: every art/Towns/generated file from CONTRACTS section 2 exists
-## at its exact pixel size, all 14 character sheets are 288x480, and
+## Smoke test: every building texture the registry points at exists at the size
+## its BUILDING_DEFS entry declares (intact, burnt, and all window/door states
+## for "states" buildings), props and decor exist at their sizes, character
+## sheets are 288x480, and
 ## TownSprites.build_frames yields all 10 animations with the right frame
 ## counts. Strict final gate — any missing/mis-sized file fails the run.
 ## Run: /Applications/Godot.app/Contents/MacOS/Godot --headless --path . res://tests/town_art_smoke_test.tscn
 
 const TownSprites := preload("res://scripts/town/town_sprites.gd")
+const TownRegistry := preload("res://scripts/town/town_registry.gd")
 
 const ART_DIR := "res://art/Towns/generated/"
-
-# 2a. Buildings (each also has a _burnt variant at the same size).
-const BUILDING_SIZES := {
-	"house_wood_a": Vector2i(64, 80), "house_wood_b": Vector2i(64, 80),
-	"house_stone_a": Vector2i(64, 88), "town_hall": Vector2i(96, 104),
-	"market_stall": Vector2i(48, 48), "well": Vector2i(32, 40),
-	"barn": Vector2i(96, 88), "windmill": Vector2i(80, 128),
-	"mine_entrance": Vector2i(80, 72), "smithy": Vector2i(80, 80),
-	"dock_house": Vector2i(72, 72), "lighthouse": Vector2i(48, 112),
-	"fort_keep": Vector2i(128, 136), "fort_gate": Vector2i(96, 80),
-	"fort_wall_h": Vector2i(32, 48), "fort_wall_v": Vector2i(32, 64),
-	"fort_tower": Vector2i(48, 88),
-}
 
 # 2b. Props (incl. windmill blades from 2a) — no burnt variants required.
 const PROP_SIZES := {
@@ -70,10 +60,7 @@ var _failures: Array[String] = []
 
 func _ready() -> void:
 	await get_tree().process_frame
-	for building_id in BUILDING_SIZES.keys():
-		var size: Vector2i = BUILDING_SIZES[building_id]
-		_check_png("%s.png" % building_id, size)
-		_check_png("%s_burnt.png" % building_id, size)
+	_check_buildings()
 	for prop_id in PROP_SIZES.keys():
 		_check_png("%s.png" % prop_id, PROP_SIZES[prop_id])
 	for decor_id in DECOR_SIZES.keys():
@@ -90,8 +77,28 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
+## The registry is the source of truth for building art, so sizes are read from
+## it rather than repeated here.
+func _check_buildings() -> void:
+	for building_id in TownRegistry.BUILDING_DEFS.keys():
+		var def: Dictionary = TownRegistry.BUILDING_DEFS[building_id]
+		var size := Vector2i(def.get("size", Vector2.ZERO))
+		var intact := TownRegistry.building_texture_path(building_id, false)
+		_check_path(intact, size)
+		var burnt := TownRegistry.building_texture_path(building_id, true)
+		if burnt != intact:
+			_check_path(burnt, size)
+		if bool(def.get("states", false)):
+			for state in TownRegistry.STATE_SUFFIXES.keys():
+				for door_open in [false, true]:
+					_check_path(TownRegistry.building_state_texture_path(building_id, state, door_open), size)
+
+
 func _check_png(file_name: String, expected_size: Vector2i) -> void:
-	var path := ART_DIR + file_name
+	_check_path(ART_DIR + file_name, expected_size)
+
+
+func _check_path(path: String, expected_size: Vector2i) -> void:
 	if not FileAccess.file_exists(path):
 		_failures.append("missing file %s" % path)
 		return
@@ -101,7 +108,7 @@ func _check_png(file_name: String, expected_size: Vector2i) -> void:
 		return
 	var actual := Vector2i(image.get_width(), image.get_height())
 	if actual != expected_size:
-		_failures.append("%s is %s, expected %s" % [file_name, actual, expected_size])
+		_failures.append("%s is %s, expected %s" % [path, actual, expected_size])
 
 
 func _check_sprite_frames() -> void:
