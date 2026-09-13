@@ -1,0 +1,88 @@
+[
+ {
+  "id": "fort_wall_h",
+  "w": 32,
+  "h": 64,
+  "footprint": [
+   -16,
+   -15,
+   32,
+   14
+  ],
+  "states": false
+ },
+ {
+  "id": "fort_wall_v",
+  "w": 32,
+  "h": 32,
+  "footprint": [
+   -16,
+   -32,
+   32,
+   32
+  ],
+  "states": false
+ },
+ {
+  "id": "fort_tower",
+  "w": 47,
+  "h": 138,
+  "footprint": [
+   -18,
+   -21,
+   37,
+   18
+  ],
+  "states": false
+ },
+ {
+  "id": "fort_gate",
+  "w": 140,
+  "h": 124,
+  "footprint": [
+   -65,
+   -21,
+   52,
+   18
+  ],
+  "states": false,
+  "footprints": [
+   [
+    -65,
+    -21,
+    52,
+    18
+   ],
+   [
+    13,
+    -21,
+    52,
+    18
+   ]
+  ]
+ },
+ {
+  "id": "fort_keep",
+  "w": 152,
+  "h": 204,
+  "footprint": [
+   -60,
+   -33,
+   120,
+   28
+  ],
+  "states": false
+ },
+ {
+  "id": "watchtower",
+  "w": 45,
+  "h": 146,
+  "footprint": [
+   -12,
+   -16,
+   25,
+   13
+  ],
+  "states": false
+ }
+]

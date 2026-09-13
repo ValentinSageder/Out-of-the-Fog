@@ -93,13 +93,27 @@ func setup(building_key: String, p_town_id: String, index: int) -> void:
 	_apply_texture(false)
 
 	# Footprint rect is defined relative to the sprite base (bottom-center).
+	# "footprints" lists solid parts that leave a passage between them (the
+	# gatehouse); "footprint" is then only their overall base.
 	var foot: Rect2 = def.get("footprint",
 		Rect2(-_size.x / 2.0 + 5.0, -minf(26.0, _size.y * 0.3),
 			_size.x - 10.0, minf(26.0, _size.y * 0.3)))
-	var rect := RectangleShape2D.new()
-	rect.size = foot.size
-	_footprint.shape = rect
-	_footprint.position = foot.position + foot.size / 2.0
+	var parts: Array = def.get("footprints", [foot])
+	for child in _body.get_children():
+		if child != _footprint and child is CollisionShape2D:
+			_body.remove_child(child)
+			child.queue_free()
+	for part_index in parts.size():
+		var part: Rect2 = parts[part_index]
+		var shape_node := _footprint
+		if part_index > 0:
+			shape_node = CollisionShape2D.new()
+			shape_node.name = "footprint_%d" % part_index
+			_body.add_child(shape_node)
+		var rect := RectangleShape2D.new()
+		rect.size = part.size
+		shape_node.shape = rect
+		shape_node.position = part.position + part.size / 2.0
 
 	if building_id == "windmill":
 		_ensure_blades()

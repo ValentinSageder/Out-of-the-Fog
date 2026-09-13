@@ -34,8 +34,13 @@ deviating side, not by editing this file mid-flight.
 ## 1. New file layout
 
 ```
-art/Towns/generated/            all new PNG art (see manifest §2)
+art/Towns/generated/            first-generation PNG art (see manifest §2)
+art/Towns/valley/               farmland-town art in the user's house style (§2v)
 tools/townart/                  Python art generators (Pillow)
+  valleystyle.py                the user's house style, reproduced (§2v)
+  gen_valley_*.py               valley-style generators + manifest_valley_*.json
+  layout_valley.py              re-spaces the six farmland towns for the valley art
+tools/scene_probe/              headless sprite dump + PNG compositor for art review
   common.py                     shared palette + drawing helpers (ONLY shared lib)
   gen_<family>.py               one generator per art family; python3 runnable
   build_all.py                  runs every generator
@@ -62,6 +67,47 @@ tests/town_*_smoke_test.gd(.tscn)
 ```
 
 Autoload registration (project.godot `[autoload]`): `towns="*res://scripts/town/town_manager.gd"`.
+
+## 2v. Valley style — `art/Towns/valley/`
+
+The user drew their own house (`art/House in the forgotten Valley.png`, without
+the lean-to) and set it as THE art style. `tools/townart/valleystyle.py`
+reproduces it to within 8 hand-drawn pixels and documents the measured rules:
+pure black 1 px silhouette, flat colour fields, ridge toward the camera with two
+roof planes and a shaded ridge bar, 3-row stone courses with broken mortar, and
+one semi-transparent colour only — the ground shadow `#1a1c1d` at alpha 147.
+
+Generators (each `--preview DIR` for contact sheets, `--out DIR`, default
+`art/Towns/valley`) write PNGs plus a manifest list of
+`{"id", "w", "h", "footprint": [x, y, w, h], "door", "states", "hub", "kind"}`,
+footprints relative to the sprite's bottom-centre:
+
+| generator | ids |
+|-----------|-----|
+| gen_valley_town.py | the 27 house, shop and civic buildings |
+| gen_valley_fort.py | fort_wall_h, fort_wall_v (32 px tiles), fort_tower, fort_gate, fort_keep, watchtower |
+| gen_valley_special.py | well, market_stall, mine_entrance, windmill (+ windmill_blades), lighthouse, chapel_small, temple, bathhouse |
+| gen_valley_props.py | every PROP_DEFS prop (`"kind": "prop"`) and DECOR_DEFS tile (`"kind": "decor"`, fixed sizes) |
+
+Buildings flagged `"states": true` ship `<id>.png`, `_open`, `_night`,
+`_night_open`, `_grey`, `_grey_open`, `_purple`, `_purple_open` and `_burnt`.
+TownBuilding cross-fades the night art with the day cycle, opens the door when
+the player is near, greys the windows while the town is occupied and turns them
+purple late at night. A windmill's BUILDING_DEFS entry names its `"blades"`,
+`"blades_burnt"` and axle `"hub"`.
+
+`python3 tools/townart/layout_valley.py --dry-run OUT --baseline REV` solves the
+six farmland layouts (doors visible, facades mostly uncovered, no overlaps,
+roads/coast/cliffs and the neighbouring towns respected) from the offsets at git
+revision REV and renders them; `--write --baseline REV` writes the offsets back
+by entry index and points BUILDING/PROP/DECOR_DEFS at `VALLEY_DIR` with the
+manifest sizes and footprints. Re-running is idempotent.
+
+`Godot --headless --path . res://tools/scene_probe/scene_sprite_dump.tscn --
+--scene res://scenes/World/<region>.tscn --out dump.json` dumps every sprite and
+tile of a region (town state is restored afterwards) and
+`python3 tools/scene_probe/render_dump.py dump.json out.png` composites it, so
+regions and capitals can be reviewed in real game geometry.
 
 ## 2. Art manifest — `art/Towns/generated/`
 
@@ -277,7 +323,8 @@ whoever needs it; pauses tree while open (match lore_npc behavior).
 building in BUILDING_DEFS, anchors distinct, knight for every city), state
 transitions (rep→stance ladder, conquest, oath, occupation→liberate→rebuild),
 tax math, save round-trip via global serialize. Sentinel `TOWN_STATE_SMOKE_TEST_OK`.
-`tests/town_art_smoke_test.gd`: every manifest §2 file exists, sizes exact,
+`tests/town_art_smoke_test.gd`: every BUILDING_DEFS texture, burnt twin and
+window/door state variant exists at the registry size, props/decor exist,
 char sheets 288×480, TownSprites.build_frames returns all 10 animations.
 Sentinel `TOWN_ART_SMOKE_TEST_OK`.
 `tests/town_build_smoke_test.gd`: TownBuilder.build for each town id in an

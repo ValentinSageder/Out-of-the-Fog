@@ -1,0 +1,118 @@
+[
+ {
+  "id": "well",
+  "w": 43,
+  "h": 72,
+  "footprint": [
+   -17,
+   -15,
+   35,
+   12
+  ],
+  "states": false
+ },
+ {
+  "id": "market_stall",
+  "w": 65,
+  "h": 54,
+  "footprint": [
+   -28,
+   -18,
+   57,
+   14
+  ],
+  "states": false
+ },
+ {
+  "id": "mine_entrance",
+  "w": 99,
+  "h": 76,
+  "footprint": [
+   -40,
+   -31,
+   81,
+   26
+  ],
+  "states": false
+ },
+ {
+  "id": "windmill",
+  "w": 53,
+  "h": 159,
+  "footprint": [
+   -26,
+   -25,
+   53,
+   20
+  ],
+  "states": false,
+  "hub": [
+   0.0,
+   -129.5
+  ],
+  "blades": {
+   "w": 95,
+   "h": 95
+  }
+ },
+ {
+  "id": "lighthouse",
+  "w": 49,
+  "h": 185,
+  "footprint": [
+   -20,
+   -23,
+   41,
+   18
+  ],
+  "states": false
+ },
+ {
+  "id": "chapel_small",
+  "w": 129,
+  "h": 184,
+  "footprint": [
+   -59,
+   -25,
+   95,
+   20
+  ],
+  "states": true,
+  "door": [
+   0,
+   -5
+  ]
+ },
+ {
+  "id": "temple",
+  "w": 127,
+  "h": 188,
+  "footprint": [
+   -58,
+   -26,
+   117,
+   20
+  ],
+  "states": true,
+  "door": [
+   0,
+   -6
+  ]
+ },
+ {
+  "id": "bathhouse",
+  "w": 111,
+  "h": 155,
+  "footprint": [
+   -50,
+   -25,
+   101,
+   20
+  ],
+  "states": true,
+  "door": [
+   0,
+   -5
+  ]
+ }
+]

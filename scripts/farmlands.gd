@@ -95,9 +95,9 @@ const WILDLIFE_SPAWNS := [
 	{"kind": &"deer", "pos": Vector2(-1050.0, -150.0)},
 	{"kind": &"deer", "pos": Vector2(-250.0, 480.0)},
 	{"kind": &"deer", "pos": Vector2(450.0, 330.0)},
-	{"kind": &"deer", "pos": Vector2(1150.0, 260.0)},
+	{"kind": &"deer", "pos": Vector2(1150.0, 308.0)},
 	{"kind": &"fox", "pos": Vector2(-750.0, 620.0)},
-	{"kind": &"fox", "pos": Vector2(880.0, -680.0)},
+	{"kind": &"fox", "pos": Vector2(832.0, -728.0)},
 	{"kind": &"turkey", "pos": Vector2(-1180.0, 720.0)},
 ]
 

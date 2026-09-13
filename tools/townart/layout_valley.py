@@ -49,9 +49,17 @@ GAP = 8                     # clear walkway kept between footprints
 WALL_STEP = 32.0
 MAX_ITERS = 500
 FACADE_MAX = 0.20           # share of a facade a building in front may cover
-FIXED = {"fort_wall_h", "fort_wall_v", "fort_tower", "fort_gate", "fort_keep"}
+# Walls, towers and the gate stay put; the keep may move so it never blocks a road.
+FIXED = {"fort_wall_h", "fort_wall_v", "fort_tower", "fort_gate"}
 NO_DOOR = {"fort_wall_h", "fort_wall_v", "fort_tower", "well", "market_stall"}
+# Door-less buildings whose front must still stay in view.
+SHOWN_NO_DOOR = {"well", "market_stall"}
 OVER_WATER = {"dock_house"}
+# Harbour pieces belong to the fixed coastline and the region's dock corridors:
+# they keep their baseline spot however the town is spread.
+HARBOUR = {"decor_dock_planks", "decor_canal_edge", "boat_row", "boat_sail", "prop_mooring_pole", "prop_gondola"}
+# Narrower spreads tried when walls would otherwise land on a road.
+SX_STEP = 0.08
 OBSTACLE_DECOR = {"decor_plaza_stone", "decor_field", "decor_field_young"}
 MANIFESTS = ("manifest_valley_town.json", "manifest_valley_fort.json", "manifest_valley_special.json",
              "manifest_valley_props.json")
@@ -225,10 +233,19 @@ def shift(r, dx, dy):
     return (r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy)
 
 
+def rect_union(rects):
+    """[x, y, w, h] rectangles -> their bounding (x, y, w, h)."""
+    x0, y0 = min(r[0] for r in rects), min(r[1] for r in rects)
+    x1, y1 = max(r[0] + r[2] for r in rects), max(r[1] + r[3] for r in rects)
+    return (float(x0), float(y0), float(x1 - x0), float(y1 - y0))
+
+
 def geometry(bid, defs, manifest):
     if bid in manifest:
         e = manifest[bid]
         w, h, fp = float(e["w"]), float(e["h"]), tuple(float(v) for v in e["footprint"])
+        if "footprints" in e:
+            fp = rect_union(e["footprints"])
         door = None if bid in NO_DOOR else tuple(e.get("door", (0, 0)))
     else:
         d = defs.get(bid, {})
@@ -279,12 +296,16 @@ class Town:
                 pid = e.group("id")
                 man = manifest.get(pid)
                 w, h = (float(man["w"]), float(man["h"])) if man else ctx["pdefs"].get(pid, {}).get("size", (16.0, 16.0))
-                self.props.append({"id": pid, "x": float(e.group(2)) * sx, "y": float(e.group(3)) * sy,
+                bx, by = float(e.group(2)), float(e.group(3))
+                kx, ky = (1.0, 1.0) if pid in HARBOUR else (sx, sy)
+                self.props.append({"id": pid, "x": bx * kx, "y": by * ky, "bx": bx, "by": by,
                                    "w": w, "h": h, "match": e, "order": order})
             elif kind == "decor":
                 did = e.group("id")
                 w, h = ctx["ddefs"].get(did, {}).get("size", (32.0, 32.0))
-                self.decor.append({"id": did, "x": float(e.group(2)) * sx, "y": float(e.group(3)) * sy,
+                bx, by = float(e.group(2)), float(e.group(3))
+                kx, ky = (1.0, 1.0) if did in HARBOUR else (sx, sy)
+                self.decor.append({"id": did, "x": bx * kx, "y": by * ky, "bx": bx, "by": by,
                                    "w": w, "h": h, "rx": int(e.group(4) or 1), "ry": int(e.group(5) or 1),
                                    "match": e, "order": order})
             else:
@@ -294,8 +315,12 @@ class Town:
                 self.walls.extend(self._expand(order, fr, to, defs, manifest))
         for index, e in enumerate(parsed["npcs"]):
             self.npcs.append({"name": e.group("name"), "x": float(e.group(3)) * sx,
-                              "y": float(e.group(4)) * sy, "match": e, "index": index})
+                              "y": float(e.group(4)) * sy, "bx": float(e.group(3)), "by": float(e.group(4)),
+                              "match": e, "index": index})
         self.externals = list(externals)
+        for d in self.decor:
+            if d["id"] not in HARBOUR:
+                self._settle_decor(d)
         self.obstacles = [self.decor_rect(d) for d in self.decor if d["id"] in OBSTACLE_DECOR]
         self._ground_cache = {}
         self._attach()
@@ -315,9 +340,39 @@ class Town:
         return (d["x"] - d["w"] / 2, d["y"] - d["h"] / 2,
                 d["x"] - d["w"] / 2 + d["w"] * d["rx"], d["y"] - d["h"] / 2 + d["h"] * d["ry"])
 
+    def _cells(self, rect):
+        ax, ay = self.anchor
+        return [(cx, cy) for cx in range(math.floor((ax + rect[0]) / CELL), math.floor((ax + rect[2] - 0.01) / CELL) + 1)
+                for cy in range(math.floor((ay + rect[1]) / CELL), math.floor((ay + rect[3] - 0.01) / CELL) + 1)]
+
+    def _off_ground(self, rect):
+        R = self.region
+        return sum(1 for c in self._cells(rect) if c not in R["land"] or c in R["cliff"])
+
+    def _settle_decor(self, d):
+        """Pull a ground tile back toward its baseline spot until it lies on open land
+        (or as close to that as the baseline itself allows)."""
+        x1, y1 = d["x"], d["y"]
+        best = None
+        for i in range(21):
+            t = 1.0 - i / 20.0
+            d["x"], d["y"] = d["bx"] + (x1 - d["bx"]) * t, d["by"] + (y1 - d["by"]) * t
+            bad = self._off_ground(self.decor_rect(d))
+            if best is None or bad < best[0]:
+                best = (bad, d["x"], d["y"])
+            if bad == 0:
+                break
+        d["x"], d["y"] = best[1], best[2]
+
+    def road_hits(self):
+        """Walls, towers and other fixed pieces (but not the gate) standing on a road."""
+        R = self.region
+        pieces = self.walls + [b for b in self.buildings if b.fixed and b.id != "fort_gate"]
+        return sum(1 for b in pieces if any(c in R["road"] for c in self._cells(b.foot())))
+
     def _attach(self):
         movable = [b for b in self.buildings if not b.fixed]
-        for item in self.props + self.npcs:
+        for item in [p for p in self.props if p["id"] not in HARBOUR] + self.npcs:
             best, bd = None, 37.0
             for b in movable:
                 f = b.foot()
@@ -384,15 +439,15 @@ class Town:
                 out.append(("ground", a, None))
         fronts = self.fronts()
         for b in bs:
-            if b.door is None:
+            if b.door is None and (b.fixed or b.id not in SHOWN_NO_DOOR):
                 continue
-            dr, fr = b.door_rect(), b.facade()
+            dr, fr = (b.door_rect() if b.door is not None else None), b.facade()
             farea = max(1.0, (fr[2] - fr[0]) * (fr[3] - fr[1]))
             cover = 0.0
             for f, fs, fy in fronts:
                 if f is b or fy <= b.y:
                     continue
-                if overlap(fs, dr):
+                if dr is not None and overlap(fs, dr):
                     out.append(("door", f, b))
                 cover += inter_area(fs, fr)
             if cover / farea > FACADE_MAX:
@@ -501,6 +556,7 @@ class Town:
             else:
                 self.move(*chosen)
         self._free_points()
+        self._ground_points()
         return iters
 
     def _movers(self, v):
@@ -533,7 +589,7 @@ class Town:
         fronts = self.fronts()
         covs = []
         for b in self.buildings:
-            if b.door is None or b.fixed:
+            if b.fixed or (b.door is None and b.id not in SHOWN_NO_DOOR):
                 continue
             fr = b.facade()
             farea = max(1.0, (fr[2] - fr[0]) * (fr[3] - fr[1]))
@@ -549,6 +605,34 @@ class Town:
                 if hit is None:
                     break
                 item["y"] = hit[3] + 8
+
+    def _ground_points(self):
+        """Props and villagers that ended up in the water or on a cliff walk back
+        toward their baseline spot, else to the nearest open land."""
+        R = self.region
+        foots = [grow(b.foot(), 3) for b in self.buildings] + [grow(blk["foot"], 3) for blk in self.fixed_blocks()]
+        ax, ay = self.anchor
+
+        def ok(x, y):
+            c = (math.floor((ax + x) / CELL), math.floor((ay + y - 1) / CELL))
+            return c in R["land"] and c not in R["cliff"] and \
+                not any(f[0] <= x <= f[2] and f[1] <= y <= f[3] for f in foots)
+
+        for item in [p for p in self.props if p["id"] not in HARBOUR] + self.npcs:
+            if ok(item["x"], item["y"]):
+                continue
+            x0, y0 = item["x"], item["y"]
+            spots = [(item["bx"] + (x0 - item["bx"]) * (1 - i / 20), item["by"] + (y0 - item["by"]) * (1 - i / 20))
+                     for i in range(1, 21)]
+            spots += [(x0 + ux * r, y0 + uy * r) for r in range(8, 129, 8) for ux, uy in DIRS]
+            item["x"], item["y"] = next((sp for sp in spots if ok(*sp)), (x0, y0))
+
+    def off_ground_points(self):
+        R = self.region
+        ax, ay = self.anchor
+        return [item.get("name", item.get("id")) for item in [p for p in self.props if p["id"] not in HARBOUR] + self.npcs
+                if (c := (math.floor((ax + item["x"]) / CELL), math.floor((ay + item["y"] - 1) / CELL))) not in R["land"]
+                or c in R["cliff"]]
 
     def stats(self):
         c = {k: 0 for k in WEIGHTS}
@@ -595,24 +679,35 @@ def solve(src, ctx, log=print):
     externals, results = [], {}
     for tid in TOWN_ORDER:
         p = parsed[tid]
-        sx = width_ratio(p, ctx)
+        wr = width_ratio(p, ctx)
         local = to_local(externals, p["anchor"])
-        log(f"\n== {tid}: sx={sx:.2f}")
+        base_hits = Town(p, ctx, 1.0, 1.0, local).road_hits()
+        sx_options = [wr - SX_STEP * k for k in range(int((wr - 1.0) / SX_STEP) + 1)] + [1.0]
+        log(f"\n== {tid}: width ratio {wr:.2f}; walls/towers on roads at baseline: {base_hits}")
         best = None
-        for sy in DEPTH_OPTIONS:
-            t = Town(p, ctx, sx, sy, local)
-            iters = t.relax()
-            st = t.stats()
-            e = t.extent()
-            cov = t.mean_coverage()
-            rank = (st["overlap"] + st["ground"], st["door"], st["facade"] + st["decor"], round(cov, 2),
-                    (e[2] - e[0]) * (e[3] - e[1]))
-            log(f"   sy={sy:<4} iters={iters:3d} {st}  facade cover {cov:.0%}  extent {e[2] - e[0]:.0f}x{e[3] - e[1]:.0f}")
-            if best is None or rank < best[0]:
-                best = (rank, sy, t)
+        for sx in sx_options:
+            for sy in DEPTH_OPTIONS:
+                t = Town(p, ctx, sx, sy, local)
+                # A wall or tower on a road counts like an overlap; hits the baseline
+                # already had weigh the same in every option.
+                hits = t.road_hits()
+                if best is not None and hits > best[0][0]:
+                    continue
+                iters = t.relax()
+                st = t.stats()
+                e = t.extent()
+                cov = t.mean_coverage()
+                # Among equally clean options keep the most room (the art grew in both
+                # directions); coverage only matters in whole 10% steps.
+                rank = (hits + st["overlap"] + st["ground"], st["door"], st["facade"] + st["decor"],
+                        len(t.off_ground_points()), int(cov * 10), -(sx * sy), (e[2] - e[0]) * (e[3] - e[1]))
+                log(f"   sx={sx:.2f} sy={sy:<4} iters={iters:3d} road hits {hits} {st} "
+                    f"off-ground {len(t.off_ground_points())} facade cover {cov:.0%} extent {e[2] - e[0]:.0f}x{e[3] - e[1]:.0f}")
+                if best is None or rank < best[0]:
+                    best = (rank, (sx, sy), t)
         results[tid] = best[2]
         externals += best[2].global_blocks()
-        log(f"   chosen sy={best[1]}")
+        log(f"   chosen sx={best[1][0]:.2f} sy={best[1][1]}")
     return parsed, results
 
 
@@ -686,21 +781,27 @@ def rewire_defs(src, reps, table, manifest, kinds):
         if '"burnt"' in body:
             body = re.sub(r'"burnt": [^,]+', '"burnt": VALLEY_DIR + "%s_burnt.png"' % did, body)
         if table == "DECOR_DEFS":
-            old = re.search(r'"size": Vector2\((%s), (%s)\)' % (NUM, NUM), body)
+            old = re.search(r'"size": Vector2\(%s, %s\)' % (NUM, NUM), body)
             assert (float(old.group(1)), float(old.group(2))) == (man["w"], man["h"]), f"{did}: decor size changed"
         body = re.sub(r'"size": Vector2\([^)]*\)', '"size": Vector2(%d, %d)' % (man["w"], man["h"]), body)
         items = {}
-        if "footprint" in man:
+        if "footprints" in man:
+            # Solid parts with a passable gap between them; "footprint" is their overall base.
+            items["footprint"] = "Rect2(%d, %d, %d, %d)" % tuple(int(round(v)) for v in rect_union(man["footprints"]))
+            items["footprints"] = "[%s]" % ", ".join("Rect2(%d, %d, %d, %d)" % tuple(int(round(v)) for v in r)
+                                                    for r in man["footprints"])
+        elif "footprint" in man:
             items["footprint"] = "Rect2(%d, %d, %d, %d)" % tuple(int(round(v)) for v in man["footprint"])
         if man.get("states"):
             items["states"] = "true"
         if "hub" in man:
-            items["hub"] = "Vector2(%d, %d)" % tuple(int(round(v)) for v in man["hub"])
+            # Odd-sized sails centre on a half pixel; keep the exact value.
+            items["hub"] = "Vector2(%s, %s)" % tuple("%g" % float(v) for v in man["hub"])
             for key, name in (("blades", "_blades.png"), ("blades_burnt", "_blades_burnt.png")):
                 if os.path.exists(os.path.join(VALLEY, did + name)):
                     items[key] = 'VALLEY_DIR + "%s%s"' % (did, name)
         for key, value in items.items():
-            pat = r'"%s": (?:VALLEY_DIR \+ "[^"]*"|Rect2\([^)]*\)|Vector2\([^)]*\)|true|false)' % key
+            pat = r'"%s": (?:VALLEY_DIR \+ "[^"]*"|Rect2\([^)]*\)|Vector2\([^)]*\)|true|false|\[[^\]]*\])' % key
             item = '"%s": %s' % (key, value)
             body = re.sub(pat, item, body) if re.search(pat, body) else body + ", " + item
         reps.append((start + e.start(2), start + e.end(2), body))
@@ -873,7 +974,8 @@ def main():
         render(t, True, args.manifest_dir).convert("RGB").save(os.path.join(args.dry_run, f"layout_{tid}_after.png"))
     render_overview(results, ctx["region"]).convert("RGB").save(os.path.join(args.dry_run, "layout_overview.png"))
     print("\ncross-town footprint collisions:", cross_town_hits(results) or "none")
-    json.dump({tid: {"sy": t.sy, "stats": t.stats(), "cover": round(t.mean_coverage(), 4),
+    json.dump({tid: {"sx": round(t.sx, 2), "sy": t.sy, "stats": t.stats(), "cover": round(t.mean_coverage(), 4),
+                     "road_hits": t.road_hits(), "off_ground": t.off_ground_points(),
                      "offsets": [[b.order, round(b.x), round(b.y)] for b in t.buildings]}
                for tid, t in results.items()},
               open(os.path.join(args.dry_run, "layout_summary.json"), "w"), indent=1)
