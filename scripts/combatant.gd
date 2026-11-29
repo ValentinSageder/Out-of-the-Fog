@@ -178,7 +178,7 @@ func _get_nearby_actor_separation(focus_target: Node2D = null) -> Vector2:
 	var separation := Vector2.ZERO
 	for hit in get_world_2d().direct_space_state.intersect_shape(_collision_perception_query, 16):
 		var collider := hit.get("collider") as Node2D
-		if collider == null or collider == self or not (collider is CharacterBody2D):
+		if collider == null or not is_instance_valid(collider) or collider == self:
 			continue
 		var away := global_position - collider.global_position
 		var distance := away.length()
@@ -335,16 +335,15 @@ func _get_body_collision_shape_node() -> CollisionShape2D:
 	if preferred != null and not preferred.disabled and preferred.shape != null:
 		return preferred
 	for child: Node in get_children():
-		if child is CollisionShape2D:
-			var shape_node := child as CollisionShape2D
-			if not shape_node.disabled and shape_node.shape != null:
-				return shape_node
+		var shape_node := child as CollisionShape2D
+		if shape_node != null and not shape_node.disabled and shape_node.shape != null:
+			return shape_node
 	return null
 
 func _get_collision_exclusions(focus_target: Node2D = null) -> Array[RID]:
 	var exclusions: Array[RID] = [get_rid()]
-	if focus_target is CollisionObject2D:
-		exclusions.append((focus_target as CollisionObject2D).get_rid())
+	if focus_target != null and is_instance_valid(focus_target) and focus_target.has_method("get_rid"):
+		exclusions.append(focus_target.get_rid())
 	return exclusions
 
 func _cast_collision_ray(from_position: Vector2, to_position: Vector2, mask: int, focus_target: Node2D = null) -> Dictionary:
@@ -463,11 +462,9 @@ func take_damage(damage_info: Dictionary) -> int:
 	emit_signal("health_changed", current_health, current_max_health)
 	_update_healthbar(true)
 
-	if source is Combatant:
-		var combat_source: Combatant = source as Combatant
-		if combat_source != null:
-			combat_source._emit_damage_dealt(self, mitigated, is_crit)
-	elif source != null and source.has_signal("damage_dealt"):
+	if source != null and is_instance_valid(source) and source.has_method("_emit_damage_dealt"):
+		source.call("_emit_damage_dealt", self, mitigated, is_crit)
+	elif source != null and is_instance_valid(source) and source.has_signal("damage_dealt"):
 		source.emit_signal("damage_dealt", self, mitigated, is_crit)
 
 	if current_health <= 0:
@@ -525,6 +522,38 @@ func apply_lightning_paralysis(duration: float = 0.85) -> void:
 	_lightning_paralysis_timer.start(maxf(duration, remaining))
 	set_meta("weather_lightning_paralyzed", true)
 	set_physics_process(false)
+
+func apply_combat_stun(duration: float = 1.0) -> void:
+	apply_lightning_paralysis(duration)
+
+func apply_external_knockback(source: Node, knockback_strength: float) -> void:
+	_apply_knockback(source, knockback_strength)
+
+func apply_external_pull(source: Node, pull_strength: float) -> void:
+	if source == null or not is_instance_valid(source):
+		return
+	if pull_strength <= 0.0 or not is_finite(pull_strength):
+		return
+	var source_2d := source as Node2D
+	if source_2d == null:
+		return
+	var toward_source := source_2d.global_position - global_position
+	if toward_source.length_squared() <= 0.001:
+		return
+	var distance := minf(
+		minf(MAX_KNOCKBACK_DISTANCE, toward_source.length()),
+		pull_strength * (1.0 - clampf(knockback_resistance, 0.0, 0.95))
+	)
+	if distance <= 0.01:
+		return
+	var safe_distance := _get_shape_motion_clearance(
+		toward_source.normalized(),
+		distance,
+		PHYSICS_LAYERS.ACTOR_MOVEMENT_MASK,
+		source_2d
+	)
+	if safe_distance > 0.01:
+		global_position += toward_source.normalized() * safe_distance
 
 func _on_lightning_paralysis_timeout() -> void:
 	remove_meta("weather_lightning_paralyzed")
@@ -622,9 +651,7 @@ func _recalculate_stats(reset_xp_threshold: bool = false) -> void:
 	emit_signal("health_changed", current_health, current_max_health)
 
 func _apply_knockback(source: Node, knockback_strength: float) -> void:
-	if source == null:
-		return
-	if not (source is Node2D):
+	if source == null or not is_instance_valid(source):
 		return
 	if knockback_strength <= 0.0 or not is_finite(knockback_strength):
 		return

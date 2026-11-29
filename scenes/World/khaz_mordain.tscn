@@ -24,7 +24,7 @@ tile_set = ExtResource("2_tileset")
 position = Vector2(560, 600)
 
 [node name="khaz_camera" type="Camera2D" parent="ysort/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 limit_left = 0
 limit_top = 0
 limit_right = 1120

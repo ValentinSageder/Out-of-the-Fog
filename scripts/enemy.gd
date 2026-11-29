@@ -1,5 +1,7 @@
 extends "res://scripts/combatant.gd"
 
+const ANCIENT_MONSTER_RING_DROP_CHANCE := 0.00005
+
 signal storm_slime_third_jump(world_position: Vector2, lightning_radius: float)
 
 const SLIME_NIGHT_LIGHT_RADIUS := 132.0
@@ -10,6 +12,9 @@ const SLIME_TORCH_SPEED_MULTIPLIER := 0.78
 const SLIME_TORCH_DAMAGE_MULTIPLIER := 0.72
 const SLIME_TORCH_QUERY_INTERVAL := 0.12
 const WINDY_SLIME_ATTACK_RANGE_MULTIPLIER := 1.15
+const STORM_SLIME_SPRITE_SHEET: Texture2D = preload("res://art/special slimes/generated/electro_slime.png")
+const STORM_SLIME_FRAME_SIZE := Vector2(32.0, 32.0)
+const STORM_SLIME_SPRITE_COLUMNS := 7
 
 @export var attack_range: float = 24.0
 @export var detection_layer_mask: int = PHYSICS_LAYERS.PLAYER
@@ -64,6 +69,7 @@ var _body_glow: Sprite2D
 var _body_glow_texture: Texture2D
 static var _night_light_texture_cache: Dictionary = {}
 static var _shared_body_glow_texture: Texture2D
+static var _storm_slime_frames_cache: SpriteFrames
 var _player_inside_detection: bool = false
 var _remembered_player: Node2D
 var _player_visible: bool = false
@@ -180,7 +186,9 @@ func _physics_process(delta: float) -> void:
 	var target_is_player := active_target == player
 
 	var effective_attack_range := _get_effective_attack_range()
-	if distance > effective_attack_range or not target_can_be_attacked or (target_is_player and not player_in_attack_zone and distance > effective_attack_range):
+	# A committed dash must finish even after it reaches melee range. This keeps
+	# timed Electro-Slime dashes readable instead of turning into a stationary hit.
+	if _dash_time_left > 0.0 or distance > effective_attack_range or not target_can_be_attacked or (target_is_player and not player_in_attack_zone and distance > effective_attack_range):
 		if distance <= 9.0:
 			velocity = Vector2.ZERO
 			_play_idle_animation()
@@ -206,9 +214,16 @@ func _update_player_awareness(now: float) -> void:
 	_player_visible = false
 	if _remembered_player != null and (not is_instance_valid(_remembered_player) or (_remembered_player.has_method("is_alive") and not _remembered_player.is_alive())):
 		_remembered_player = null
+	if _should_ignore_player_due_to_monster_ring(player):
+		_remembered_player = null
+		_last_seen_player_at = -INF
+		_search_until = -INF
+		_search_point = Vector2.ZERO
+		return
 	if _player_inside_detection and player != null and is_instance_valid(player):
 		_remembered_player = player
-		if _is_world_segment_clear(global_position, player.global_position, player):
+		var player_hidden := player.has_method("is_hidden_by_bracelet") and bool(player.call("is_hidden_by_bracelet"))
+		if not player_hidden and _is_world_segment_clear(global_position, player.global_position, player):
 			_player_visible = true
 			_last_seen_player_position = player.global_position
 			_last_seen_player_at = now
@@ -282,25 +297,56 @@ func _try_start_dash(direction: Vector2, delta: float) -> void:
 func _draw() -> void:
 	if not show_fight_ring or _fight_ring_broken:
 		return
-	# The green sector grows as the player keeps attacking; at full charge the ring breaks.
-	draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 56, ring_black_color, ring_width, true)
-	var half_arc: float = TAU * _fight_ring_charge * 0.5
-	var start_angle: float = _safe_sector_center - half_arc
-	var end_angle: float = _safe_sector_center + half_arc
-	_draw_wrapped_arc(start_angle, end_angle, ring_green_color)
+	_draw_quadrant_fight_ring()
 
-func _draw_wrapped_arc(start_angle: float, end_angle: float, color: Color) -> void:
-	var s: float = wrapf(start_angle, 0.0, TAU)
-	var e: float = wrapf(end_angle, 0.0, TAU)
-	if s <= e:
-		draw_arc(Vector2.ZERO, ring_radius, s, e, 28, color, ring_width, true)
-	else:
-		draw_arc(Vector2.ZERO, ring_radius, s, TAU, 28, color, ring_width, true)
-		draw_arc(Vector2.ZERO, ring_radius, 0.0, e, 28, color, ring_width, true)
+func _draw_quadrant_fight_ring() -> void:
+	# Six separated filled segments: a soft graphite fill with a pale steel edge,
+	# plus one vivid green active segment. It works for every enemy, not just
+	# electro slimes.
+	var segment_angle := TAU / 6.0
+	var gap := deg_to_rad(5.0)
+	var first_start := _safe_sector_center - (segment_angle * 0.5)
+	for part in range(6):
+		var start_angle := first_start + (segment_angle * float(part)) + (gap * 0.5)
+		var end_angle := first_start + (segment_angle * float(part + 1)) - (gap * 0.5)
+		var active_segment := part == 0
+		_draw_ring_quarter(start_angle, end_angle, active_segment)
+
+func _draw_ring_quarter(start_angle: float, end_angle: float, active_segment: bool) -> void:
+	var outer_radius := ring_radius + (ring_width * 0.5)
+	var inner_radius := maxf(1.0, ring_radius - (ring_width * 0.5))
+	if active_segment:
+		# Wide transparent strokes form the compact neon bloom behind the green
+		# panel without hiding the sharp pixel-friendly outline.
+		draw_arc(Vector2.ZERO, ring_radius, start_angle, end_angle, 28, Color(0.12, 1.0, 0.20, 0.10), ring_width + 14.0, true)
+		draw_arc(Vector2.ZERO, ring_radius, start_angle, end_angle, 28, Color(0.18, 1.0, 0.26, 0.20), ring_width + 7.0, true)
+	var fill_color := Color(0.14, 1.0, 0.25, 0.96) if active_segment else Color(0.12, 0.14, 0.18, 0.94)
+	var outline_color := Color(0.48, 1.0, 0.58, 0.98) if active_segment else Color(0.58, 0.62, 0.72, 0.94)
+	var polygon := _make_ring_quarter_polygon(inner_radius, outer_radius, start_angle, end_angle, 12)
+	draw_colored_polygon(polygon, fill_color)
+	var outline := polygon.duplicate()
+	outline.append(polygon[0])
+	draw_polyline(outline, outline_color, 1.5, true)
+
+func _make_ring_quarter_polygon(inner_radius: float, outer_radius: float, start_angle: float, end_angle: float, segments: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for index in range(segments + 1):
+		var progress := float(index) / float(segments)
+		var angle := lerpf(start_angle, end_angle, progress)
+		points.append(Vector2(cos(angle), sin(angle)) * outer_radius)
+	for index in range(segments, -1, -1):
+		var progress := float(index) / float(segments)
+		var angle := lerpf(start_angle, end_angle, progress)
+		points.append(Vector2(cos(angle), sin(angle)) * inner_radius)
+	return points
 
 func _roll_safe_sector() -> void:
-	var delta_angle: float = deg_to_rad(_zone_rng.randf_range(30.0, 330.0))
-	_safe_sector_center = wrapf(_safe_sector_center + delta_angle, 0.0, TAU)
+	if enforce_safe_sector_hits:
+		# Lock the vulnerable side to one of six readable ring segments.
+		_safe_sector_center = float(_zone_rng.randi_range(0, 5)) * (TAU / 6.0)
+	else:
+		var delta_angle: float = deg_to_rad(_zone_rng.randf_range(30.0, 330.0))
+		_safe_sector_center = wrapf(_safe_sector_center + delta_angle, 0.0, TAU)
 	queue_redraw()
 
 func set_fight_ring_visible(visible_flag: bool) -> void:
@@ -316,12 +362,14 @@ func _is_position_in_safe_sector(world_pos: Vector2) -> bool:
 	var angle: float = wrapf(dir.angle(), -PI, PI)
 	var center: float = wrapf(_safe_sector_center, -PI, PI)
 	var delta: float = wrapf(angle - center, -PI, PI)
-	var half_arc: float = TAU * _fight_ring_charge * 0.5
+	var half_arc: float = TAU * (safe_sector_ratio if enforce_safe_sector_hits else _fight_ring_charge) * 0.5
 	return abs(delta) <= half_arc
 
 func take_damage(damage_info: Dictionary) -> int:
 	var source: Node = damage_info.get("source", null)
 	var source_is_player: bool = source != null and source.has_method("get_team") and source.get_team() == &"player"
+	if source_is_player and source.has_method("provoke_monster_with_ring"):
+		source.call("provoke_monster_with_ring", self)
 	if enforce_safe_sector_hits and source != null and source.has_method("get_team") and source.get_team() == &"player":
 		var source_2d: Node2D = source as Node2D
 		if source_2d == null:
@@ -346,13 +394,21 @@ func take_damage(damage_info: Dictionary) -> int:
 		)
 	var dealt: int = super.take_damage(adjusted_info)
 	if source_is_player and dealt > 0:
-		if source is Node2D:
-			_notice_player_position(source as Node2D)
+		var source_2d := source as Node2D
+		if source_2d != null and is_instance_valid(source_2d):
+			_notice_player_position(source_2d)
 		_charge_fight_ring()
 		if not _fight_ring_broken:
 			# Always rotate on successful player hits while the ring is still active.
 			_roll_safe_sector()
 	return dealt
+
+func _should_ignore_player_due_to_monster_ring(target: Node) -> bool:
+	if target == null or not is_instance_valid(target):
+		return false
+	if not target.has_method("is_ancient_monster_ring_active") or not bool(target.call("is_ancient_monster_ring_active")):
+		return false
+	return not target.has_method("has_monster_ring_provoked") or not bool(target.call("has_monster_ring_provoked", self))
 
 func _charge_fight_ring() -> void:
 	if _fight_ring_broken:
@@ -689,6 +745,10 @@ func _get_anim_sprite() -> AnimatedSprite2D:
 func _try_attack_target(target: Node2D) -> void:
 	if target == null or not is_instance_valid(target):
 		return
+	if target == player and _should_ignore_player_due_to_monster_ring(target):
+		return
+	if target.has_method("is_hidden_by_bracelet") and bool(target.call("is_hidden_by_bracelet")):
+		return
 	if not _attack_timer.is_stopped():
 		return
 
@@ -810,8 +870,47 @@ func activate_storm_slime() -> void:
 	_storm_slime_empowered = true
 	_storm_slime_jump_count = 0
 	_storm_slime_last_frame = -1
+	_apply_storm_slime_sprite_sheet()
 	scale *= 1.35
 	set_meta("storm_slime_empowered", true)
+
+func _apply_storm_slime_sprite_sheet() -> void:
+	var sprite := _get_anim_sprite()
+	if sprite == null:
+		return
+	if _storm_slime_frames_cache == null:
+		_storm_slime_frames_cache = _build_storm_slime_sprite_frames()
+	sprite.sprite_frames = _storm_slime_frames_cache
+	# The supplied sheet uses 32 px cells, while the regular slime art uses
+	# 64 px cells. Keep the lightning variant equally readable in combat.
+	sprite.scale = Vector2(2.0, 2.0)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.flip_h = false
+	sprite.play(&"Idle")
+	_align_slime_combat_hitboxes_to_visual_scale(2.0)
+
+static func _build_storm_slime_sprite_frames() -> SpriteFrames:
+	var frames := SpriteFrames.new()
+	_add_storm_slime_animation(frames, &"Idle", 0, 0, 4, 7.0, true)
+	_add_storm_slime_animation(frames, &"walk_front", 1, 0, 4, 9.0, true)
+	_add_storm_slime_animation(frames, &"walk_side", 2, 0, 4, 9.0, true)
+	_add_storm_slime_animation(frames, &"walk_back", 3, 0, 4, 9.0, true)
+	_add_storm_slime_animation(frames, &"attack", 8, 0, 7, 11.0, false)
+	_add_storm_slime_animation(frames, &"death", 11, 0, 7, 10.0, false)
+	return frames
+
+static func _add_storm_slime_animation(frames: SpriteFrames, animation_name: StringName, row: int, first_column: int, frame_count: int, speed: float, loop: bool) -> void:
+	frames.add_animation(animation_name)
+	frames.set_animation_speed(animation_name, speed)
+	frames.set_animation_loop(animation_name, loop)
+	for column in range(first_column, first_column + frame_count):
+		var atlas_frame := AtlasTexture.new()
+		atlas_frame.atlas = STORM_SLIME_SPRITE_SHEET
+		atlas_frame.region = Rect2(
+			Vector2(float(column % STORM_SLIME_SPRITE_COLUMNS), float(row)) * STORM_SLIME_FRAME_SIZE,
+			STORM_SLIME_FRAME_SIZE
+		)
+		frames.add_frame(animation_name, atlas_frame)
 
 func _update_storm_slime_jumps() -> void:
 	if not _storm_slime_empowered or not alive:
@@ -852,6 +951,14 @@ func _try_grant_slime_accessory_drop(killer: Node) -> void:
 	elif drop_roll <= 0.075:
 		killer.call("add_inventory_loot", "ooze_amulet", 1)
 
+func _try_grant_ancient_monster_ring_drop(killer: Node) -> void:
+	if killer == null or not killer.has_method("add_inventory_loot"):
+		return
+	if killer.has_method("has_ancient_monster_ring") and bool(killer.call("has_ancient_monster_ring")):
+		return
+	if _zone_rng.randf() <= ANCIENT_MONSTER_RING_DROP_CHANCE:
+		killer.call("add_inventory_loot", "ancient_monster_ring", 1)
+
 func _on_died(killer: Node) -> void:
 	if team_tag == &"enemy" and killer != null and killer.has_method("get_team") and killer.get_team() == &"player":
 		global.tutorial_slime_killed = true
@@ -859,8 +966,12 @@ func _on_died(killer: Node) -> void:
 			killer.call("register_normal_slime_kill", 1)
 		if bool(get_meta("rift_enemy", false)) and killer.has_method("register_rift_enemy_kill"):
 			killer.call("register_rift_enemy_kill", self)
+		_try_grant_ancient_monster_ring_drop(killer)
 		_try_grant_slime_accessory_drop(killer)
 	velocity = Vector2.ZERO
+	# No dead enemy needs a physics tick. Besides avoiding needless pathfinding,
+	# this prevents iOS from inspecting a body while its death callback removes it.
+	set_physics_process(false)
 	var sprite := _get_anim_sprite()
 	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"death"):
 		sprite.play(&"death")

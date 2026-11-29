@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="TileSet" path="res://art/tilesets/wheat_spritecook_tileset.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/growing_wheat_layer.gd" id="2"]
+
+[node name="GrowingWheatSpriteCook" type="TileMapLayer"]
+texture_filter = 1
+tile_set = ExtResource("1")
+script = ExtResource("2")

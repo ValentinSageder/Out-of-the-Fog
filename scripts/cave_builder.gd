@@ -30,7 +30,7 @@ func _spawn_player() -> void:
 	(ysort if ysort != null else self).add_child(_player)
 	var camera := Camera2D.new()
 	camera.name = "CaveCamera"
-	camera.zoom = Vector2(1.5, 1.5)
+	camera.zoom = Vector2(2.25, 2.25)
 	camera.limit_left = -120
 	camera.limit_top = -80
 	camera.limit_right = 1100
@@ -91,9 +91,9 @@ func _on_foggy_valley_teleporter_entered(body: Node2D) -> void:
 	var transition := SCENE_TRANSITION_SCRIPT.new()
 	get_tree().root.add_child(transition)
 	if transition.has_method("start"):
-		transition.start("res://scenes/World/path_1.tscn")
+		transition.start("res://scenes/World/World.tscn")
 	else:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/World/World.tscn")
 
 func _play_fog_escape_cutscene() -> void:
 	if _player == null or not is_instance_valid(_player):

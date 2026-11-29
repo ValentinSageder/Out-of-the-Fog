@@ -15,8 +15,7 @@ const MANUAL_COLLISION_TILEMAPS := [
 ]
 
 const MANUAL_WALL_SCENES := [
-	"res://scenes/World/path_1.tscn",
-	"res://scenes/World/forrest.tscn",
+	"res://scenes/World/World.tscn",
 	"res://scenes/dungeon_1.tscn",
 	"res://scenes/dungeon_1_etage_x.tscn",
 ]

@@ -72,7 +72,7 @@ void fragment() {
 	float player_dist = distance(uv, player_screen_uv);
 	float player_mask = 1.0 - smoothstep(player_light_radius, player_light_radius + player_light_softness, player_dist);
 	float player_light_mix = clamp(player_mask * player_light_strength * flicker, 0.0, 1.0);
-	vec3 player_lit = mix(col, src.rgb + (player_light_color * 0.22), player_light_mix);
+	vec3 player_lit = mix(col, col + (player_light_color * 0.22), player_light_mix);
 	col = player_lit;
 
 	float edge = distance(uv, vec2(0.5));

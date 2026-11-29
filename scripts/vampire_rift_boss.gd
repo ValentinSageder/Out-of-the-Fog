@@ -2,6 +2,9 @@ extends "res://scripts/enemy.gd"
 
 signal encounter_finished(victory: bool, tier: int)
 
+const BOSS_SFX := preload("res://scripts/boss_sfx.gd")
+const BOSS_PRIMARY_ATTACK_SFX := preload("res://music/sfx/boss_primary_attack.wav")
+const BOSS_AOE_SFX := preload("res://music/sfx/boss_aoe_cast.wav")
 const FRAME_SIZE := Vector2(64.0, 64.0)
 const BOSS_NAMES: Array[String] = [
 	"Taro des 2. Ranges",
@@ -38,10 +41,13 @@ var _boss_label: Label
 var _boss_bar: ProgressBar
 var _phase_label: Label
 var _local_rng := RandomNumberGenerator.new()
+var _boss_primary_sfx_player: AudioStreamPlayer
+var _boss_aoe_sfx_player: AudioStreamPlayer
 
 func _ready() -> void:
 	_install_vampire_frames()
 	super._ready()
+	_setup_boss_sfx()
 	_local_rng.randomize()
 	_apply_boss_profile()
 	_setup_boss_ui()
@@ -189,6 +195,27 @@ func _resolve_player_reference() -> void:
 	if candidate != null:
 		player = candidate
 
+func _try_attack_target(target: Node2D) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if target.has_method("is_hidden_by_bracelet") and bool(target.call("is_hidden_by_bracelet")):
+		return
+	if _attack_timer == null or not _attack_timer.is_stopped():
+		return
+	var sprite := _get_anim_sprite()
+	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"attack"):
+		sprite.play(&"attack")
+	_play_boss_primary_sfx()
+	if target.has_method("take_torch_damage"):
+		var torch_damage := maxi(1, int(round(float(current_attack) * 0.60 * _get_torch_damage_multiplier())))
+		target.call("take_torch_damage", torch_damage)
+		_attack_timer.start()
+		return
+	if not target.has_method("take_damage"):
+		return
+	target.take_damage(make_damage_payload(target, 0, 0.0))
+	_attack_timer.start()
+
 func _update_phase() -> void:
 	var next_phase := 1
 	if current_health <= int(current_max_health * 0.35):
@@ -208,6 +235,7 @@ func _cast_tier_ability() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_ability_cooldown = maxf(2.2, 5.4 - (float(boss_tier) * 0.72) - (float(_phase - 1) * 0.42))
+	_play_boss_aoe_sfx()
 	var target_position := player.global_position
 	match boss_tier:
 		1:
@@ -268,6 +296,16 @@ func _cast_vengeance_burst(target_position: Vector2, radius: float, delay: float
 		fill.queue_free()
 	_active_rites = maxi(0, _active_rites - 1)
 	_casting = _active_rites > 0
+
+func _setup_boss_sfx() -> void:
+	_boss_primary_sfx_player = BOSS_SFX.create_player(self, BOSS_PRIMARY_ATTACK_SFX, "RiftBossPrimaryAttackSFX", -5.5)
+	_boss_aoe_sfx_player = BOSS_SFX.create_player(self, BOSS_AOE_SFX, "RiftBossAoeSFX", -7.0)
+
+func _play_boss_primary_sfx() -> void:
+	BOSS_SFX.play(_boss_primary_sfx_player, 0.92 + float(boss_tier) * 0.05, -5.5)
+
+func _play_boss_aoe_sfx() -> void:
+	BOSS_SFX.play(_boss_aoe_sfx_player, 0.86 + float(boss_tier) * 0.05, -7.0)
 
 func _mist_shift() -> void:
 	if player == null or not is_instance_valid(player):

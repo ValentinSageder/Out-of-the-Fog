@@ -1,0 +1,87 @@
+[gd_scene load_steps=13 format=3 uid="uid://r03quak1w6ni"]
+
+[ext_resource type="Texture2D" uid="uid://6hiq0x6mjiv0" path="res://art/Eye of the fog.png" id="1_nkc4e"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uw2q6"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xr858"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gesmj"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dfs05"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ukaa4"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k37u5"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7jm06"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_64yq6"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t5fia"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s4ji5"]
+atlas = ExtResource("1_nkc4e")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_tc580"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uw2q6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xr858")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gesmj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dfs05")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ukaa4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k37u5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7jm06")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_64yq6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t5fia")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s4ji5")
+}],
+"loop": true,
+"name": &"default",
+"speed": 16.0
+}]
+
+[node name="fog_eye" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_tc580")
+frame_progress = 0.124029815

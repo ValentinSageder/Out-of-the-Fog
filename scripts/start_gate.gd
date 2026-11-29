@@ -1,6 +1,6 @@
 extends Control
 
-const GAME_SCENE_PATH := "res://scenes/World/forrest.tscn"
+const GAME_SCENE_PATH := "res://scenes/World/World.tscn"
 const DEFAULT_PORT := 24567
 const NAME_MIN_LEN := 3
 const NAME_MAX_LEN := 16
@@ -14,11 +14,59 @@ const CLASS_LABELS := {
 const WEBSOCKET_SCHEME := "ws://"
 const SECURE_WEBSOCKET_SCHEME := "wss://"
 const PUBLIC_LOBBY_REFRESH_SECONDS := 12.0
-const START_MENU_BG_IMAGE_PATH := "res://art/ui/start_menu_forest_pixel.png"
+const START_MENU_BG_IMAGE_PATH := "res://art/ui/generated/dungeon_menu_morning_forest.png"
+const LANGUAGE_SETTINGS_PATH := "user://language.cfg"
 const BUTTON_RIPPLE_SCRIPT := preload("res://scripts/button_ripple.gd")
 const MAGIC_TITLE_FONT := preload("res://art/fonts/EagleLake-Regular.ttf")
+const INTRO_FOG_SHADER := preload("res://shaders/intro_fog.gdshader")
+const INTRO_LOGO_FRAMES := [
+	preload("res://art/ui/generated/opening_logo_frames/frame_00.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_01.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_02.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_03.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_04.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_05.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_06.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_07.png"),
+	preload("res://art/ui/generated/opening_logo_frames/frame_08.png"),
+]
+const MENU_COPY := {
+	"en": {
+		"title": "Out of the Fog",
+		"name_label": "GAMERTAG",
+		"name_placeholder": "player_name",
+		"start_game": "›  START GAME",
+		"start_tooltip": "Enter the realm with this hero.",
+		"new_game": "NEW GAME",
+		"new_game_tooltip": "Reset all saved adventure progress.",
+		"language_button": "DEUTSCH / [ENGLISH]",
+		"language_tooltip": "Current language: English. Click to switch to German.",
+		"invalid_name": "Invalid Gamertag. Use 3-16 chars: A-Z, 0-9, _",
+		"new_game_created": "New game created. Choose a Gamertag to continue.",
+		"multiplayer_removed": "Multiplayer removed. Use Start Game.",
+	},
+	"de": {
+		"title": "Aus dem Nebel heraus",
+		"name_label": "SPIELERNAME",
+		"name_placeholder": "spielername",
+		"start_game": "›  SPIEL STARTEN",
+		"start_tooltip": "Betritt das Reich mit diesem Helden.",
+		"new_game": "NEUES SPIEL",
+		"new_game_tooltip": "Setzt den gesamten Abenteuerfortschritt zurück.",
+		"language_button": "[DEUTSCH] / ENGLISH",
+		"language_tooltip": "Aktuelle Sprache: Deutsch. Klicken, um zu Englisch zu wechseln.",
+		"invalid_name": "Ungültiger Spielername. Nutze 3–16 Zeichen: A–Z, 0–9, _",
+		"new_game_created": "Neues Spiel erstellt. Wähle einen Spielernamen, um fortzufahren.",
+		"multiplayer_removed": "Mehrspieler wurde entfernt. Nutze Spiel starten.",
+	},
+}
 
 var _name_input: LineEdit
+var _title_label: Label
+var _name_label: Label
+var _play_button: Button
+var _new_game_button: Button
+var _language_button: Button
 var _class_select: OptionButton
 var _server_name_input: LineEdit
 var _public_host_input: LineEdit
@@ -37,10 +85,76 @@ var _directory_resolve_request: HTTPRequest
 var _directory_refresh_timer: Timer
 var _public_lobbies: Array[Dictionary] = []
 var _pending_public_join_id := ""
+var _language_code := "en"
+var _status_message_key := ""
+var _rain_intro: Control
 
 func _ready() -> void:
+	_load_language_preference()
 	_build_ui()
 	_fill_from_profile()
+	_play_rain_intro()
+
+func _play_rain_intro() -> void:
+	# A short shader-driven fog reveal gives the title screen a calm opening
+	# without delaying input once the menu is revealed.
+	_rain_intro = Control.new()
+	_rain_intro.name = "RainIntro"
+	_rain_intro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rain_intro.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rain_intro.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_rain_intro)
+
+	var darkness := ColorRect.new()
+	darkness.set_anchors_preset(Control.PRESET_FULL_RECT)
+	darkness.color = Color(0.012, 0.022, 0.05, 0.88)
+	darkness.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rain_intro.add_child(darkness)
+	var fog_layer := ColorRect.new()
+	fog_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fog_layer.color = Color.WHITE
+	fog_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fog_material := ShaderMaterial.new()
+	fog_material.shader = INTRO_FOG_SHADER
+	fog_layer.material = fog_material
+	_rain_intro.add_child(fog_layer)
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x < 1.0 or viewport_size.y < 1.0:
+		viewport_size = Vector2(1920.0, 1080.0)
+	var logo_frames := SpriteFrames.new()
+	logo_frames.set_animation_speed(&"default", 10.0)
+	logo_frames.set_animation_loop(&"default", false)
+	for logo_frame in INTRO_LOGO_FRAMES:
+		logo_frames.add_frame(&"default", logo_frame)
+	var animated_logo := AnimatedSprite2D.new()
+	animated_logo.sprite_frames = logo_frames
+	animated_logo.animation = &"default"
+	animated_logo.position = viewport_size * 0.5 + Vector2(0.0, -74.0)
+	animated_logo.scale = Vector2(3.2, 3.2)
+	animated_logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	animated_logo.play()
+	animated_logo.z_index = 1
+	_rain_intro.add_child(animated_logo)
+	var intro_label := Label.new()
+	intro_label.set_anchors_preset(Control.PRESET_CENTER)
+	intro_label.offset_left = -220.0
+	intro_label.offset_right = 220.0
+	intro_label.offset_top = 38.0
+	intro_label.offset_bottom = 98.0
+	intro_label.text = "THE FOG STIRS"
+	intro_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	intro_label.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	intro_label.add_theme_font_size_override("font_size", 30)
+	intro_label.add_theme_color_override("font_color", Color(0.78, 0.88, 0.96, 0.78))
+	intro_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rain_intro.add_child(intro_label)
+	await get_tree().create_timer(1.65).timeout
+	if _rain_intro == null or not is_instance_valid(_rain_intro):
+		return
+	var fade := _rain_intro.create_tween()
+	fade.tween_property(_rain_intro, "modulate:a", 0.0, 0.48)
+	fade.tween_callback(_rain_intro.queue_free)
 
 func _build_ui() -> void:
 	anchor_right = 1.0
@@ -76,17 +190,17 @@ func _build_ui() -> void:
 	root.add_theme_constant_override("separation", 12)
 	add_child(root)
 
-	var title := Label.new()
-	title.text = "Out of the Fog"
-	title.add_theme_font_override("font", MAGIC_TITLE_FONT)
-	title.add_theme_font_size_override("font_size", 45)
-	title.add_theme_color_override("font_color", Color(0.84, 0.85, 0.81, 1.0))
-	title.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.04, 0.92))
-	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
-	title.add_theme_constant_override("outline_size", 4)
-	title.add_theme_constant_override("shadow_offset_x", 4)
-	title.add_theme_constant_override("shadow_offset_y", 5)
-	root.add_child(title)
+	_title_label = Label.new()
+	_title_label.name = "Title"
+	_title_label.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	_title_label.add_theme_font_size_override("font_size", 45)
+	_title_label.add_theme_color_override("font_color", Color(0.84, 0.85, 0.81, 1.0))
+	_title_label.add_theme_color_override("font_outline_color", Color(0.015, 0.02, 0.04, 0.92))
+	_title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	_title_label.add_theme_constant_override("outline_size", 4)
+	_title_label.add_theme_constant_override("shadow_offset_x", 4)
+	_title_label.add_theme_constant_override("shadow_offset_y", 5)
+	root.add_child(_title_label)
 
 	var field_style := StyleBoxFlat.new()
 	field_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
@@ -106,15 +220,15 @@ func _build_ui() -> void:
 	field_focus_style.content_margin_top = 7.0
 	field_focus_style.content_margin_bottom = 6.0
 
-	var name_label := Label.new()
-	name_label.text = "GAMERTAG"
-	name_label.add_theme_font_override("font", pixel_font)
-	name_label.add_theme_font_size_override("font_size", 11)
-	name_label.add_theme_color_override("font_color", Color(0.61, 0.64, 0.65, 1.0))
-	root.add_child(name_label)
+	_name_label = Label.new()
+	_name_label.name = "NameLabel"
+	_name_label.add_theme_font_override("font", pixel_font)
+	_name_label.add_theme_font_size_override("font_size", 11)
+	_name_label.add_theme_color_override("font_color", Color(0.61, 0.64, 0.65, 1.0))
+	root.add_child(_name_label)
 
 	_name_input = LineEdit.new()
-	_name_input.placeholder_text = "player_name"
+	_name_input.name = "NameInput"
 	_name_input.custom_minimum_size = Vector2(0.0, 38.0)
 	_name_input.max_length = NAME_MAX_LEN
 	_name_input.caret_blink = true
@@ -141,43 +255,41 @@ func _build_ui() -> void:
 	menu_pressed.border_width_left = 2
 	menu_pressed.content_margin_left = 8.0
 
-	var play_btn := Button.new()
-	play_btn.text = "›  START GAME"
-	play_btn.tooltip_text = "Enter the realm with this hero."
-	play_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	play_btn.custom_minimum_size = Vector2(0.0, 40.0)
-	play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	play_btn.add_theme_stylebox_override("normal", menu_normal)
-	play_btn.add_theme_stylebox_override("hover", menu_hover)
-	play_btn.add_theme_stylebox_override("pressed", menu_pressed)
-	play_btn.add_theme_stylebox_override("focus", menu_hover)
-	play_btn.add_theme_font_override("font", MAGIC_TITLE_FONT)
-	play_btn.add_theme_font_size_override("font_size", 17)
-	play_btn.add_theme_color_override("font_color", Color(0.31, 0.74, 0.22, 1.0))
-	play_btn.add_theme_color_override("font_hover_color", Color(0.49, 0.92, 0.36, 1.0))
-	play_btn.add_theme_color_override("font_focus_color", Color(0.49, 0.92, 0.36, 1.0))
-	play_btn.add_theme_color_override("font_pressed_color", Color(0.67, 0.96, 0.54, 1.0))
-	_install_main_menu_button_ripple(play_btn)
-	play_btn.pressed.connect(_on_start_offline_pressed)
-	root.add_child(play_btn)
+	_play_button = Button.new()
+	_play_button.name = "StartGameButton"
+	_play_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_play_button.custom_minimum_size = Vector2(0.0, 40.0)
+	_play_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_play_button.add_theme_stylebox_override("normal", menu_normal)
+	_play_button.add_theme_stylebox_override("hover", menu_hover)
+	_play_button.add_theme_stylebox_override("pressed", menu_pressed)
+	_play_button.add_theme_stylebox_override("focus", menu_hover)
+	_play_button.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	_play_button.add_theme_font_size_override("font_size", 17)
+	_play_button.add_theme_color_override("font_color", Color(0.31, 0.74, 0.22, 1.0))
+	_play_button.add_theme_color_override("font_hover_color", Color(0.49, 0.92, 0.36, 1.0))
+	_play_button.add_theme_color_override("font_focus_color", Color(0.49, 0.92, 0.36, 1.0))
+	_play_button.add_theme_color_override("font_pressed_color", Color(0.67, 0.96, 0.54, 1.0))
+	_install_main_menu_button_ripple(_play_button)
+	_play_button.pressed.connect(_on_start_offline_pressed)
+	root.add_child(_play_button)
 
-	var new_game_btn := Button.new()
-	new_game_btn.text = "NEW GAME"
-	new_game_btn.tooltip_text = "Reset all saved adventure progress."
-	new_game_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	new_game_btn.custom_minimum_size = Vector2(0.0, 34.0)
-	new_game_btn.add_theme_stylebox_override("normal", menu_normal)
-	new_game_btn.add_theme_stylebox_override("hover", menu_hover)
-	new_game_btn.add_theme_stylebox_override("pressed", menu_pressed)
-	new_game_btn.add_theme_stylebox_override("focus", menu_hover)
-	new_game_btn.add_theme_font_override("font", MAGIC_TITLE_FONT)
-	new_game_btn.add_theme_font_size_override("font_size", 16)
-	new_game_btn.add_theme_color_override("font_color", Color(0.51, 0.54, 0.56, 1.0))
-	new_game_btn.add_theme_color_override("font_hover_color", Color(0.72, 0.78, 0.72, 1.0))
-	new_game_btn.add_theme_color_override("font_focus_color", Color(0.72, 0.78, 0.72, 1.0))
-	_install_main_menu_button_ripple(new_game_btn)
-	new_game_btn.pressed.connect(_on_new_game_pressed)
-	root.add_child(new_game_btn)
+	_new_game_button = Button.new()
+	_new_game_button.name = "NewGameButton"
+	_new_game_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_new_game_button.custom_minimum_size = Vector2(0.0, 34.0)
+	_new_game_button.add_theme_stylebox_override("normal", menu_normal)
+	_new_game_button.add_theme_stylebox_override("hover", menu_hover)
+	_new_game_button.add_theme_stylebox_override("pressed", menu_pressed)
+	_new_game_button.add_theme_stylebox_override("focus", menu_hover)
+	_new_game_button.add_theme_font_override("font", MAGIC_TITLE_FONT)
+	_new_game_button.add_theme_font_size_override("font_size", 16)
+	_new_game_button.add_theme_color_override("font_color", Color(0.51, 0.54, 0.56, 1.0))
+	_new_game_button.add_theme_color_override("font_hover_color", Color(0.72, 0.78, 0.72, 1.0))
+	_new_game_button.add_theme_color_override("font_focus_color", Color(0.72, 0.78, 0.72, 1.0))
+	_install_main_menu_button_ripple(_new_game_button)
+	_new_game_button.pressed.connect(_on_new_game_pressed)
+	root.add_child(_new_game_button)
 
 	_multiplayer_note_label = Label.new()
 	_multiplayer_note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -198,9 +310,101 @@ func _build_ui() -> void:
 	_status_label.add_theme_constant_override("shadow_offset_y", 1)
 	root.add_child(_status_label)
 
+	_build_language_button(pixel_font)
+	_apply_language()
+
 	root.modulate.a = 0.0
 	create_tween().tween_property(root, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	play_btn.grab_focus()
+	_play_button.grab_focus()
+
+func _build_language_button(pixel_font: Font) -> void:
+	var normal_style := StyleBoxFlat.new()
+	normal_style.bg_color = Color(0.015, 0.025, 0.04, 0.72)
+	normal_style.border_color = Color(0.38, 0.43, 0.44, 0.78)
+	normal_style.set_border_width_all(1)
+	normal_style.set_corner_radius_all(3)
+	normal_style.content_margin_left = 12.0
+	normal_style.content_margin_right = 12.0
+
+	var hover_style := normal_style.duplicate() as StyleBoxFlat
+	hover_style.bg_color = Color(0.025, 0.05, 0.055, 0.88)
+	hover_style.border_color = Color(0.31, 0.74, 0.22, 1.0)
+
+	_language_button = Button.new()
+	_language_button.name = "LanguageButton"
+	_language_button.anchor_left = 0.76
+	_language_button.anchor_right = 0.95
+	_language_button.anchor_top = 0.055
+	_language_button.anchor_bottom = 0.11
+	_language_button.custom_minimum_size = Vector2(220.0, 38.0)
+	_language_button.add_theme_stylebox_override("normal", normal_style)
+	_language_button.add_theme_stylebox_override("hover", hover_style)
+	_language_button.add_theme_stylebox_override("pressed", hover_style)
+	_language_button.add_theme_stylebox_override("focus", hover_style)
+	_language_button.add_theme_font_override("font", pixel_font)
+	_language_button.add_theme_font_size_override("font_size", 13)
+	_language_button.add_theme_color_override("font_color", Color(0.72, 0.75, 0.73, 1.0))
+	_language_button.add_theme_color_override("font_hover_color", Color(0.49, 0.92, 0.36, 1.0))
+	_language_button.add_theme_color_override("font_focus_color", Color(0.49, 0.92, 0.36, 1.0))
+	_language_button.pressed.connect(_on_language_pressed)
+	add_child(_language_button)
+
+func _load_language_preference() -> void:
+	var default_language := "de" if TranslationServer.get_locale().to_lower().begins_with("de") else "en"
+	var config := ConfigFile.new()
+	if config.load(LANGUAGE_SETTINGS_PATH) == OK:
+		var saved_language := String(config.get_value("display", "language", default_language)).to_lower()
+		_language_code = saved_language if MENU_COPY.has(saved_language) else default_language
+	else:
+		_language_code = default_language
+	TranslationServer.set_locale(_language_code)
+
+func _save_language_preference() -> void:
+	var config := ConfigFile.new()
+	config.set_value("display", "language", _language_code)
+	config.save(LANGUAGE_SETTINGS_PATH)
+
+func _menu_text(key: String) -> String:
+	var language_copy := MENU_COPY.get(_language_code, MENU_COPY["en"]) as Dictionary
+	return String(language_copy.get(key, key))
+
+func _apply_language() -> void:
+	if _title_label != null:
+		_title_label.text = _menu_text("title")
+		_title_label.add_theme_font_size_override("font_size", 39 if _language_code == "de" else 45)
+	if _name_label != null:
+		_name_label.text = _menu_text("name_label")
+	if _name_input != null:
+		_name_input.placeholder_text = _menu_text("name_placeholder")
+	if _play_button != null:
+		_play_button.text = _menu_text("start_game")
+		_play_button.tooltip_text = _menu_text("start_tooltip")
+	if _new_game_button != null:
+		_new_game_button.text = _menu_text("new_game")
+		_new_game_button.tooltip_text = _menu_text("new_game_tooltip")
+	if _language_button != null:
+		_language_button.text = _menu_text("language_button")
+		_language_button.tooltip_text = _menu_text("language_tooltip")
+	if _status_label != null and not _status_message_key.is_empty():
+		_status_label.text = _menu_text(_status_message_key)
+
+func _set_language(language_code: String, persist := true) -> void:
+	var normalized := language_code.to_lower()
+	if not MENU_COPY.has(normalized):
+		return
+	_language_code = normalized
+	TranslationServer.set_locale(_language_code)
+	_apply_language()
+	if persist:
+		_save_language_preference()
+
+func _on_language_pressed() -> void:
+	_set_language("de" if _language_code == "en" else "en")
+
+func _set_localized_status(message_key: String) -> void:
+	_status_message_key = message_key
+	if _status_label != null:
+		_status_label.text = "" if message_key.is_empty() else _menu_text(message_key)
 
 func _on_name_submitted(_submitted_text: String) -> void:
 	_on_start_offline_pressed()
@@ -523,16 +727,41 @@ func _validate_name(name_text: String) -> bool:
 func _apply_profile_or_error() -> bool:
 	var name_text := _name_input.text.strip_edges()
 	if not _validate_name(name_text):
-		_status_label.text = "Invalid Gamertag. Use 3-16 chars: A-Z, 0-9, _"
+		_set_localized_status("invalid_name")
 		return false
 	global.set_profile(name_text, _selected_class_id())
 	if _directory_url_input != null:
 		global.set_lobby_directory_url_override(_directory_url_input.text)
-	_status_label.text = ""
+	_set_localized_status("")
 	return true
 
 func _enter_game() -> void:
-	get_tree().call_deferred("change_scene_to_file", GAME_SCENE_PATH)
+	global.dungeon1_etage_floor = 1
+	var loading_text := "Welt wird geladen" if _language_code == "de" else "Loading world"
+	if not global.begin_threaded_loading(loading_text):
+		return
+	var request_error := ResourceLoader.load_threaded_request(GAME_SCENE_PATH)
+	if request_error != OK:
+		global.cancel_threaded_loading()
+		push_error("Could not start loading the world scene (%s)." % request_error)
+		return
+	var load_status := ResourceLoader.load_threaded_get_status(GAME_SCENE_PATH)
+	while load_status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		load_status = ResourceLoader.load_threaded_get_status(GAME_SCENE_PATH)
+	if load_status != ResourceLoader.THREAD_LOAD_LOADED:
+		global.cancel_threaded_loading()
+		push_error("World scene loading failed (status %s)." % load_status)
+		return
+	var packed_world := ResourceLoader.load_threaded_get(GAME_SCENE_PATH) as PackedScene
+	if packed_world == null:
+		global.cancel_threaded_loading()
+		push_error("World scene did not load as a PackedScene.")
+		return
+	var change_error := get_tree().change_scene_to_packed(packed_world)
+	if change_error != OK:
+		global.cancel_threaded_loading()
+		push_error("Could not open the world scene (%s)." % change_error)
 
 func _on_start_offline_pressed() -> void:
 	if not _apply_profile_or_error():
@@ -546,10 +775,10 @@ func _on_new_game_pressed() -> void:
 	multiplayer.set_multiplayer_peer(null)
 	global.reset_all_progress()
 	_fill_from_profile()
-	_status_label.text = "New game created. Choose a Gamertag to continue."
+	_set_localized_status("new_game_created")
 
 func _on_host_pressed() -> void:
-	_status_label.text = "Multiplayer removed. Use Start Game."
+	_set_localized_status("multiplayer_removed")
 
 func _on_add_lobby_pressed() -> void:
 	if _address_input == null:
@@ -575,7 +804,7 @@ func _select_first_playable_lobby() -> bool:
 	return false
 
 func _on_lobby_item_activated(_item_index: int) -> void:
-	_status_label.text = "Multiplayer removed. Use Start Game."
+	_set_localized_status("multiplayer_removed")
 
 func _on_join_pressed() -> void:
-	_status_label.text = "Multiplayer removed. Use Start Game."
+	_set_localized_status("multiplayer_removed")

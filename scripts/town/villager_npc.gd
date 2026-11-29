@@ -24,7 +24,9 @@ const HOSTILE_SHOUT_COOLDOWN := 8.0
 const HOSTILE_SHOUT_GLOBAL_COOLDOWN := 4.0
 const ROCK_DAMAGE := 8
 const VILLAGER_MAX_HP := 60
+const VILLAGER_KILL_KARMA_GAIN := 100
 const PANIC_DURATION := 8.0
+const MONSTER_RING_UNEASE_RADIUS := 150.0
 
 ## Fallback quests when a configured quest_id is missing from TownRegistry
 ## (item-fetch per town type; rewards match the town expansion baseline).
@@ -250,6 +252,9 @@ func take_damage(damage_info: Dictionary) -> int:
 		tween.tween_property(_sprite, "modulate", Color(1.0, 0.45, 0.45), 0.06)
 		tween.tween_property(_sprite, "modulate", Color.WHITE, 0.12)
 	if _hp <= 0:
+		var damage_source := damage_info.get("source", null) as Node
+		if damage_source != null and damage_source.is_in_group("player") and damage_source.has_method("register_bad_deed"):
+			damage_source.call("register_bad_deed", VILLAGER_KILL_KARMA_GAIN)
 		_alive = false
 		velocity = Vector2.ZERO
 		collision_layer = 0
@@ -273,7 +278,9 @@ func _physics_process(delta: float) -> void:
 	_rock_cooldown = maxf(0.0, _rock_cooldown - delta)
 	_shout_cooldown = maxf(0.0, _shout_cooldown - delta)
 
-	if _fleeing or _now() < _panic_until:
+	if _is_uneasy_near_ring_bearer():
+		_process_monster_ring_unease()
+	elif _fleeing or _now() < _panic_until:
 		_process_flee(delta)
 	elif _is_hostile():
 		_process_hostile(delta)
@@ -281,6 +288,19 @@ func _physics_process(delta: float) -> void:
 		_process_wander(delta)
 	move_and_slide()
 	_update_animation()
+
+func _is_uneasy_near_ring_bearer() -> bool:
+	return _player != null and is_instance_valid(_player) \
+		and _player.has_method("makes_humans_uneasy") and bool(_player.call("makes_humans_uneasy")) \
+		and global_position.distance_to(_player.global_position) <= MONSTER_RING_UNEASE_RADIUS
+
+func _process_monster_ring_unease() -> void:
+	var away := global_position - _player.global_position
+	if away.length_squared() < 0.01:
+		away = Vector2.RIGHT
+	velocity = away.normalized() * FLEE_SPEED
+	_facing = -away.normalized()
+	_strolling = false
 
 
 func _process_wander(delta: float) -> void:
@@ -530,6 +550,8 @@ func _open_greeting() -> void:
 		return
 	var options: Array = []
 	if stance != "occupied" and stance != "razed":
+		if npc_kind == "priest":
+			options.append({"label": "Cleanse Karma", "action": Callable(self, "_cleanse_player_karma")})
 		options.append({"label": "Trade", "action": Callable(self, "_open_trade")})
 		if not _resolved_quest_id().is_empty():
 			options.append({"label": "Quest", "action": Callable(self, "_open_quest")})
@@ -540,6 +562,16 @@ func _open_greeting() -> void:
 	config["choices"] = options
 	if not _open_ui_panel("open_dialogue", config):
 		global.queue_tutorial_text("%s: \"%s\"" % [npc_name, _greeting_text()])
+
+
+func _cleanse_player_karma(_a: Variant = null, _b: Variant = null) -> void:
+	if _player == null or not is_instance_valid(_player) or not _player.has_method("reset_karma_at_church"):
+		return
+	var previous_karma := int(_player.call("get_karma")) if _player.has_method("get_karma") else 0
+	if bool(_player.call("reset_karma_at_church")):
+		global.queue_tutorial_text("%s cleanses your Karma. %d -> 0" % [npc_name, previous_karma])
+	else:
+		global.queue_tutorial_text("%s finds no darkness to cleanse." % npc_name)
 
 
 ## Hostile towns refuse dialogue, trade and quests — the ONE thing they will
@@ -752,6 +784,8 @@ func _complete_quest(_a: Variant = null, _b: Variant = null) -> void:
 			global.queue_tutorial_text("You no longer carry enough %s." % item_id.replace("_", " "))
 			return
 	towns.complete_quest(town_id, quest_id)
+	if _player != null and _player.has_method("register_good_deed"):
+		_player.call("register_good_deed")
 	if bool(def.get("_fallback", false)):
 		# Registry-unknown quest: complete_quest paid the default 10 rep only,
 		# so top up to the assignment baseline (15 rep, 40 coins, 120 xp).

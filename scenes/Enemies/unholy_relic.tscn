@@ -1,0 +1,133 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/unholy_relic.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/Bosses/unholy_relic_side.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="Body0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Body1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Body2"]
+atlas = ExtResource("2_sheet")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Body3"]
+atlas = ExtResource("2_sheet")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Body4"]
+atlas = ExtResource("2_sheet")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death2"]
+atlas = ExtResource("2_sheet")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death3"]
+atlas = ExtResource("2_sheet")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death4"]
+atlas = ExtResource("2_sheet")
+region = Rect2(288, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death5"]
+atlas = ExtResource("2_sheet")
+region = Rect2(320, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death6"]
+atlas = ExtResource("2_sheet")
+region = Rect2(352, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death7"]
+atlas = ExtResource("2_sheet")
+region = Rect2(384, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death8"]
+atlas = ExtResource("2_sheet")
+region = Rect2(416, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death9"]
+atlas = ExtResource("2_sheet")
+region = Rect2(448, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death10"]
+atlas = ExtResource("2_sheet")
+region = Rect2(480, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Death11"]
+atlas = ExtResource("2_sheet")
+region = Rect2(512, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="BodyFrames"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Death0")}, {"duration": 1.0, "texture": SubResource("Death1")}, {"duration": 1.0, "texture": SubResource("Death2")}, {"duration": 1.0, "texture": SubResource("Death3")}, {"duration": 1.0, "texture": SubResource("Death4")}, {"duration": 1.0, "texture": SubResource("Death5")}, {"duration": 1.0, "texture": SubResource("Death6")}, {"duration": 1.0, "texture": SubResource("Death7")}, {"duration": 1.0, "texture": SubResource("Death8")}, {"duration": 1.0, "texture": SubResource("Death9")}, {"duration": 1.0, "texture": SubResource("Death10")}, {"duration": 1.0, "texture": SubResource("Death11")}],
+"loop": false,
+"name": &"death",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Body0")}, {"duration": 1.0, "texture": SubResource("Body1")}, {"duration": 1.0, "texture": SubResource("Body2")}, {"duration": 1.0, "texture": SubResource("Body3")}, {"duration": 1.0, "texture": SubResource("Body4")}],
+"loop": true,
+"name": &"spin",
+"speed": 10.0
+}]
+
+[sub_resource type="CircleShape2D" id="BodyCollision"]
+radius = 11.0
+
+[sub_resource type="CircleShape2D" id="AttackHitbox"]
+radius = 19.0
+
+[node name="Unholy Relic" type="CharacterBody2D" groups=["damageable_enemy", "miniboss"]]
+texture_filter = 1
+collision_layer = 2
+collision_mask = 7
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(1.7, 1.7)
+sprite_frames = SubResource("BodyFrames")
+animation = &"spin"
+
+[node name="Swords" type="Node2D" parent="."]
+scale = Vector2(1.7, 1.7)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BodyCollision")
+
+[node name="enemy_hitbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="enemy_hitbox"]
+shape = SubResource("AttackHitbox")
+
+[node name="healthbar" type="ProgressBar" parent="."]
+modulate = Color(1, 0.76, 0.25, 1)
+offset_left = -23.0
+offset_top = -31.0
+offset_right = 23.0
+offset_bottom = -25.0
+show_percentage = false
+
+[node name="BossName" type="Label" parent="."]
+modulate = Color(1, 0.88, 0.55, 1)
+offset_left = -40.0
+offset_top = -43.0
+offset_right = 40.0
+offset_bottom = -32.0
+theme_override_font_sizes/font_size = 7
+text = "Unholy Relic"
+horizontal_alignment = 1

@@ -7,22 +7,89 @@ const STAMINA_MAX := 100.0
 const STAMINA_DRAIN_PER_SECOND := 32.0
 const STAMINA_REGEN_PER_SECOND := 24.0
 const STAMINA_REGEN_DELAY := 0.45
+const SPRINT_DOUBLE_TAP_WINDOW := 0.28
 const ATTACK_BONUS_DAMAGE := 0
 const REGEN_INTERVAL := 1.25
 const REGEN_AMOUNT := 3
 const REGEN_COMBAT_LOCKOUT := 4.0
 const DEATH_CUTSCENE_SCRIPT := preload("res://scripts/death_cutscene.gd")
 const CLASS_SPIRIT_SCRIPT := preload("res://scripts/class_spirit.gd")
+const REBIRTH_ENVIRONMENT_TUTORIAL_SCRIPT := preload("res://scripts/rebirth_environment_tutorial.gd")
 const CLASS_PLAYER_DESIGNS := preload("res://scripts/class_player_designs.gd")
+const PLAYER_BRACELET_REDESIGN_SHEET := preload("res://art/player_bracelet_redesign.png")
+const PLAYER_BRACELET_POWER_SHEET := preload("res://art/player_bracelet_power_grayed.png")
+const BRACELET_FOG_AURA_SCENE := preload("res://scenes/fog_aura.tscn")
+const BRACELET_FOG_EYE_SCENE := preload("res://scenes/fog_eye.tscn")
 const QUICK_SELECT_WHEEL_SCRIPT := preload("res://scripts/quick_select_wheel.gd")
+const SHOW_QUICK_SELECT_WHEEL := false
+const FLOOR_GAMBLING_SYMBOLS := preload("res://art/ui/generated/floor_gambling_symbols.png")
+const GAME_OF_MYSTERIES_FOG := preload("res://art/ui/generated/lucky_roll/game_of_mysteries_fog.png")
+const GAME_OF_MYSTERIES_CARD_BACK_SHEET := preload("res://art/ui/load_symbol.png")
+const GOLDEN_JOKER_CARD := preload("res://art/ui/generated/lucky_roll/golden_joker.png")
+const ELECTRO_SLIME_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/electro_slime_green_arc_tutorial.png")
+const MOVEMENT_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/movement_vertical_tutorial.png")
+const ATTACK_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/attack_tutorial.png")
+const FOG_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/fog_tutorial.png")
+const HEAL_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/heal_tutorial.png")
+const MENU_COINS_SHOP_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/menu_coins_shop_tutorial.png")
+const MYSTERY_GAME_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/mystery_game_tutorial.png")
+const BOSS_PHASES_TUTORIAL_IMAGE := preload("res://art/ui/generated/tutorials/boss_phases_visual_tutorial.png")
+const SCREENSHOT_TUTORIAL_MUSIC_PATHS: Array[String] = ["res://music/tutorial_screenshots.wav"]
+const SHOP_MUSIC_PATHS: Array[String] = ["res://music/shop_warm_market.wav"]
+const PREMIUM_SHOP_MUSIC_PATHS: Array[String] = ["res://music/premium_shop_grand_wager.wav"]
+const SCREENSHOT_TUTORIAL_MUSIC_VOLUME_DB := -21.0
+const SHOP_MUSIC_VOLUME_DB := -20.0
+const PREMIUM_SHOP_MUSIC_VOLUME_DB := -19.0
+const FLOOR_GAMBLING_SYMBOL_SIZE := Vector2(32.0, 32.0)
+const FLOOR_GAMBLING_SYMBOL_COUNT := 4
+const FLOOR_GAMBLING_MAX_CARD_COUNT := 5
+const FLOOR_GAMBLING_GOLDEN_JOKER_SYMBOL := -1
+const FLOOR_GAMBLING_SPIN_STEPS := 5
+const FLOOR_REWARD_SAFETY_TIMEOUT_SECONDS := 18.0
+# Public, fixed Game of Mysteries odds. Ultra Rare is exclusive and reveals a
+# fifth Golden Joker card beside the four matching base cards.
+const GAME_OF_MYSTERIES_TWO_OF_A_KIND_CHANCE := 0.40
+const GAME_OF_MYSTERIES_THREE_OF_A_KIND_CHANCE := 0.20
+const GAME_OF_MYSTERIES_FOUR_OF_A_KIND_CHANCE := 0.10
+const GAME_OF_MYSTERIES_NO_MATCH_CHANCE := 0.29
+const GAME_OF_MYSTERIES_ULTRA_RARE_CHANCE := 0.01
+const MYSTERY_LOOT_ROLL_COST := 1000
+const MYSTERY_LOOT_ULTRA_RARE_CHANCE := 0.05
+const MYSTERY_LOOT_FOUR_OF_A_KIND_CHANCE := 0.25
+const MYSTERY_LOOT_THREE_OF_A_KIND_CHANCE := 0.55
+const MYSTERY_LOOT_TWO_OF_A_KIND_CHANCE := 0.1499
+const MYSTERY_LOOT_COIN_SPECIAL_CHANCE := 0.0001
+const UNHOLY_UPGRADE_POWER_PER_LEVEL := 0.08
+const SPECIAL_DROP_ULTRA_RARE_CHANCE := 0.10
+const SPECIAL_DROP_FOUR_OF_A_KIND_CHANCE := 0.40
+const SPECIAL_DROP_THREE_OF_A_KIND_CHANCE := 0.50
+const SPECIAL_DROP_PRICE_TEXT := "0,99 €"
+const HUMBLE_KING_COOLDOWN_REDUCTION := 0.10
+
+enum GameOfMysteriesOutcome {
+	NO_MATCH,
+	TWO_OF_A_KIND,
+	THREE_OF_A_KIND,
+	FOUR_OF_A_KIND,
+	ULTRA_RARE,
+	COIN_SPECIAL,
+}
+
+const MOBILE_CONTROLS_SCRIPT := preload("res://scripts/mobile_controls.gd")
+const MOBILE_CONTROLS_TUTORIAL_PREVIEW_SCRIPT := preload("res://scripts/mobile_controls_tutorial_preview.gd")
 const VOLKLORE_ENABLED := false
 const SPIRIT_IDLE_TEXTURE_PATH := "res://art/spirits/class_spirits.png"
 const NECRON_BOOK_FONT := preload("res://art/fonts/EagleLake-Regular.ttf")
 const TRIAL_POTION_COUNT := 8
 const TRIAL_POTION_HEAL_RATIO := 0.35
 const PLAYER_XP_GAIN_MULTIPLIER := 0.22
-const PLAYER_DAMAGE_VALUE_MULTIPLIER := 0.22
+# Combat values are displayed as real damage values.  The old 0.22 conversion
+# made a new hero deal 1 damage through a starter slime's defense, turning F1
+# into a 100+ hit encounter before any upgrades could be earned.
+const PLAYER_DAMAGE_VALUE_MULTIPLIER := 1.20
+const STARTING_PLAYER_LEVEL := 7
 const PROMPT_DISMISS_DELAY := 2.0
+const MOBILE_HEAL_COOLDOWN_SECONDS := 4.0
 const CLASS_HEAL_RADIUS := 280.0
 const CLASS_TANK_AURA_RADIUS := 260.0
 const LORE_AWAKENING_HEALTH_MULTIPLIER := 1.85
@@ -45,6 +112,38 @@ const SWORD_RARITY_ATTACK_BONUSES := [0, 4, 9, 16, 28, 44]
 const SWORD_RARITY_UPGRADE_COSTS := [60, 180, 420, 900, 1800]
 const NORMAL_SWORD_ID := "normal_sword"
 const NORMAL_SWORD_ICON_TEXTURE := preload("res://art/ui/generated/normal_sword_icon.png")
+const BANANA_RANG_ID := "banana_rang"
+const BANANA_RANG_SCENE := preload("res://scenes/banana_rang.tscn")
+const BANANA_RANG_ICON_TEXTURE := preload("res://art/weapons/banana_rang.png")
+const PHOENIX_WHIP_ID := "phoenix_whip"
+const PHOENIX_WHIP_TEXTURE := preload("res://art/weapons/phoenix_whip_missile.png")
+const PHOENIX_WHIP_ATTACK_TEXTURE := preload("res://art/weapons/phoenix_whip_attack.png")
+const PHOENIX_WHIP_FRAME_SIZE := Vector2(32.0, 32.0)
+const PHOENIX_WHIP_FRAME_COUNT := 24
+const PHOENIX_WHIP_ATTACK_FRAME_SIZE := Vector2(64.0, 64.0)
+const PHOENIX_WHIP_ATTACK_FRAME_COUNT := 5
+const PHOENIX_WHIP_VOLLEY_COUNT := 5
+const PHOENIX_WHIP_SPREAD_DEGREES := 8.0
+const PHOENIX_WHIP_SPEED := 390.0
+const PHOENIX_WHIP_LIFETIME := 1.8
+const PHOENIX_WHIP_CORRECTION_DELAY := 0.14
+const PHOENIX_WHIP_CORRECTION_RANGE := 720.0
+const PHOENIX_WHIP_MAX_TURN_RADIANS := PI / 4.0
+const PHOENIX_WHIP_HIT_RADIUS := 18.0
+const PHOENIX_WHIP_DAMAGE_MULTIPLIER := 0.46
+const PHOENIX_WHIP_COOLDOWN_SECONDS := 5.0
+const ANCIENT_MONSTER_RING_ID := "ancient_monster_ring"
+const ANCIENT_MONSTER_RING_TEXTURE := preload("res://art/Accessories/ancient_monster_ring.png")
+const ANCIENT_MONSTER_RING_FRAME_SIZE := Vector2(32.0, 32.0)
+const ANCIENT_MONSTER_RING_FRAME_COUNT := 37
+const MUSHROOM_CATALOG := preload("res://scripts/mushroom_catalog.gd")
+const FISHING_LOOT := preload("res://scripts/fishing_loot.gd")
+const FISHING_BAIT := preload("res://scripts/fishing_bait.gd")
+const FISHING_ROD_BROWN_ICON := preload("res://art/fishing/fishing_rod_brown.png")
+const FISHING_ROD_SILVER_ICON := preload("res://art/fishing/fishing_rod_silver.png")
+const CRAFTING_RECIPES := preload("res://scripts/crafting_recipes.gd")
+const CRAFTING_TABLE_SCRIPT := preload("res://scripts/crafting_table.gd")
+const FISHING_PROGRESSION := preload("res://scripts/fishing_progression.gd")
 const SMALL_HEAL_POTION_ID := "small_heal_potion"
 const MEDIUM_HEAL_POTION_ID := "medium_heal_potion"
 const BIG_HEAL_POTION_ID := "big_heal_potion"
@@ -145,8 +244,8 @@ const SLIME_SUMMON_RING_TEXTURE_PATH := "res://art/mystic_woods_free_2/sprites/o
 const HEAL_POTIONS_TEXTURE_PATH := "res://art/mystic_woods_free_2/sprites/objects/Heal-Potions.png"
 const UNHOLY_ITEMS_TEXTURE_PATH := "res://art/mystic_woods_free_2/sprites/objects/Unholy items.png"
 const DEVASTATION_BRACELET_TEXTURE_PATH := "res://art/Accessories/generated/bracelet_of_devastation_atlas.png"
-const WINDY_UNHOLY_STRENGTH_BONUS := 20
-const WINDY_UNHOLY_CRIT_BONUS := 0.30
+const WINDY_UNHOLY_STRENGTH_BONUS := 8
+const WINDY_UNHOLY_CRIT_BONUS := 0.08
 const EYE_OF_THE_ONE_SCENE := preload("res://scenes/the_eye_of_the_one.tscn")
 const WAR_BANNER_SCENE := preload("res://scenes/war_banner.tscn")
 const FOX_PET_TEXTURE_PATH := "res://art/Wild animals/Tiled/Fox_Idle_with_shadow.png"
@@ -235,6 +334,24 @@ const SYSTEM_BETTER_STATS_COST := 25
 const SYSTEM_BETTER_STATS_MAX_LEVEL := 5
 const SYSTEM_BETTER_STATS_RATIO_PER_LEVEL := 0.05
 const SYSTEM_BETTER_INTELLIGENCE_PER_LEVEL := 180
+const CREATOR_SUPPORT_STAT_MULTIPLIER := 1.10
+# Replace these entries with the channels you want to feature.  Keeping the
+# list here makes it impossible for a UI edit to accidentally hide a link.
+const CREATOR_CHANNELS: Array[Dictionary] = [
+	{
+		"name": "Spotlight on Bluelight",
+		"url": "https://www.youtube.com/@SpotlightonBluelight?sub_confirmation=1",
+	},
+]
+const DUNGEON_FLOOR_COIN_BASE := 18
+const DUNGEON_FLOOR_COIN_PER_FLOOR := 6
+const DUNGEON_AUTO_ACCESSORY_UPGRADE_BASE_COST := 70
+const DUNGEON_PLAYER_UPGRADE_BASE_COST := 100
+const DUNGEON_PLAYER_UPGRADE_COST_STEP := 60
+const DUNGEON_ENEMY_CAPACITY_BASE := 3
+const DUNGEON_ENEMY_CAPACITY_MAX_LEVEL := 7
+const DUNGEON_ENEMY_CAPACITY_BASE_COST := 100
+const DUNGEON_ENEMY_CAPACITY_COST_MULTIPLIER := 1.85
 const SYSTEM_IMPORTANT_QUEST_DURATION := 600.0
 const SYSTEM_IMPORTANT_QUEST_FAIL_COIN_RATIO := 0.5
 const SYSTEM_IMPORTANT_QUEST_FAIL_XP_RATIO := 0.5
@@ -250,21 +367,74 @@ const SYSTEM_QUEST_TIER_ORDER: Array[String] = [
 ]
 const WITHER_RUNE_RNG_COST := 250000
 const RIFT_RELIC_RNG_COST := 1000000
-const WITHER_SHIELD_BONUS_RATIO := 0.30
-const WITHER_EXPLOSION_RADIUS := 180.0
-const WITHER_EXPLOSION_DAMAGE_RATIO := 0.03
-const WITHER_EXPLOSION_COOLDOWN := 1.2
-const WITHER_WARP_DISTANCE := 150.0
+const WITHER_SHIELD_BONUS_RATIO := 0.18
+const WITHER_SHIELD_RECHARGE_SECONDS := 6.0
+const WITHER_TELEPORT_EXPLOSION_SCENE := preload("res://scenes/unholy_explosion_explo.tscn")
+const WITHER_TELEPORT_TRAIL_SCENE := preload("res://scenes/unholy_teleportation_anim.tscn")
+const WITHER_HEAL_ANIMATION_SCENE := preload("res://scenes/unholy_heal_anim.tscn")
+const WITHER_PROTECTION_ANIMATION_SCENE := preload("res://scenes/unholy_protection_anim.tscn")
+const WITHER_HEALI_COMBO_ANIMATION_SCENE := preload("res://scenes/heali.tscn")
+const WITHER_EXPLOSION_RADIUS := 140.0
+const WITHER_EXPLOSION_DAMAGE_RATIO := 0.0125
+const WITHER_EXPLOSION_COOLDOWN := 2.4
+const WITHER_WARP_DISTANCE := 120.0
 const WITHER_WARP_STEP := 24.0
-const WITHER_HEAL_PER_ATTACK_BASE_RATIO := 0.03
-const WITHER_HEAL_PER_ATTACK_HEALER_RATIO := 0.06
+const WITHER_TELEPORT_EXPLOSION_HALF_EXTENTS := Vector2(16.0, 16.0)
+const WITHER_TELEPORT_EXPLOSION_DURATION := 1.2
+const WITHER_EXPLOSION_PUSH_STRENGTH := 65.0
+const WITHER_EXPLOSION_PULL_STRENGTH := 220.0
+const WITHER_TELEPORT_TRAIL_SPACING := 24.0
+const WITHER_TELEPORT_TRAIL_DURATION := 1.35
+const WITHER_TELEPORT_TRAIL_DAMAGE_RADIUS := 18.0
+const WITHER_TELEPORT_TRAIL_DAMAGE_INTERVAL := 1.0
+const WITHER_TELEPORT_TRAIL_DAMAGE_OFFSET := 1
+const WITHER_WATER_TRAIL_DAMAGE_OFFSET := 2
+const WITHER_WATER_TRAIL_DAMAGE_MULTIPLIER := 1.5
+const WITHER_RUNE_VISUAL_DURATION := 2.5
+const WITHER_RUNE_VISUAL_EXPIRES_META := &"wither_rune_visual_expires_at"
+const WITHER_EFFECT_Z_INDEX := 32
+const WITHER_RUNE_VISUAL_SCALE := Vector2(2.0, 2.0)
+const WITHER_HEALI_COMBO_VISUAL_SCALE := Vector2(2.6, 2.6)
+const WITHER_TELEPORT_TRAIL_SCALE := Vector2(1.5, 1.5)
+const WITHER_EXPLOSION_VISUAL_SCALE := Vector2(1.5, 1.5)
+const WITHER_HEAL_VISUAL_OFFSET := Vector2.ZERO
+const WITHER_PROTECTION_VISUAL_OFFSET := Vector2(0.0, -4.0)
+const WITHER_HEAL_CONTACT_RADIUS := 26.0
+const WITHER_HEAL_POISON_DAMAGE_RATIO := 1.0
+const WITHER_HEAL_POISON_DURATION := 3.0
+const WITHER_HEAL_POISON_TICK_INTERVAL := 1.0
+const WITHER_SHIELD_CONTACT_RADIUS := 28.0
+const WITHER_SHIELD_CONTACT_COOLDOWN := 0.65
+const WITHER_SHIELD_BOSS_STUN_DURATION := 1.0
+const WITHER_SHIELD_NORMAL_KNOCKBACK := 150.0
+const WITHER_SHIELD_SEMIBOSS_KNOCKBACK := 70.0
+const WITHER_HEAL_PER_ATTACK_BASE_RATIO := 0.008
+const WITHER_HEAL_PER_ATTACK_HEALER_RATIO := 0.014
 const WITHER_HEAL_REGEN_UPGRADE_RATIO := 0.0001
-const WITHER_HEAL_MAX_PER_SECOND_RATIO := 0.40
-const ESC_MENU_BG_DAY_IMAGE_PATH := "res://art/ui/generated/pause_landscape_day_v2.png"
-const ESC_MENU_BG_NIGHT_IMAGE_PATH := "res://art/ui/generated/pause_landscape_night_v2.png"
+const WITHER_HEAL_MAX_PER_SECOND_RATIO := 0.08
+const ESC_MENU_BG_DAY_IMAGE_PATH := "res://art/ui/generated/dungeon_menu_topdown_forest.png"
+const ESC_MENU_BG_NIGHT_IMAGE_PATH := "res://art/ui/generated/dungeon_menu_topdown_forest.png"
+const PAUSE_MENU_BACKGROUND := preload("res://art/ui/generated/dungeon_menu_topdown_forest.png")
+const MYSTIC_MENU_SIGIL_SCRIPT := preload("res://scripts/mystic_menu_sigil.gd")
+const MENU_LIQUID_GLASS_SHADER := preload("res://shaders/menu_liquid_glass.gdshader")
+const MENU_BUTTON_LIQUID_GLASS_SHADER := preload("res://shaders/menu_button_liquid_glass.gdshader")
+const SHOP_PIXEL_LIQUID_BUTTON_FRAME := preload("res://art/ui/generated/shop_pixel_liquid_button_frame.png")
+const PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME := preload("res://art/ui/generated/shop_pixel_liquid_button_frame_premium_gold.png")
+const DUNGEON_SHOP_GOLD_BACKGROUND := preload("res://art/ui/generated/dungeon_shop_gold_coins_pixel.png")
+const PREMIUM_SHOP_GEM_BACKGROUND := preload("res://art/ui/generated/premium_shop_gems_pixel.png")
+const DUNGEON_SHOP_ATTACK_ICON := preload("res://art/ui/generated/shop_icons/dungeon_attack.png")
+const DUNGEON_SHOP_HEALTH_ICON := preload("res://art/ui/generated/shop_icons/dungeon_health.png")
+const DUNGEON_SHOP_SPEED_ICON := preload("res://art/ui/generated/shop_icons/dungeon_speed.png")
+const PREMIUM_SHOP_AUTO_DUNGEON_ICON := preload("res://art/ui/generated/shop_icons/premium_auto_dungeon.png")
+const PREMIUM_SHOP_DOUBLE_XP_ICON := preload("res://art/ui/generated/shop_icons/premium_double_xp.png")
+const PREMIUM_SHOP_OFFLINE_1H_ICON := preload("res://art/ui/generated/shop_icons/premium_offline_1h.png")
+const PREMIUM_SHOP_OFFLINE_9H_ICON := preload("res://art/ui/generated/shop_icons/premium_offline_9h.png")
+const PREMIUM_SHOP_AD_FREE_ICON := preload("res://art/ui/generated/shop_icons/premium_ad_free.png")
 const PAUSE_MENU_WEATHER_SHADER := preload("res://shaders/pause_menu_weather.gdshader")
 const PAUSE_BOOK_RAIN_SHADER := preload("res://shaders/pause_book_rain.gdshader")
 const HUD_LIQUID_GLASS_SHADER := preload("res://shaders/hud_liquid_glass.gdshader")
+const TOP_RIGHT_COINS_PIXELART := preload("res://art/ui/generated/top_right_hud/coins_pixelart.png")
+const TOP_RIGHT_CREATOR_PIXELART := preload("res://art/ui/generated/top_right_hud/creator_pixelart.png")
 const INVENTORY_ACCESSORY_SHOP_IDS := [
 	"bronze_charm",
 	"guardian_ring",
@@ -285,6 +455,21 @@ const WITHER_RUNE_IDS := [
 	"wither_warp_rune",
 	"wither_heal_rune",
 ]
+const DUNGEON_RUN_ACCESSORY_IDS := [
+	"bronze_charm",
+	"guardian_ring",
+	"reach_charm",
+	"slime_charm",
+	"gel_ring",
+	"ooze_amulet",
+	"swift_feather",
+	"hunter_lens",
+	"war_banner",
+	"stone_heart",
+	"ember_badge",
+	LIFEBLOOM_PRISM_ID,
+]
+const DUNGEON_UNHOLY_REWARD_INTERVAL := 20
 const RIFT_RNG_ITEM_IDS := [
 	"rift_echo_sigil",
 ]
@@ -296,6 +481,31 @@ const WITHER_RUNE_SLOT_IDS := {
 }
 const SPECIAL_SLIME_SUMMON_KINDS := [&"magma_special", &"wind_special", &"poison_special"]
 const SWORDMASTER_SELL_VALUES := {
+	"fish_nebelhecht": 8,
+	"fish_sonnenflosse": 16,
+	"fish_grauschlund": 35,
+	"fish_mondrochen": 85,
+	"fish_versunkener_stiefel": 2,
+	"fish_sonnendublone": 70,
+	"fish_tiefenkristall": 120,
+	"fish_gezeitenkern": 240,
+	"fish_wrackfragment": 400,
+	"fish_kapitaensschluessel": 1200,
+	"fish_nebelauge": 5000,
+	"mushroom_blitzling": 8,
+	"mushroom_himmelsroehrling": 10,
+	"mushroom_brandling": 12,
+	"mushroom_luftblaetterling": 9,
+	"mushroom_erdpilz": 8,
+	"mushroom_schleimpilz": 30,
+	"mushroom_hutpilz": 28,
+	"mushroom_stolperpilz": 35,
+	"mushroom_muenzling": 320,
+	"mushroom_brandling_seared": 55,
+	"mushroom_luftblaetterling_cooked": 25,
+	"mushroom_schleim_bomb": 65,
+	"mushroom_hutpilz_cooked": 40,
+	"mushroom_stolper_medicine": 55,
 	SMALL_HEAL_POTION_ID: 5,
 	MEDIUM_HEAL_POTION_ID: 15,
 	BIG_HEAL_POTION_ID: 25,
@@ -523,6 +733,30 @@ const DUNGEON_DAMAGE_BONUS_PER_LEVEL := 0.05
 const DUNGEON_RNG_BONUS_PER_LEVEL := 1
 const DOMAIN_ORB_ITEM_ID := "eye_of_the_one"
 const DEVASTATION_BRACELET_ITEM_ID := "bracelet_of_devastation"
+const BRACELET_POWER_SHADER_PATH := "res://shaders/bracelet_wraith_fog.gdshader"
+const BRACELET_POWER_FADE_SPEED := 2.8
+const BRACELET_AMBIENT_FOG_EYE_INITIAL_COUNT := 8
+const BRACELET_AMBIENT_FOG_EYE_MAX_COUNT := 42
+const BRACELET_AMBIENT_FOG_EYE_MARGIN := 20.0
+const BRACELET_AMBIENT_FOG_EYE_SORT_OFFSET := -30000.0
+const BRACELET_AMBIENT_FOG_EYE_GROW_INTERVAL := 0.48
+const BRACELET_AMBIENT_FOG_EYE_RELOCATE_INTERVAL := 1.15
+const BRACELET_FOG_HITS_PER_TARGET := 10
+const BRACELET_POWER_COOLDOWN_SECONDS := 18.0
+const KARMA_DEFAULT := 0
+const KARMA_MIN := 0
+const KARMA_MAX := 1000000
+const FOG_KARMA_ACTIVATION_GAIN := 5
+const FOG_KARMA_GAIN_PER_SECOND := 1
+const MONSTER_RING_KARMA_ACTIVATION_GAIN := 5
+const MONSTER_RING_KARMA_GAIN_PER_SECOND := 1
+const GOOD_DEED_KARMA_REDUCTION := 25
+const UNHOLY_ITEM_KARMA_GAIN := 100
+const KARMA_POWER_PEAK := 1000.0
+const KARMA_ATTACK_BONUS_AT_PEAK := 1.0
+const KARMA_ATTACK_DECAY_PER_POINT := 0.001
+const KARMA_MIN_ATTACK_MULTIPLIER := 0.25
+const KARMA_LOW_MANA_BONUS_AT_ZERO := 1.0
 const DOMAIN_ORB_DURATION := 120.0
 const DOMAIN_ORB_COOLDOWN := 20.0
 const DOMAIN_ORB_RADIUS := 180.0
@@ -545,6 +779,11 @@ var attack_window_open: bool = false
 var can_dash: bool = true
 var is_dashing: bool = false
 var dash_velocity: Vector2 = Vector2.ZERO
+var _boat_mode := false
+var _boat_controller: Node
+var _land_fishing_rod: Node
+var _mobile_selected_item_slot := 1
+var _mobile_tool_id := "fishing_rod"
 
 var _dash_duration_timer: Timer
 var _dash_cooldown_timer: Timer
@@ -561,6 +800,7 @@ var _player_hitbox_base_capsule_height: float = -1.0
 var _player_sprite_base_position: Vector2 = Vector2.ZERO
 var _attacked_in_swing: Dictionary = {}
 var _healer_attack_next_tick_at: float = -1.0
+var _active_banana_rangs: Array[BananaRang] = []
 
 var _hud_root: CanvasLayer
 var _hud_panel: PanelContainer
@@ -572,10 +812,11 @@ var _clock_label: Label
 var _rift_timer_label: Label
 var _clock_hands: Control
 var _quick_select_wheel: Control
-var _quick_select_category_index: int = 0
+var _quick_select_category_index: int = 1
 var _quick_select_item_indices: Dictionary = {}
 var _time_display_accumulator: float = 0.0
 var _hp_bar: ProgressBar
+var _ancient_monster_ring_hud_icon: TextureRect
 var _stamina_bar: ProgressBar
 var _mana_bar: ProgressBar
 var _hp_label: Label
@@ -587,6 +828,17 @@ var _level_label: Label
 var _stats_label: Label
 var _cooldowns_label: Label
 var _feedback_label: Label
+var _top_right_hud: HBoxContainer
+var _top_right_coins_label: Label
+var _top_right_creator_button: Button
+var _creator_support_menu_open: bool = false
+var _creator_support_overlay: ColorRect
+var _creator_support_panel: PanelContainer
+var _creator_support_status_label: Label
+var _creator_support_claim_button: Button
+var _creator_support_opened_channel: bool = false
+var _environment_tutorial_open: bool = false
+var _environment_tutorial: Control
 var _edge_nav_panel: PanelContainer
 var _edge_skill_button: Button
 var _edge_slayer_button: Button
@@ -600,6 +852,7 @@ var _torch_place_cooldown_until: float = -1.0
 var dungeon_level: int = 1
 var dungeon_xp: float = 0.0
 var dungeon_xp_to_next_level: float = 300.0
+var dungeon_enemy_capacity_level: int = 0
 var _domain_orb_cooldown_until: float = -1.0
 var _active_domain_orb: Node2D
 var _domain_orb_buff_active: bool = false
@@ -607,8 +860,22 @@ var _domain_orb_damage_tick_accumulator: float = 0.0
 var _dynamic_dungeon_bonus_active: bool = false
 var _eye_of_the_one_awarded: bool = false
 var coins: int = 0
+var karma: int = KARMA_DEFAULT
 var rebirth_count: int = 0
 var high_level_rebirth_count: int = 0
+var lucky_roll_bad_luck_streak: int = 0
+var fishing_successful_catches: int = 0
+var fishing_treasure_misses: int = 0
+var fishing_legendary_misses: int = 0
+var fishing_level: int = 1
+var fishing_xp: int = 0
+var active_fishing_bait_id := ""
+var _disable_save_for_tests := false
+var humble_king_unlocked: bool = false
+var creator_support_bonus_claimed: bool = false
+## One free five-card Ultra roll, shown in the dungeon shop for every profile.
+var starter_ultra_roll_claimed: bool = false
+var unholy_upgrade_levels: Dictionary = {}
 
 const SKILL_MAX_LEVEL := 20
 const MAX_CORE_STAGE := 5
@@ -665,6 +932,12 @@ const STARTER_SLIME_RING_GAMERTAGS := [
 	"That_guy",
 ]
 const TORCH_SCENE := preload("res://scenes/World/torches.tscn")
+const PLACEABLE_TREE_SCENE := preload("res://scenes/World/map_tree.tscn")
+const PLACEABLE_STONE_SCENE := preload("res://scenes/World/stone_obstacle.tscn")
+const PLACEABLE_LOG_SCENE := preload("res://scenes/World/permanent_log.tscn")
+const PLACEABLE_TREE_FRAMES := preload("res://art/MapItems/tree_frames.tres")
+const PLACEABLE_STONE_ATLAS := preload("res://art/MapItems/stones_atlas.png")
+const PLACEABLE_LOG_ICON := preload("res://art/MapItems/log_back.png")
 const TORCH_PLACE_COOLDOWN := 3.0
 const TORCH_PLACE_NIGHT_THRESHOLD := 0.55
 const TORCH_PLACE_OFFSET := 24.0
@@ -793,6 +1066,8 @@ var _slayer_menu_slime_info: Label
 var _slayer_menu_buttons: Array[Button] = []
 var _slime_slayer_menu_buttons: Array[Button] = []
 var _inventory_menu_open: bool = false
+var _crafting_menu_open := false
+var _crafting_table: Control
 var _inventory_overlay: ColorRect
 var _inventory_panel: PanelContainer
 var _inventory_grid: GridContainer
@@ -832,6 +1107,9 @@ var _inventory_upgrade_button: Button
 var _inventory_selected_index: int = -1
 var inventory_items: Array[Dictionary] = []
 var equipped_items: Dictionary = {}
+var _dungeon_accessory_run_active: bool = false
+var _dungeon_pre_run_equipped_items: Dictionary = {}
+var _dungeon_run_earned_accessory_ids: Array[String] = []
 var _collected_spirit_ids: Array[String] = []
 var sword_rarity_tier: int = 0
 var _inventory_attack_bonus: int = 0
@@ -856,20 +1134,41 @@ var _rift_rng_progress := {
 }
 var _wither_shield_current: int = 0
 var _wither_shield_max: int = 0
+var _wither_shield_recharge_until: float = -1.0
 var _wither_heal_window_started_at: float = -1.0
 var _wither_heal_accumulated_this_window: int = 0
 var _wither_explosion_cooldown_until: float = -1.0
+var _wither_teleport_trail_segments: Array[Dictionary] = []
+var _wither_trail_damage_next_at: float = -1.0
+var _wither_heal_poisoned_targets: Dictionary = {}
+var _wither_shield_contact_cooldown_until: Dictionary = {}
 var _floor_reward_overlay: ColorRect
 var _floor_reward_card: PanelContainer
+var _floor_reward_gambling_panel: Control
+var _floor_reward_gambling_machine: PanelContainer
+var _floor_reward_gambling_title: Label
+var _floor_reward_gambling_odds: Label
+var _floor_reward_gambling_slot_panels: Array[PanelContainer] = []
+var _floor_reward_gambling_slots: Array[TextureRect] = []
+var _floor_reward_gambling_card_backs: Array[TextureRect] = []
+var _floor_reward_gambling_card_back_frames: Array[AtlasTexture] = []
+var _floor_reward_gambling_textures: Array[Texture2D] = []
+var _floor_reward_gambling_visible_card_count: int = FLOOR_GAMBLING_SYMBOL_COUNT
 var _floor_reward_icon_panel: PanelContainer
 var _floor_reward_icon_label: Label
 var _floor_reward_label: Label
 var _floor_reward_subtitle: Label
 var _floor_reward_description: Label
+var _floor_reward_description_scroll: ScrollContainer
+var _floor_reward_continue_button: Button
 var _floor_reward_roll_active: bool = false
+var _floor_reward_paused_game: bool = false
+var _floor_reward_safety_timer: Timer
 var _floor_reward_queue: Array[Dictionary] = []
 var _floor_reward_rng := RandomNumberGenerator.new()
 var _floor_reward_sound_player: AudioStreamPlayer
+var _floor_reward_fanfare_player: AudioStreamPlayer
+var _sword_slash_sound_player: AudioStreamPlayer
 var _speed_ult_toggle_button: Button
 var _crit_ult_toggle_button: Button
 var _settings_menu_open: bool = false
@@ -916,6 +1215,21 @@ var _game_system_shop_tab_button: Button
 var _game_system_quests_box: VBoxContainer
 var _game_system_inventory_box: VBoxContainer
 var _game_system_shop_box: VBoxContainer
+var _game_system_shop_hub_box: VBoxContainer
+var _game_system_premium_box: VBoxContainer
+var _game_system_dungeon_tab_button: Button
+var _game_system_premium_tab_button: Button
+var _game_system_hub_background: TextureRect
+var _game_system_dungeon_background: TextureRect
+var _game_system_premium_background: TextureRect
+var _game_system_content_style: StyleBoxFlat
+var _premium_shop_notice: Label
+var _dungeon_shop_attack_upgrade_button: Button
+var _dungeon_shop_health_upgrade_button: Button
+var _dungeon_shop_speed_upgrade_button: Button
+var _dungeon_shop_enemy_capacity_upgrade_button: Button
+var _dungeon_shop_starter_ultra_button: Button
+var _dungeon_shop_mystery_loot_button: Button
 var _pause_menu_open: bool = false
 var _pause_menu_overlay: ColorRect
 var _pause_menu_background_image: TextureRect
@@ -1078,6 +1392,15 @@ var _death_cutscene: CanvasLayer
 var _tutorial_prompt_layer: CanvasLayer
 var _tutorial_prompt_panel: PanelContainer
 var _tutorial_prompt_label: Label
+var _tutorial_prompt_image: TextureRect
+var _tutorial_prompt_showing_image: bool = false
+var _tutorial_prompt_image_only: bool = false
+var _tutorial_prompt_is_core_mechanics: bool = false
+var _core_mechanics_tutorial_queue: Array[Dictionary] = []
+var _core_mechanics_tutorial_history: Array[Dictionary] = []
+var _core_mechanics_tutorial_history_index: int = -1
+var _tutorial_swipe_start: Vector2 = Vector2.ZERO
+var _tutorial_swipe_tracking: bool = false
 var _core_stage_prompt_layer: CanvasLayer
 var _core_stage_prompt_panel: PanelContainer
 var _core_stage_prompt_label: Label
@@ -1101,12 +1424,34 @@ var current_intelligence: int = BASE_INTELLIGENCE_MIN
 var _great_fog_stat_multiplier: float = 1.0
 var _is_sprinting: bool = false
 var _stamina_regen_block_until: float = -1.0
+var _last_direction_tap_times: Dictionary = {}
+var _double_tap_sprint_action: StringName = &""
 var _mana_regen_tick_accumulator: float = 0.0
 var player_class_id: String = "berserk"
 var _classic_player_sprite_frames: SpriteFrames
 var _classic_player_sprite_scale: Vector2 = Vector2.ONE
 var _classic_player_sprite_offset: Vector2 = Vector2.ZERO
 var _classic_player_texture_filter: int = CanvasItem.TEXTURE_FILTER_NEAREST
+var _bracelet_player_sprite_frames: SpriteFrames
+var _bracelet_power_sprite_frames: SpriteFrames
+var _bracelet_power_active: bool = false
+var _bracelet_power_effect_strength: float = 0.0
+var _bracelet_power_layer: CanvasLayer
+var _bracelet_power_rect: ColorRect
+var _bracelet_power_material: ShaderMaterial
+var _bracelet_fog_aura: Node2D
+var _bracelet_ambient_fog_eye_field: Node2D
+var _bracelet_world_stop_active: bool = false
+var _bracelet_previous_pause_state: bool = false
+var _bracelet_fog_eye_growth_accumulator: float = 0.0
+var _bracelet_fog_eye_relocation_accumulator: float = 0.0
+var _bracelet_fog_hits_by_target: Dictionary = {}
+var _bracelet_power_cooldown_until: float = -1.0
+var _fog_karma_tick_accumulator: float = 0.0
+var _monster_ring_karma_tick_accumulator: float = 0.0
+var _monster_ring_state_initialized: bool = false
+var _monster_ring_was_active: bool = false
+var _mobile_heal_cooldown_until: float = -1.0
 var _lore_awakened: bool = false
 var _lore_awakening_boss: String = ""
 var _lore_awakening_phase: int = 0
@@ -1136,6 +1481,12 @@ var _deer_pet_toss_cooldown_until: float = -1.0
 var _turkey_pet_camouflage_until: float = -1.0
 var _rng_local := RandomNumberGenerator.new()
 var _mage_projectiles: Array[Dictionary] = []
+var _phoenix_whip_missiles: Array[Dictionary] = []
+var _phoenix_whip_frames: SpriteFrames
+var _phoenix_whip_attack_frames: SpriteFrames
+var _phoenix_whip_ready_at: float = -1.0
+var _ancient_monster_ring_frames: SpriteFrames
+var _monster_ring_provoked_ids: Dictionary = {}
 var _mage_spell_cycle_index: int = 0
 var _mage_projectile_polygon := PackedVector2Array()
 var _mage_projectile_node_pool: Array[Node2D] = []
@@ -1182,7 +1533,9 @@ const SLIME_SLAYER_DUNGEON_SCENE := "res://scenes/dungeon_1_etage_x.tscn"
 const FRIENDLY_SLIME_SCENE := preload("res://scenes/enemy.tscn")
 const FRIENDLY_SLIME_SCRIPT := preload("res://scripts/friendly_slime.gd")
 const FRIENDLY_WILDLIFE_SCENE := preload("res://scenes/Wildlife/wildlife_animal.tscn")
-const FLOOR_REWARD_GAMBLE_SOUND := preload("res://music/gamble.mp3")
+const FLOOR_REWARD_GAMBLE_SOUND := preload("res://music/button-click.mp3")
+const FLOOR_REWARD_ITEM_FANFARE := preload("res://music/sfx/item_reveal_fanfare.wav")
+const SWORD_SLASH_SOUND := preload("res://music/sfx/player_swoosh.wav")
 const SLIME_ARMY_COOLDOWN := 50.0
 const STARTER_ATTACK_RADIUS := 36.0
 const NORMAL_SLIME_CIRCLE_RADIUS := 82.02438
@@ -1204,6 +1557,7 @@ const REBINDABLE_ACTIONS := [
 	&"trial_potion",
 	&"place_torch",
 	&"domain_orb",
+	&"bracelet_power",
 	&"menu_skill_tree",
 	&"menu_slayer",
 	&"menu_inventory",
@@ -1498,6 +1852,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng_local.randomize()
 	_ensure_input_actions()
+	_setup_mobile_controls()
 	if not is_in_group("player"):
 		add_to_group("player")
 	team_tag = &"player"
@@ -1523,6 +1878,10 @@ func _ready() -> void:
 		$CollisionShape2D.disabled = false
 	_capture_classic_player_design()
 	_restore_persistent_state()
+	if not (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
+		_reserve_hotbar_arrow_keys()
+	_monster_ring_was_active = is_ancient_monster_ring_active()
+	_monster_ring_state_initialized = true
 	player_class_id = global.class_id
 	_apply_class_player_design()
 	team_tag = &"player"
@@ -1606,6 +1965,7 @@ func _ready() -> void:
 			anim_sprite.animation_changed.connect(animation_changed_call)
 		_play_player_animation_candidates(_get_idle_animation_candidates("front"), false, 1.0)
 	_setup_atmosphere_overlay()
+	_setup_bracelet_power_overlay()
 	var current_scene := get_tree().current_scene
 	if current_scene != null:
 		global.mark_scene_visited(String(current_scene.scene_file_path))
@@ -1909,10 +2269,20 @@ func rpc_receive_lobby_chat(sender: String, message: String) -> void:
 		_update_edge_nav_selection()
 
 func _exit_tree() -> void:
+	_restore_bracelet_world_stop()
+	_clear_bracelet_fog_eyes()
 	_clear_mage_projectile_runtime()
-	_save_persistent_state()
+	_clear_phoenix_whip_missiles()
+	_clear_active_banana_rangs()
+	if not OS.get_cmdline_user_args().has("--trailer-capture"):
+		_save_persistent_state()
 
 func _physics_process(delta: float) -> void:
+	if _top_right_hud != null:
+		_top_right_hud.visible = not _has_modal_menu_open() and not _tutorial_prompt_active and not _core_stage_prompt_active and not _death_cutscene_active and not _lobby_chat_focus_locked and not _is_lobby_chat_open()
+	var player_delta := delta
+	if _bracelet_world_stop_active:
+		get_tree().paused = true
 	_update_time_displays(delta)
 	_update_windy_unholy_weather_bonus()
 	_visual_ui_update_accumulator += delta
@@ -1921,14 +2291,18 @@ func _physics_process(delta: float) -> void:
 		_visual_ui_update_accumulator = 0.0
 	_update_pause_menu_environment()
 	_update_atmosphere_overlay()
-	_update_class_timers(delta)
-	_update_mana_state(delta)
+	_update_bracelet_power_effect(player_delta)
+	_update_karma_costs(player_delta)
+	_update_bracelet_fog_eye_population(player_delta)
+	_update_class_timers(player_delta)
+	_update_mana_state(player_delta)
 	_update_deer_cooking()
 	_update_system_quest_state()
 	_update_pet_ability_states()
-	_update_big_heal_potion_regen(delta)
+	_update_big_heal_potion_regen(player_delta)
 	_update_wither_rune_effects()
-	_update_domain_orb_lifecycle(delta)
+	_update_ancient_monster_ring_presence()
+	_update_domain_orb_lifecycle(player_delta)
 	_pet_profile_sync_accumulator += delta
 	if _pet_profile_sync_accumulator >= PET_PROFILE_SYNC_INTERVAL:
 		_pet_profile_sync_accumulator = 0.0
@@ -1951,20 +2325,23 @@ func _physics_process(delta: float) -> void:
 		_is_sprinting = false
 		velocity = Vector2.ZERO
 		move_and_slide()
-		_update_mage_projectiles(delta)
+		_update_mage_projectiles(player_delta)
+		_update_phoenix_whip_missiles(player_delta)
 		_update_cooldown_ui()
 		return
 
-	_handle_dash_input()
+	if not _boat_mode:
+		_handle_dash_input()
 	if is_dashing:
 		velocity = dash_velocity
 		_is_sprinting = false
 	else:
-		_handle_player_movement(delta)
+		_handle_player_movement(player_delta)
 
 	move_and_slide()
 	_refresh_dynamic_combat_context()
-	_update_mage_projectiles(delta)
+	_update_mage_projectiles(player_delta)
+	_update_phoenix_whip_missiles(player_delta)
 
 	if attack_window_open:
 		process_active_attack_hits()
@@ -1986,28 +2363,39 @@ func _make_mouse_button_event(button_index: MouseButton) -> InputEventMouseButto
 	event.button_index = button_index
 	return event
 
+func _make_joypad_button_event(button_index: JoyButton) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button_index
+	return event
+
+func _make_joypad_motion_event(axis: JoyAxis, axis_value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = axis_value
+	return event
+
 func _get_default_action_events(action: StringName) -> Array[InputEvent]:
 	match String(action):
 		"move_left":
-			return [_make_key_event(KEY_A)]
+			return [_make_key_event(KEY_A), _make_joypad_motion_event(JOY_AXIS_LEFT_X, -1.0)]
 		"move_right":
-			return [_make_key_event(KEY_D)]
+			return [_make_key_event(KEY_D), _make_joypad_motion_event(JOY_AXIS_LEFT_X, 1.0)]
 		"move_up":
-			return [_make_key_event(KEY_W)]
+			return [_make_key_event(KEY_W), _make_joypad_motion_event(JOY_AXIS_LEFT_Y, -1.0)]
 		"move_down":
-			return [_make_key_event(KEY_S)]
+			return [_make_key_event(KEY_S), _make_joypad_motion_event(JOY_AXIS_LEFT_Y, 1.0)]
 		"attack":
-			return [_make_mouse_button_event(MOUSE_BUTTON_LEFT), _make_key_event(KEY_SPACE)]
+			return [_make_mouse_button_event(MOUSE_BUTTON_LEFT), _make_key_event(KEY_SPACE), _make_joypad_button_event(JOY_BUTTON_A)]
 		"sprint":
-			return [_make_key_event(KEY_CTRL)]
+			return [_make_key_event(KEY_CTRL), _make_joypad_button_event(JOY_BUTTON_LEFT_STICK)]
 		"dash":
-			return [_make_key_event(KEY_SHIFT)]
+			return [_make_key_event(KEY_SHIFT), _make_joypad_button_event(JOY_BUTTON_B)]
 		"class_skill":
-			return [_make_key_event(KEY_H)]
+			return [_make_key_event(KEY_H), _make_joypad_button_event(JOY_BUTTON_Y)]
 		"lock_ability":
-			return [_make_key_event(KEY_L)]
+			return [_make_key_event(KEY_L), _make_joypad_button_event(JOY_BUTTON_RIGHT_SHOULDER)]
 		"spin_attack":
-			return [_make_key_event(KEY_F)]
+			return [_make_key_event(KEY_Q), _make_joypad_button_event(JOY_BUTTON_X)]
 		"slime_army":
 			return [_make_key_event(KEY_J)]
 		"trial_potion":
@@ -2016,6 +2404,8 @@ func _get_default_action_events(action: StringName) -> Array[InputEvent]:
 			return [_make_key_event(KEY_T)]
 		"domain_orb":
 			return [_make_key_event(KEY_G)]
+		"bracelet_power":
+			return [_make_key_event(KEY_F), _make_joypad_button_event(JOY_BUTTON_LEFT_SHOULDER)]
 		"menu_skill_tree":
 			return []
 		"menu_slayer":
@@ -2029,11 +2419,11 @@ func _get_default_action_events(action: StringName) -> Array[InputEvent]:
 		"menu_close":
 			return [_make_key_event(KEY_ESCAPE)]
 		"hud_nav_prev":
-			return [_make_key_event(KEY_LEFT), _make_key_event(KEY_UP)]
+			return [_make_joypad_button_event(JOY_BUTTON_DPAD_LEFT), _make_joypad_button_event(JOY_BUTTON_DPAD_UP)]
 		"hud_nav_next":
-			return [_make_key_event(KEY_RIGHT), _make_key_event(KEY_DOWN)]
+			return [_make_joypad_button_event(JOY_BUTTON_DPAD_RIGHT), _make_joypad_button_event(JOY_BUTTON_DPAD_DOWN)]
 		"hud_nav_activate":
-			return [_make_key_event(KEY_ENTER), _make_key_event(KEY_KP_ENTER)]
+			return [_make_key_event(KEY_ENTER), _make_key_event(KEY_KP_ENTER), _make_joypad_button_event(JOY_BUTTON_A)]
 		"skilltree_toggle_stats":
 			return [_make_key_event(KEY_T)]
 		_:
@@ -2055,7 +2445,35 @@ func _ensure_input_actions() -> void:
 				InputMap.action_add_event(action, event)
 	_enforce_fixed_menu_close_binding()
 
+func _reserve_hotbar_arrow_keys() -> void:
+	# Old saves may still bind the arrows to movement or HUD navigation.
+	# Remove those bindings so a hotbar press never moves the player as well.
+	for action in [&"move_left", &"move_right", &"move_up", &"move_down", &"hud_nav_prev", &"hud_nav_next"]:
+		for event in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				var key_event := event as InputEventKey
+				if [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN].has(key_event.keycode) or [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN].has(key_event.physical_keycode):
+					InputMap.action_erase_event(action, event)
+
+func _setup_mobile_controls() -> void:
+	if get_node_or_null("MobileControlsLayer") != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "MobileControlsLayer"
+	# Keep touch controls below the HUD and every modal menu.  Their own
+	# visibility guard is still used during gameplay, but layer order makes sure
+	# a paused book can never be obscured by a leftover touch sprite.
+	layer.layer = 5
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var controls := MOBILE_CONTROLS_SCRIPT.new()
+	layer.add_child(controls)
+	controls.call("setup", self)
+
 func _handle_player_movement(delta: float) -> void:
+	if _boat_mode:
+		_handle_boat_movement(delta)
+		return
 	if attack_in_progress:
 		velocity = Vector2.ZERO
 		_update_stamina_state(delta, false, false)
@@ -2073,20 +2491,72 @@ func _handle_player_movement(delta: float) -> void:
 	else:
 		current_dir = "down" if direction.y > 0 else "up"
 
-	var wants_sprint := Input.is_action_pressed(&"sprint")
+	var wants_double_tap_sprint := _double_tap_sprint_action != &"" and Input.is_action_pressed(_double_tap_sprint_action)
+	if not wants_double_tap_sprint:
+		_double_tap_sprint_action = &""
+	var wants_sprint := Input.is_action_pressed(&"sprint") or wants_double_tap_sprint
 	_update_stamina_state(delta, wants_sprint, true)
 	var sprint_multiplier := SPRINT_SPEED_MULTIPLIER if _is_sprinting else 1.0
-	var target_speed := minf(PLAYER_MAX_SPEED, _get_effective_speed() * sprint_multiplier)
+	var target_speed := minf(PLAYER_MAX_SPEED * _get_unholy_relic_speed_multiplier(), _get_effective_speed() * sprint_multiplier)
 	velocity = direction.normalized() * target_speed
 	_play_anim(1)
 
-func _update_stamina_state(delta: float, wants_sprint: bool, has_movement: bool) -> void:
+func set_boat_mode(active: bool, controller: Node) -> void:
+	if _boat_mode == active:
+		return
+	if active and _land_fishing_rod != null and is_instance_valid(_land_fishing_rod):
+		_land_fishing_rod.call("cancel_cast")
+	_boat_mode = active
+	_boat_controller = controller if active else null
+	_mobile_selected_item_slot = 0 if active else 1
+	velocity = Vector2.ZERO
+	is_dashing = false
+	dash_velocity = Vector2.ZERO
+	attack_in_progress = false
+	attack_window_open = false
+	_is_sprinting = false
+	collision_mask = PHYSICS_LAYERS.PLAYER_MOVEMENT_MASK & ~PHYSICS_LAYERS.WATER if active else PHYSICS_LAYERS.PLAYER_MOVEMENT_MASK
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+
+func is_in_boat() -> bool:
+	return _boat_mode
+
+var _drowned_in_caryptis := false
+
+func drown_in_caryptis() -> void:
+	if not alive or _death_cutscene_active:
+		return
+	_drowned_in_caryptis = true
+	_system_forced_death_active = true
+	_die(null)
+
+func _handle_boat_movement(delta: float) -> void:
+	var direction := _get_movement_input()
+	var is_steering := direction.length_squared() > 0.01
+	if is_steering:
+		if absf(direction.x) > absf(direction.y):
+			current_dir = "right" if direction.x > 0.0 else "left"
+		else:
+			current_dir = "down" if direction.y > 0.0 else "up"
+	velocity = velocity.move_toward(direction.normalized() * 95.0, (260.0 if is_steering else 210.0) * delta)
+	var whirlpool_stamina_drain := 0.0
+	if _boat_controller != null and is_instance_valid(_boat_controller):
+		velocity = _boat_controller.call("apply_water_grass_bounce", global_position, velocity, delta)
+		velocity = _boat_controller.call("apply_hotspot_current", global_position, velocity, delta)
+		if is_steering:
+			whirlpool_stamina_drain = float(_boat_controller.call("get_hotspot_stamina_drain_at", global_position))
+	_update_stamina_state(delta, false, false, whirlpool_stamina_drain)
+
+func _update_stamina_state(delta: float, wants_sprint: bool, has_movement: bool, environmental_drain_per_second: float = 0.0) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var stamina_max := _get_effective_stamina_max()
 	var can_sprint := wants_sprint and has_movement and not is_dashing and not attack_in_progress and current_stamina > 0.0
 	_is_sprinting = can_sprint
-	if _is_sprinting:
-		current_stamina = maxf(0.0, current_stamina - (STAMINA_DRAIN_PER_SECOND * delta))
+	if _is_sprinting or environmental_drain_per_second > 0.0:
+		var drain_per_second := (STAMINA_DRAIN_PER_SECOND if _is_sprinting else 0.0) + environmental_drain_per_second
+		current_stamina = maxf(0.0, current_stamina - drain_per_second * delta)
 		_stamina_regen_block_until = now + STAMINA_REGEN_DELAY
 		if current_stamina <= 0.01:
 			current_stamina = 0.0
@@ -2123,7 +2593,7 @@ func _get_lifebloom_mana_regen_per_second() -> float:
 	return health_regen_per_second * LIFEBLOOM_MANA_FROM_HEALTH_REGEN_RATIO
 
 func _get_effective_max_mana() -> float:
-	return maxf(0.0, float(current_intelligence))
+	return maxf(0.0, float(current_intelligence) * _get_karma_mana_multiplier())
 
 func _consume_mage_attack_mana() -> bool:
 	if not _is_class("mage"):
@@ -2137,9 +2607,21 @@ func _consume_mage_attack_mana() -> bool:
 	return true
 
 func _handle_dash_input() -> void:
-	if not can_dash or is_dashing or attack_in_progress:
-		return
 	if not Input.is_action_just_pressed(&"dash"):
+		return
+	_start_dash()
+
+
+func request_mobile_dash() -> void:
+	if not _can_accept_world_input():
+		return
+	_start_dash()
+
+
+func _start_dash() -> void:
+	if _boat_mode:
+		return
+	if not can_dash or is_dashing or attack_in_progress:
 		return
 
 	var direction := _get_movement_input()
@@ -2152,22 +2634,271 @@ func _handle_dash_input() -> void:
 				direction = Vector2.DOWN
 
 	if _perform_wither_warp(direction):
+		_trigger_wither_dash_visuals()
 		_apply_dash_ult_buffs()
 		return
 
 	is_dashing = true
 	can_dash = false
-	dash_velocity = direction.normalized() * minf(PLAYER_MAX_SPEED, _get_effective_speed() * 2.35)
+	dash_velocity = direction.normalized() * minf(PLAYER_MAX_SPEED * _get_unholy_relic_speed_multiplier(), _get_effective_speed() * 2.35)
 	_dash_duration_timer.start()
+	_dash_cooldown_timer.wait_time = DASH_COOLDOWN * _get_active_ability_cooldown_multiplier()
 	_dash_cooldown_timer.start()
+	_trigger_wither_dash_visuals(true)
 	_apply_dash_ult_buffs()
 
 func _handle_attack_input() -> void:
-	if attack_in_progress or is_dashing:
-		return
 	if not Input.is_action_just_pressed(&"attack"):
 		return
-	if _try_use_quick_selected_item_from_attack_hotkey():
+	_start_primary_attack()
+
+func request_mobile_attack() -> void:
+	# A touch can begin and end between two physics ticks. Starting it directly
+	# from the touch button makes every tap responsive on iPhone and iPad.
+	if not _can_accept_world_input():
+		return
+	_start_primary_attack(true)
+
+func get_mobile_selected_item_slot() -> int:
+	return _mobile_selected_item_slot
+
+func get_mobile_item_slots() -> Array[Dictionary]:
+	var tool_choices := get_mobile_equipment_choices(0)
+	var tool_entry: Dictionary = tool_choices[0]
+	for entry in tool_choices:
+		if String(entry.get("id", "")) == _mobile_tool_id:
+			tool_entry = entry
+			break
+	var weapon_choices := get_mobile_equipment_choices(1)
+	var weapon_entry: Dictionary = weapon_choices[0]
+	for entry in weapon_choices:
+		if String(entry.get("id", "")) == String(equipped_items.get("weapon", "")):
+			weapon_entry = entry
+			break
+	return [
+		tool_entry,
+		weapon_entry,
+	]
+
+func get_mobile_bait_slot() -> Dictionary:
+	var bait_id := get_active_fishing_bait_id()
+	var active := not bait_id.is_empty()
+	if not active:
+		for bait in FISHING_BAIT.BAITS:
+			if _get_inventory_item_count(String(bait["id"])) > 0:
+				bait_id = String(bait["id"])
+				break
+	if bait_id.is_empty():
+		return {"id": "", "name": "Köder", "count": 0, "icon": FISHING_BAIT.get_icon("bait_nebelmade"), "active": false}
+	var data := FISHING_BAIT.get_data(bait_id)
+	return {"id": bait_id, "name": String(data.get("name", "Köder")), "count": _get_inventory_item_count(bait_id), "icon": FISHING_BAIT.get_icon(bait_id), "active": active}
+
+func get_mobile_equipment_choices(slot: int) -> Array[Dictionary]:
+	var choices: Array[Dictionary] = []
+	if slot == 0:
+		choices.append({"id": "fishing_rod", "name": "Braune Angel", "count": 1, "icon": FISHING_ROD_BROWN_ICON, "kind": "rod"})
+		choices.append({"id": "fishing_rod_silver", "name": "Silberne Angel", "count": 1, "icon": FISHING_ROD_SILVER_ICON, "kind": "rod"})
+		for item in inventory_items:
+			if String(item.get("type", "")) != "tool" or int(item.get("count", 0)) <= 0:
+				continue
+			var category := String(item.get("tool_category", item.get("category", ""))).to_lower()
+			if not ["farming", "fishing", "mining", "foraging"].has(category):
+				continue
+			choices.append({"id": String(item.get("id", "")), "name": _get_item_display_name(item), "count": int(item.get("count", 0)), "icon": _get_quick_select_entry_icon_texture(item), "kind": "tool"})
+	elif slot == 1:
+		for item in inventory_items:
+			if _is_weapon_item(item) and int(item.get("count", 0)) > 0:
+				var icon := _get_quick_select_entry_icon_texture(item)
+				choices.append({"id": String(item.get("id", "")), "name": _get_item_display_name(item), "count": int(item.get("count", 0)), "icon": icon if icon != null else NORMAL_SWORD_ICON_TEXTURE, "kind": "weapon"})
+		if choices.is_empty():
+			choices.append({"id": NORMAL_SWORD_ID, "name": "Schwert", "count": 1, "icon": NORMAL_SWORD_ICON_TEXTURE})
+	elif slot == 8:
+		choices.append({"id": "", "name": "Ohne Köder", "count": 0, "kind": "bait"})
+		for bait in FISHING_BAIT.BAITS:
+			var bait_id := String(bait["id"])
+			var count := _get_inventory_item_count(bait_id)
+			if count > 0:
+				choices.append({"id": bait_id, "name": String(bait["name"]), "count": count, "icon": FISHING_BAIT.get_icon(bait_id), "kind": "bait"})
+	return choices
+
+func choose_mobile_equipment(slot: int, item_id: String) -> void:
+	var available := false
+	for entry in get_mobile_equipment_choices(slot):
+		if String(entry.get("id", "")) == item_id:
+			available = true
+			break
+	if not available:
+		return
+	if slot == 8:
+		active_fishing_bait_id = item_id
+		_mobile_selected_item_slot = 8
+		if _feedback_label != null:
+			_feedback_label.text = "Angelköder abgelegt" if item_id.is_empty() else "%s ausgewählt (%d übrig)" % [String(FISHING_BAIT.get_data(item_id)["name"]), _get_inventory_item_count(item_id)]
+		_save_persistent_state()
+	elif slot == 0:
+		_mobile_tool_id = item_id
+	elif slot == 1 and String(equipped_items.get("weapon", "")) != item_id:
+		var weapon_index := _find_inventory_item_index(item_id)
+		if weapon_index >= 0:
+			_equip_inventory_item(weapon_index)
+	else:
+		return
+	_mobile_selected_item_slot = slot
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+
+func select_mobile_item_slot(slot: int) -> void:
+	if slot == 9:
+		if not _has_modal_menu_open():
+			_open_legacy_inventory_menu()
+		return
+	if slot >= 2 and slot <= 7:
+		request_crafting_menu(slot - 2)
+		return
+	if slot < 0 or (slot != 8 and (slot >= 8 or slot >= get_mobile_item_slots().size())):
+		return
+	_mobile_selected_item_slot = slot
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+
+func request_mobile_use_item() -> void:
+	if not _can_accept_world_input():
+		return
+	if _mobile_selected_item_slot == 8:
+		_toggle_hotbar_bait()
+		return
+	var slots := get_mobile_item_slots()
+	if _mobile_selected_item_slot >= slots.size():
+		_mobile_selected_item_slot = 0
+	var selected := slots[_mobile_selected_item_slot]
+	match _mobile_selected_item_slot:
+		1:
+			if _boat_mode:
+				if _boat_controller != null and is_instance_valid(_boat_controller):
+					_boat_controller.call("attack_fished_enemy")
+			else:
+				_start_primary_attack(true)
+		0:
+			if String(selected.get("kind", "")) == "rod":
+				if _boat_mode and _boat_controller != null and is_instance_valid(_boat_controller):
+					_boat_controller.call("cast_line")
+				elif _land_fishing_rod != null and is_instance_valid(_land_fishing_rod):
+					_land_fishing_rod.call("cast_line")
+			else:
+				var tool_index := _find_inventory_item_index(String(selected.get("id", "")))
+				if tool_index >= 0 and bool(inventory_items[tool_index].get("usable", false)):
+					_use_inventory_item(tool_index)
+				elif _feedback_label != null:
+					_feedback_label.text = "Dieses Werkzeug ist hier nicht benutzbar"
+		_:
+			var item_index := _find_inventory_item_index(String(selected.get("id", "")))
+			if item_index >= 0:
+				_use_inventory_item(item_index)
+				var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+				if controls != null:
+					controls.queue_redraw()
+
+func _toggle_hotbar_bait() -> void:
+	var active_id := get_active_fishing_bait_id()
+	if not active_id.is_empty():
+		choose_mobile_equipment(8, "")
+		return
+	for choice in get_mobile_equipment_choices(8):
+		var bait_id := String(choice.get("id", ""))
+		if not bait_id.is_empty():
+			choose_mobile_equipment(8, bait_id)
+			return
+	if _feedback_label != null:
+		_feedback_label.text = "Kein Angelköder im Inventar"
+
+
+func request_mobile_spin_attack() -> void:
+	# Trigger directly because a very short touch can otherwise end before the
+	# normal input handler gets its frame.
+	if not _can_accept_world_input():
+		return
+	_trigger_spin_attack()
+
+
+func request_mobile_class_skill() -> void:
+	if not _can_accept_world_input():
+		return
+	_trigger_class_skill()
+
+
+func request_mobile_heal() -> void:
+	# The mobile heal key always prefers the strongest available healing potion.
+	# Rimuru's trial has its own limited potion pool, so keep that mode intact.
+	if not _can_accept_world_input():
+		return
+	if global.in_rimuru_trial:
+		_try_use_trial_potion()
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _mobile_heal_cooldown_until:
+		if _feedback_label != null:
+			_feedback_label.text = "Heal cooldown: %ds" % maxi(1, int(ceil(_mobile_heal_cooldown_until - now)))
+		return
+	if _has_active_meta_timer("slime_slayer_heal_block_until"):
+		if _feedback_label != null:
+			_feedback_label.text = "Healing is blocked"
+		return
+	if current_health >= current_max_health:
+		if _feedback_label != null:
+			_feedback_label.text = "Health already full"
+		return
+	for potion_id in [BIG_HEAL_POTION_ID, MEDIUM_HEAL_POTION_ID, SMALL_HEAL_POTION_ID]:
+		var potion_index := _find_inventory_item_index(potion_id)
+		if potion_index >= 0 and int(inventory_items[potion_index].get("count", 0)) > 0:
+			_use_inventory_item(potion_index)
+			_mobile_heal_cooldown_until = now + MOBILE_HEAL_COOLDOWN_SECONDS * _get_active_ability_cooldown_multiplier()
+			_update_cooldown_ui()
+			return
+	if _feedback_label != null:
+		_feedback_label.text = "No healing potions — buy more in the Shop"
+
+
+func request_mobile_bracelet_power() -> void:
+	if not _can_accept_world_input():
+		return
+	_toggle_bracelet_power()
+
+
+func request_mobile_menu() -> void:
+	# This opens the actual pause menu instead of merely sending an Escape key.
+	if _pause_menu_open:
+		_close_pause_menu()
+	elif not _has_modal_menu_open():
+		_open_pause_menu()
+
+func _start_primary_attack(skip_quick_select: bool = false) -> void:
+	if _mobile_selected_item_slot == 8:
+		_toggle_hotbar_bait()
+		return
+	if _boat_mode:
+		if _boat_controller != null and is_instance_valid(_boat_controller):
+			if _mobile_selected_item_slot == 1:
+				_boat_controller.call("attack_fished_enemy")
+			else:
+				_boat_controller.call("cast_line")
+		return
+	if _mobile_selected_item_slot == 0:
+		if _mobile_tool_id.begins_with("fishing_rod") and _land_fishing_rod != null and is_instance_valid(_land_fishing_rod):
+			_land_fishing_rod.call("cast_line")
+			return
+		var tool_index := _find_inventory_item_index(_mobile_tool_id)
+		if tool_index >= 0 and bool(inventory_items[tool_index].get("usable", false)):
+			_use_inventory_item(tool_index)
+		elif _feedback_label != null:
+			_feedback_label.text = "Dieses Werkzeug ist hier nicht benutzbar"
+		return
+	if attack_in_progress or is_dashing:
+		return
+	# Wraith World is an offensive fog stance: attacks are allowed while its
+	# concealment and world-stop effect remain active.
+	if not skip_quick_select and _try_use_quick_selected_item_from_attack_hotkey():
 		return
 	if not _attack_cooldown.is_stopped():
 		return
@@ -2175,17 +2906,348 @@ func _handle_attack_input() -> void:
 		if _feedback_label != null:
 			_feedback_label.text = "Not enough mana"
 		return
-
+	_cut_touching_mushrooms()
+	_try_fire_phoenix_whip_volley()
+	if _is_banana_rang_equipped():
+		if _throw_banana_rang():
+			_attack_cooldown.wait_time = _get_effective_attack_cooldown()
+			_attack_cooldown.start()
+			return
+		# Every owned Rang is in flight: the attack button falls back to the sword.
 	attack_in_progress = true
 	attack_window_open = true
 	_attacked_in_swing.clear()
 	_healer_attack_next_tick_at = (Time.get_ticks_msec() / 1000.0) if _is_class("healer") else -1.0
+	_play_sword_slash_sound()
 	_play_attack_anim()
 	_attack_window_timer.wait_time = _get_effective_attack_window()
 	_attack_cooldown.wait_time = _get_effective_attack_cooldown()
 	_attack_window_timer.start()
 	_attack_cooldown.start()
 	_on_primary_attack_started()
+
+func _is_banana_rang_equipped() -> bool:
+	return String(equipped_items.get("weapon", "")) == BANANA_RANG_ID
+
+func _is_phoenix_whip_equipped() -> bool:
+	return String(equipped_items.get("weapon", "")) == PHOENIX_WHIP_ID
+
+func grant_prime_taro_phoenix_whip() -> bool:
+	var was_missing := _get_inventory_item_count(PHOENIX_WHIP_ID) <= 0
+	if was_missing:
+		add_inventory_loot(PHOENIX_WHIP_ID, 1, false)
+	if String(equipped_items.get("weapon", NORMAL_SWORD_ID)) == NORMAL_SWORD_ID:
+		equipped_items["weapon"] = PHOENIX_WHIP_ID
+		_apply_inventory_equip_bonuses()
+		_refresh_skill_derived_stats()
+		_update_hud_stats()
+		_save_persistent_state()
+	if _feedback_label != null and was_missing:
+		_feedback_label.text = "Phönixpeitsche erhalten: alle 5 Sek. 5 Schuppen, einmalig bis 45° zielsuchend"
+	return was_missing
+
+func has_ancient_monster_ring() -> bool:
+	return _get_inventory_item_count(ANCIENT_MONSTER_RING_ID) > 0
+
+func is_ancient_monster_ring_active() -> bool:
+	return has_ancient_monster_ring() and String(equipped_items.get("ancient_monster_ring_slot", "")) == ANCIENT_MONSTER_RING_ID
+
+func provoke_monster_with_ring(monster: Node) -> void:
+	if monster == null or not is_instance_valid(monster):
+		return
+	_monster_ring_provoked_ids[monster.get_instance_id()] = true
+
+func has_monster_ring_provoked(monster: Node) -> bool:
+	return monster != null and is_instance_valid(monster) and bool(_monster_ring_provoked_ids.get(monster.get_instance_id(), false))
+
+func makes_humans_uneasy() -> bool:
+	return is_ancient_monster_ring_active()
+
+func get_karma() -> int:
+	return karma
+
+func change_karma(amount: int) -> int:
+	if amount == 0:
+		return karma
+	karma = clampi(karma + amount, KARMA_MIN, KARMA_MAX)
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	return karma
+
+func register_good_deed(amount: int = GOOD_DEED_KARMA_REDUCTION) -> int:
+	return change_karma(-absi(amount))
+
+func register_bad_deed(amount: int) -> int:
+	return change_karma(absi(amount))
+
+func reset_karma_at_church() -> bool:
+	if karma == 0:
+		if _feedback_label != null:
+			_feedback_label.text = "Your Karma is already pure"
+		return false
+	karma = 0
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "The church has cleansed your Karma"
+	return true
+
+func _get_karma_attack_multiplier() -> float:
+	var karma_value := float(maxi(0, karma))
+	if karma_value <= KARMA_POWER_PEAK:
+		return 1.0 + ((karma_value / KARMA_POWER_PEAK) * KARMA_ATTACK_BONUS_AT_PEAK)
+	var peak_multiplier := 1.0 + KARMA_ATTACK_BONUS_AT_PEAK
+	return maxf(KARMA_MIN_ATTACK_MULTIPLIER, peak_multiplier - ((karma_value - KARMA_POWER_PEAK) * KARMA_ATTACK_DECAY_PER_POINT))
+
+func _get_karma_mana_multiplier() -> float:
+	var low_karma_ratio := 1.0 - clampf(float(maxi(0, karma)) / KARMA_POWER_PEAK, 0.0, 1.0)
+	return 1.0 + (low_karma_ratio * KARMA_LOW_MANA_BONUS_AT_ZERO)
+
+func _update_karma_costs(delta: float) -> void:
+	var safe_delta := maxf(0.0, delta)
+	if _bracelet_power_active:
+		_fog_karma_tick_accumulator += safe_delta
+		while _fog_karma_tick_accumulator >= 1.0:
+			_fog_karma_tick_accumulator -= 1.0
+			register_bad_deed(FOG_KARMA_GAIN_PER_SECOND)
+	else:
+		_fog_karma_tick_accumulator = 0.0
+
+	var ring_active := is_ancient_monster_ring_active()
+	if not _monster_ring_state_initialized:
+		_monster_ring_state_initialized = true
+		_monster_ring_was_active = ring_active
+	elif ring_active and not _monster_ring_was_active:
+		register_bad_deed(MONSTER_RING_KARMA_ACTIVATION_GAIN)
+	if ring_active:
+		_monster_ring_karma_tick_accumulator += safe_delta
+		while _monster_ring_karma_tick_accumulator >= 1.0:
+			_monster_ring_karma_tick_accumulator -= 1.0
+			register_bad_deed(MONSTER_RING_KARMA_GAIN_PER_SECOND)
+	else:
+		_monster_ring_karma_tick_accumulator = 0.0
+	_monster_ring_was_active = ring_active
+
+func _update_ancient_monster_ring_presence() -> void:
+	var active := is_ancient_monster_ring_active()
+	if not active:
+		_monster_ring_provoked_ids.clear()
+	if _ancient_monster_ring_hud_icon == null:
+		return
+	_ancient_monster_ring_hud_icon.visible = active
+	if active:
+		var frames := _get_ancient_monster_ring_frames()
+		var frame_count := frames.get_frame_count(&"pulse")
+		var frame_index := int(Time.get_ticks_msec() * 0.01) % frame_count
+		_ancient_monster_ring_hud_icon.texture = frames.get_frame_texture(&"pulse", frame_index)
+
+func _get_ancient_monster_ring_frames() -> SpriteFrames:
+	if _ancient_monster_ring_frames != null:
+		return _ancient_monster_ring_frames
+	_ancient_monster_ring_frames = SpriteFrames.new()
+	_ancient_monster_ring_frames.add_animation(&"pulse")
+	_ancient_monster_ring_frames.set_animation_speed(&"pulse", 10.0)
+	_ancient_monster_ring_frames.set_animation_loop(&"pulse", true)
+	for frame_index in range(ANCIENT_MONSTER_RING_FRAME_COUNT):
+		var frame := AtlasTexture.new()
+		frame.atlas = ANCIENT_MONSTER_RING_TEXTURE
+		frame.region = Rect2(Vector2(float(frame_index) * ANCIENT_MONSTER_RING_FRAME_SIZE.x, 0.0), ANCIENT_MONSTER_RING_FRAME_SIZE)
+		frame.filter_clip = true
+		_ancient_monster_ring_frames.add_frame(&"pulse", frame)
+	return _ancient_monster_ring_frames
+
+func _try_fire_phoenix_whip_volley(now_seconds: float = -1.0) -> bool:
+	if _get_inventory_item_count(PHOENIX_WHIP_ID) <= 0:
+		return false
+	var now := now_seconds if now_seconds >= 0.0 else Time.get_ticks_msec() / 1000.0
+	if now < _phoenix_whip_ready_at:
+		return false
+	_phoenix_whip_ready_at = now + PHOENIX_WHIP_COOLDOWN_SECONDS
+	_fire_phoenix_whip_volley()
+	return true
+
+func _fire_phoenix_whip_volley() -> void:
+	_play_phoenix_whip_attack_visual()
+	var projectile_parent := get_tree().current_scene
+	if projectile_parent == null:
+		projectile_parent = get_parent()
+	if projectile_parent == null:
+		return
+	var forward := _get_facing_direction()
+	for missile_index in range(PHOENIX_WHIP_VOLLEY_COUNT):
+		var centered_index := float(missile_index) - (float(PHOENIX_WHIP_VOLLEY_COUNT - 1) * 0.5)
+		var direction := forward.rotated(deg_to_rad(centered_index * PHOENIX_WHIP_SPREAD_DEGREES)).normalized()
+		var node := AnimatedSprite2D.new()
+		node.name = "PhoenixWhipMissile"
+		node.sprite_frames = _get_phoenix_whip_frames()
+		node.animation = &"fly"
+		node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		node.rotation = direction.angle() + (PI * 0.5)
+		node.scale = Vector2.ONE * 1.15
+		projectile_parent.add_child(node)
+		node.global_position = global_position + (direction * 20.0)
+		node.play(&"fly")
+		_phoenix_whip_missiles.append({
+			"node": node,
+			"direction": direction,
+			"age": 0.0,
+			"corrected": false,
+		})
+
+func _play_phoenix_whip_attack_visual() -> void:
+	var visual := AnimatedSprite2D.new()
+	visual.name = "PhoenixWhipAttack"
+	visual.sprite_frames = _get_phoenix_whip_attack_frames()
+	visual.animation = &"attack"
+	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	visual.position = _get_facing_direction() * 18.0
+	visual.rotation = _get_facing_direction().angle()
+	visual.scale = Vector2.ONE * 1.35
+	visual.z_index = 2
+	add_child(visual)
+	visual.animation_finished.connect(visual.queue_free)
+	visual.play(&"attack")
+
+func _get_phoenix_whip_attack_frames() -> SpriteFrames:
+	if _phoenix_whip_attack_frames != null:
+		return _phoenix_whip_attack_frames
+	_phoenix_whip_attack_frames = SpriteFrames.new()
+	_phoenix_whip_attack_frames.add_animation(&"attack")
+	_phoenix_whip_attack_frames.set_animation_speed(&"attack", 10.0)
+	_phoenix_whip_attack_frames.set_animation_loop(&"attack", false)
+	for frame_index in range(PHOENIX_WHIP_ATTACK_FRAME_COUNT):
+		var frame := AtlasTexture.new()
+		frame.atlas = PHOENIX_WHIP_ATTACK_TEXTURE
+		frame.region = Rect2(Vector2(float(frame_index) * PHOENIX_WHIP_ATTACK_FRAME_SIZE.x, 0.0), PHOENIX_WHIP_ATTACK_FRAME_SIZE)
+		frame.filter_clip = true
+		_phoenix_whip_attack_frames.add_frame(&"attack", frame)
+	return _phoenix_whip_attack_frames
+
+func _get_phoenix_whip_frames() -> SpriteFrames:
+	if _phoenix_whip_frames != null:
+		return _phoenix_whip_frames
+	_phoenix_whip_frames = SpriteFrames.new()
+	_phoenix_whip_frames.add_animation(&"fly")
+	_phoenix_whip_frames.set_animation_speed(&"fly", 18.0)
+	_phoenix_whip_frames.set_animation_loop(&"fly", true)
+	for frame_index in range(PHOENIX_WHIP_FRAME_COUNT):
+		var frame := AtlasTexture.new()
+		frame.atlas = PHOENIX_WHIP_TEXTURE
+		frame.region = Rect2(Vector2(float(frame_index) * PHOENIX_WHIP_FRAME_SIZE.x, 0.0), PHOENIX_WHIP_FRAME_SIZE)
+		frame.filter_clip = true
+		_phoenix_whip_frames.add_frame(&"fly", frame)
+	return _phoenix_whip_frames
+
+func _get_phoenix_whip_correction(direction: Vector2, origin: Vector2, target_position: Vector2) -> Vector2:
+	var desired := (target_position - origin).normalized()
+	if desired == Vector2.ZERO:
+		return direction.normalized()
+	var turn := clampf(angle_difference(direction.angle(), desired.angle()), -PHOENIX_WHIP_MAX_TURN_RADIANS, PHOENIX_WHIP_MAX_TURN_RADIANS)
+	return direction.rotated(turn).normalized()
+
+func _find_nearest_phoenix_whip_target(origin: Vector2) -> Node2D:
+	var nearest: Node2D = null
+	var nearest_distance_squared := PHOENIX_WHIP_CORRECTION_RANGE * PHOENIX_WHIP_CORRECTION_RANGE
+	for target in _iter_enemy_targets():
+		if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
+			continue
+		var distance_squared := target.global_position.distance_squared_to(origin)
+		if distance_squared < nearest_distance_squared:
+			nearest = target
+			nearest_distance_squared = distance_squared
+	return nearest
+
+func _update_phoenix_whip_missiles(delta: float) -> void:
+	for index in range(_phoenix_whip_missiles.size() - 1, -1, -1):
+		var missile := _phoenix_whip_missiles[index]
+		var node := missile.get("node", null) as AnimatedSprite2D
+		if node == null or not is_instance_valid(node):
+			_phoenix_whip_missiles.remove_at(index)
+			continue
+		missile["age"] = float(missile.get("age", 0.0)) + delta
+		var direction := (missile.get("direction", Vector2.RIGHT) as Vector2).normalized()
+		if not bool(missile.get("corrected", false)) and float(missile["age"]) >= PHOENIX_WHIP_CORRECTION_DELAY:
+			var target := _find_nearest_phoenix_whip_target(node.global_position)
+			if target != null:
+				direction = _get_phoenix_whip_correction(direction, node.global_position, target.global_position)
+			missile["direction"] = direction
+			missile["corrected"] = true
+			node.rotation = direction.angle() + (PI * 0.5)
+		var start := node.global_position
+		var travel_end := start + (direction * PHOENIX_WHIP_SPEED * delta)
+		node.global_position = travel_end
+		var hit_target: Node2D = null
+		for target in _iter_enemy_targets():
+			if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
+				continue
+			var closest := Geometry2D.get_closest_point_to_segment(target.global_position, start, travel_end)
+			if closest.distance_squared_to(target.global_position) <= PHOENIX_WHIP_HIT_RADIUS * PHOENIX_WHIP_HIT_RADIUS:
+				hit_target = target
+				break
+		if hit_target != null:
+			var payload := make_damage_payload(hit_target, 0, 0.0)
+			payload["base_damage"] = maxi(1, int(round(float(payload["base_damage"]) * PHOENIX_WHIP_DAMAGE_MULTIPLIER)))
+			payload["allow_ferocity"] = false
+			_apply_damage_payload_with_ferocity(hit_target, payload)
+			node.queue_free()
+			_phoenix_whip_missiles.remove_at(index)
+			continue
+		if float(missile["age"]) >= PHOENIX_WHIP_LIFETIME:
+			node.queue_free()
+			_phoenix_whip_missiles.remove_at(index)
+			continue
+		_phoenix_whip_missiles[index] = missile
+
+func _clear_phoenix_whip_missiles() -> void:
+	for missile in _phoenix_whip_missiles:
+		var node := missile.get("node", null) as Node2D
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	_phoenix_whip_missiles.clear()
+
+func _throw_banana_rang() -> bool:
+	_cleanup_active_banana_rangs()
+	var owned_count := _get_inventory_item_count(BANANA_RANG_ID)
+	if owned_count <= 0 or _active_banana_rangs.size() >= owned_count:
+		if _feedback_label != null and owned_count > 0:
+			_feedback_label.text = "All %d Banana Rang%s are already flying" % [owned_count, "" if owned_count == 1 else "s"]
+		return false
+	var projectile_parent := get_parent()
+	if projectile_parent == null:
+		return false
+	var rang := BANANA_RANG_SCENE.instantiate() as BananaRang
+	if rang == null:
+		return false
+	projectile_parent.add_child(rang)
+	rang.global_position = global_position + (_get_facing_direction() * 18.0)
+	rang.returned.connect(_on_banana_rang_returned.bind(rang))
+	rang.target_hit.connect(_on_banana_rang_target_hit)
+	rang.launch(self, _get_facing_direction(), current_attack)
+	_active_banana_rangs.append(rang)
+	if _feedback_label != null:
+		_feedback_label.text = "Banana Rang %d/%d unterwegs" % [_active_banana_rangs.size(), owned_count]
+	return true
+
+func _cleanup_active_banana_rangs() -> void:
+	var live_rangs: Array[BananaRang] = []
+	for rang in _active_banana_rangs:
+		if rang != null and is_instance_valid(rang) and not rang.is_queued_for_deletion():
+			live_rangs.append(rang)
+	_active_banana_rangs = live_rangs
+
+func _on_banana_rang_returned(rang: BananaRang) -> void:
+	_active_banana_rangs.erase(rang)
+
+func _on_banana_rang_target_hit(_target: Node, dealt_damage: int, returning: bool) -> void:
+	if returning and dealt_damage > 0:
+		global.unlock_achievement("banana_fate")
+
+func _clear_active_banana_rangs() -> void:
+	for rang in _active_banana_rangs:
+		if rang != null and is_instance_valid(rang):
+			rang.queue_free()
+	_active_banana_rangs.clear()
 
 func _get_movement_input() -> Vector2:
 	return Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -2254,6 +3316,272 @@ func _update_atmosphere_overlay() -> void:
 	player_uv.y = clampf(player_uv.y, -0.3, 1.3)
 	_atmo_material.set_shader_parameter("player_screen_uv", player_uv)
 
+func _setup_bracelet_power_overlay() -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	_bracelet_power_layer = CanvasLayer.new()
+	_bracelet_power_layer.name = "BraceletWraithWorld"
+	_bracelet_power_layer.layer = 0
+	_bracelet_power_rect = ColorRect.new()
+	_bracelet_power_rect.name = "WraithFog"
+	_bracelet_power_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bracelet_power_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bracelet_power_rect.color = Color.WHITE
+	_bracelet_power_rect.visible = false
+	_bracelet_power_layer.add_child(_bracelet_power_rect)
+	call_deferred("_attach_bracelet_power_layer", scene_root)
+
+	var shader := load(BRACELET_POWER_SHADER_PATH) as Shader
+	if shader == null:
+		return
+	_bracelet_power_material = ShaderMaterial.new()
+	_bracelet_power_material.shader = shader
+	_bracelet_power_material.set_shader_parameter("effect_strength", 0.0)
+	_bracelet_power_rect.material = _bracelet_power_material
+
+func _attach_bracelet_power_layer(scene_root: Node) -> void:
+	if scene_root == null or not is_instance_valid(scene_root):
+		return
+	if _bracelet_power_layer == null or not is_instance_valid(_bracelet_power_layer):
+		return
+	if _bracelet_power_layer.get_parent() == null:
+		scene_root.add_child(_bracelet_power_layer)
+
+func _update_bracelet_power_effect(delta: float) -> void:
+	if _bracelet_power_active and (not alive or not has_bracelet_of_devastation_equipped()):
+		_set_bracelet_power_active(false, false)
+	var target_strength := 1.0 if _bracelet_power_active else 0.0
+	_bracelet_power_effect_strength = move_toward(
+		_bracelet_power_effect_strength,
+		target_strength,
+		maxf(0.0, delta) * BRACELET_POWER_FADE_SPEED
+	)
+	_update_bracelet_fog_aura()
+	if _bracelet_power_rect == null or _bracelet_power_material == null:
+		return
+	_bracelet_power_rect.visible = _bracelet_power_effect_strength > 0.001
+	if not _bracelet_power_rect.visible:
+		return
+	var viewport_node := get_viewport()
+	if viewport_node == null:
+		return
+	var viewport_size := viewport_node.get_visible_rect().size
+	if viewport_size.x <= 1.0 or viewport_size.y <= 1.0:
+		return
+	var visual_world_position := global_position
+	var player_sprite := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if player_sprite != null:
+		visual_world_position = player_sprite.global_position
+	var canvas_position := viewport_node.get_canvas_transform() * visual_world_position
+	var player_uv := Vector2(canvas_position.x / viewport_size.x, canvas_position.y / viewport_size.y)
+	_bracelet_power_material.set_shader_parameter("effect_strength", _bracelet_power_effect_strength)
+	_bracelet_power_material.set_shader_parameter("player_screen_uv", player_uv)
+
+func _ensure_bracelet_fog_aura() -> void:
+	if _bracelet_fog_aura != null and is_instance_valid(_bracelet_fog_aura):
+		return
+	var aura_instance := BRACELET_FOG_AURA_SCENE.instantiate() as Node2D
+	if aura_instance == null:
+		return
+	_bracelet_fog_aura = aura_instance
+	_bracelet_fog_aura.name = "BraceletFogAura"
+	var player_sprite := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	_bracelet_fog_aura.position = player_sprite.position if player_sprite != null else Vector2.ZERO
+	_bracelet_fog_aura.scale = Vector2.ONE * 2.35
+	_bracelet_fog_aura.z_index = 2
+	_bracelet_fog_aura.modulate = Color(0.64, 0.91, 1.0, 0.0)
+	_bracelet_fog_aura.visible = false
+	add_child(_bracelet_fog_aura)
+	var aura_sprite := _bracelet_fog_aura.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if aura_sprite != null:
+		aura_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		aura_sprite.play(&"default")
+
+func _update_bracelet_fog_aura() -> void:
+	if _bracelet_power_effect_strength > 0.001:
+		_ensure_bracelet_fog_aura()
+	if _bracelet_fog_aura == null or not is_instance_valid(_bracelet_fog_aura):
+		return
+	_bracelet_fog_aura.visible = _bracelet_power_effect_strength > 0.001
+	_bracelet_fog_aura.modulate.a = clampf(_bracelet_power_effect_strength * 0.98, 0.0, 0.98)
+	var player_sprite := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if player_sprite != null:
+		_bracelet_fog_aura.position = player_sprite.position
+	var aura_sprite := _bracelet_fog_aura.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if aura_sprite != null:
+		aura_sprite.speed_scale = 1.0
+
+func _update_bracelet_fog_eye_population(delta: float) -> void:
+	if not _bracelet_power_active:
+		_bracelet_fog_eye_growth_accumulator = 0.0
+		_bracelet_fog_eye_relocation_accumulator = 0.0
+		return
+	_ensure_bracelet_ambient_fog_eye_field()
+	if _bracelet_ambient_fog_eye_field == null or not is_instance_valid(_bracelet_ambient_fog_eye_field):
+		return
+	var safe_delta := maxf(0.0, delta)
+	_bracelet_fog_eye_growth_accumulator += safe_delta
+	_bracelet_fog_eye_relocation_accumulator += safe_delta
+	while (
+		_bracelet_fog_eye_growth_accumulator >= BRACELET_AMBIENT_FOG_EYE_GROW_INTERVAL
+		and _bracelet_ambient_fog_eye_field.get_child_count() < BRACELET_AMBIENT_FOG_EYE_MAX_COUNT
+	):
+		_bracelet_fog_eye_growth_accumulator -= BRACELET_AMBIENT_FOG_EYE_GROW_INTERVAL
+		_spawn_bracelet_ambient_fog_eye()
+	if _bracelet_ambient_fog_eye_field.get_child_count() >= BRACELET_AMBIENT_FOG_EYE_MAX_COUNT:
+		_bracelet_fog_eye_growth_accumulator = 0.0
+	while _bracelet_fog_eye_relocation_accumulator >= BRACELET_AMBIENT_FOG_EYE_RELOCATE_INTERVAL:
+		_bracelet_fog_eye_relocation_accumulator -= BRACELET_AMBIENT_FOG_EYE_RELOCATE_INTERVAL
+		_relocate_oldest_bracelet_fog_eye()
+
+func _spawn_bracelet_fog_eyes() -> void:
+	_ensure_bracelet_ambient_fog_eye_field()
+
+func _ensure_bracelet_ambient_fog_eye_field() -> void:
+	if _bracelet_ambient_fog_eye_field != null and is_instance_valid(_bracelet_ambient_fog_eye_field) and not _bracelet_ambient_fog_eye_field.is_queued_for_deletion():
+		return
+	var viewport_node := get_viewport()
+	var actor_parent := get_parent()
+	if viewport_node == null or actor_parent == null:
+		return
+	var viewport_size := viewport_node.get_visible_rect().size
+	if viewport_size.x <= 1.0 or viewport_size.y <= 1.0:
+		return
+	var holder := Node2D.new()
+	holder.name = "BraceletFogEyeField"
+	holder.process_mode = Node.PROCESS_MODE_ALWAYS
+	holder.add_to_group("bracelet_fog_eye_holder")
+	actor_parent.add_child(holder)
+	actor_parent.move_child(holder, get_index())
+	holder.global_position = global_position + Vector2(0.0, BRACELET_AMBIENT_FOG_EYE_SORT_OFFSET)
+	_bracelet_ambient_fog_eye_field = holder
+	for _eye_index in range(BRACELET_AMBIENT_FOG_EYE_INITIAL_COUNT):
+		_spawn_bracelet_ambient_fog_eye()
+
+func _spawn_bracelet_ambient_fog_eye() -> void:
+	if _bracelet_ambient_fog_eye_field == null or not is_instance_valid(_bracelet_ambient_fog_eye_field):
+		return
+	var viewport_node := get_viewport()
+	if viewport_node == null:
+		return
+	var viewport_size := viewport_node.get_visible_rect().size
+	if viewport_size.x <= 1.0 or viewport_size.y <= 1.0:
+		return
+	var screen_position := Vector2(
+		_rng_local.randf_range(-BRACELET_AMBIENT_FOG_EYE_MARGIN, viewport_size.x + BRACELET_AMBIENT_FOG_EYE_MARGIN),
+		_rng_local.randf_range(-BRACELET_AMBIENT_FOG_EYE_MARGIN, viewport_size.y + BRACELET_AMBIENT_FOG_EYE_MARGIN)
+	)
+	var world_position := viewport_node.get_canvas_transform().affine_inverse() * screen_position
+	var eye_position := _bracelet_ambient_fog_eye_field.to_local(world_position)
+	_add_bracelet_fog_eye(_bracelet_ambient_fog_eye_field, eye_position, 0.24, 0.92, 0.38, 0.74)
+
+func _relocate_oldest_bracelet_fog_eye() -> void:
+	if _bracelet_ambient_fog_eye_field == null or not is_instance_valid(_bracelet_ambient_fog_eye_field):
+		return
+	if _bracelet_ambient_fog_eye_field.get_child_count() <= 0:
+		return
+	var oldest_eye := _bracelet_ambient_fog_eye_field.get_child(0)
+	_bracelet_ambient_fog_eye_field.remove_child(oldest_eye)
+	oldest_eye.queue_free()
+	_spawn_bracelet_ambient_fog_eye()
+
+func _add_bracelet_fog_eye(
+		holder: Node2D,
+		eye_position: Vector2,
+		minimum_scale: float,
+		maximum_scale: float,
+		minimum_alpha: float,
+		maximum_alpha: float
+) -> void:
+	var eye := BRACELET_FOG_EYE_SCENE.instantiate() as Node2D
+	if eye == null:
+		return
+	eye.position = eye_position
+	eye.scale = Vector2.ONE * _rng_local.randf_range(minimum_scale, maximum_scale)
+	eye.modulate = Color(0.72, 0.90, 0.96, _rng_local.randf_range(minimum_alpha, maximum_alpha))
+	eye.process_mode = Node.PROCESS_MODE_ALWAYS
+	holder.add_child(eye)
+	var eye_sprite := eye.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if eye_sprite != null:
+		eye_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		eye_sprite.speed_scale = _rng_local.randf_range(0.52, 1.02)
+		eye_sprite.play(&"default")
+		var frame_count := eye_sprite.sprite_frames.get_frame_count(&"default")
+		if frame_count > 0:
+			eye_sprite.frame = _rng_local.randi_range(0, frame_count - 1)
+
+func _clear_bracelet_fog_eyes() -> void:
+	if get_tree() == null:
+		return
+	for holder_variant in get_tree().get_nodes_in_group("bracelet_fog_eye_holder"):
+		var holder := holder_variant as Node
+		if holder != null and is_instance_valid(holder):
+			holder.queue_free()
+	_bracelet_ambient_fog_eye_field = null
+	_bracelet_fog_eye_growth_accumulator = 0.0
+	_bracelet_fog_eye_relocation_accumulator = 0.0
+
+func _apply_bracelet_world_stop() -> void:
+	if _bracelet_world_stop_active:
+		return
+	_bracelet_previous_pause_state = get_tree().paused
+	get_tree().paused = true
+	_bracelet_world_stop_active = true
+
+func _restore_bracelet_world_stop() -> void:
+	if not _bracelet_world_stop_active:
+		return
+	get_tree().paused = _bracelet_previous_pause_state
+	_bracelet_world_stop_active = false
+
+func is_bracelet_power_active() -> bool:
+	return _bracelet_power_active
+
+func is_hidden_by_bracelet() -> bool:
+	return _bracelet_power_active and has_bracelet_of_devastation_equipped()
+
+func set_bracelet_power_active(active: bool) -> void:
+	_set_bracelet_power_active(active, true)
+
+func prepare_for_scene_transition() -> void:
+	# The Fog Bracelet pauses the scene.  A portal must always be able to finish
+	# its transfer, so release that local pause before the scene is exchanged.
+	_set_bracelet_power_active(false, false)
+
+func _set_bracelet_power_active(active: bool, show_feedback: bool) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if active and not _bracelet_power_active and now < _bracelet_power_cooldown_until:
+		if show_feedback and _feedback_label != null:
+			_feedback_label.text = "Fog cooldown: %ds" % maxi(1, int(ceil(_bracelet_power_cooldown_until - now)))
+		_update_cooldown_ui()
+		return
+	var next_active := active and alive and has_bracelet_of_devastation_equipped()
+	if _bracelet_power_active == next_active:
+		if show_feedback and active and not has_bracelet_of_devastation_equipped() and _feedback_label != null:
+			_feedback_label.text = "Equip the Bracelet of Devastation first"
+		return
+	_bracelet_power_active = next_active
+	if next_active:
+		register_bad_deed(FOG_KARMA_ACTIVATION_GAIN)
+		_bracelet_fog_hits_by_target.clear()
+		_apply_bracelet_world_stop()
+		_spawn_bracelet_fog_eyes()
+	else:
+		if active != next_active or _bracelet_world_stop_active:
+			_bracelet_power_cooldown_until = now + (BRACELET_POWER_COOLDOWN_SECONDS * _get_active_ability_cooldown_multiplier())
+		_bracelet_fog_hits_by_target.clear()
+		_restore_bracelet_world_stop()
+		_clear_bracelet_fog_eyes()
+	_apply_class_player_design()
+	_play_anim(0)
+	_update_cooldown_ui()
+	if show_feedback and _feedback_label != null:
+		_feedback_label.text = "BRACELET POWER — WRAITH WORLD" if next_active else "Bracelet power released"
+
+func _toggle_bracelet_power() -> void:
+	_set_bracelet_power_active(not _bracelet_power_active, true)
+
 func _is_class(class_id_text: String) -> bool:
 	return player_class_id == class_id_text
 
@@ -2270,6 +3598,11 @@ func _on_primary_attack_started() -> void:
 	_trigger_wither_runes_on_attack(_get_facing_direction())
 	if _is_class("mage"):
 		_spawn_mage_attack_pattern()
+
+func _cut_touching_mushrooms() -> void:
+	for mushroom in get_tree().get_nodes_in_group("cuttable_mushrooms"):
+		if is_instance_valid(mushroom) and mushroom.has_method("try_cut"):
+			mushroom.try_cut(self)
 
 func _trigger_class_spirit_salto(duration: float = 0.34) -> void:
 	if _class_spirit == null or not is_instance_valid(_class_spirit):
@@ -2387,23 +3720,11 @@ func _iter_enemy_targets() -> Array[Node2D]:
 func _refresh_enemy_targets_cache() -> void:
 	_enemy_targets_cache.clear()
 	for node in get_tree().get_nodes_in_group("damageable_enemy"):
-		if node is Node2D and node.has_method("take_damage"):
-			_enemy_targets_cache.append(node as Node2D)
-	if not _enemy_targets_cache.is_empty():
-		return
-	var root := get_tree().current_scene
-	if root == null:
-		return
-	for child in root.get_children():
-		_collect_enemy_nodes_recursive(child, _enemy_targets_cache)
-
-func _collect_enemy_nodes_recursive(node: Node, result: Array[Node2D]) -> void:
-	if node is Node2D and node.has_method("take_damage") and node.has_method("get_team"):
-		var team: Variant = node.get_team()
-		if team != &"player" and team != &"neutral":
-			result.append(node as Node2D)
-	for child in node.get_children():
-		_collect_enemy_nodes_recursive(child, result)
+		if node == null or not is_instance_valid(node) or not node.has_method("take_damage"):
+			continue
+		var enemy_node := node as Node2D
+		if enemy_node != null:
+			_enemy_targets_cache.append(enemy_node)
 
 func _update_mage_projectiles(delta: float) -> void:
 	if _mage_projectiles.is_empty():
@@ -2580,7 +3901,7 @@ func _node_has_property(node: Object, property_name: String) -> bool:
 	return false
 
 func _has_modal_menu_open() -> bool:
-	return _difficulty_prompt_open or _pause_menu_open or _skill_tree_open or _slayer_menu_open or _inventory_menu_open or _settings_menu_open or _game_system_menu_open or _warp_menu_open or _tutorial_menu_open or _math_menu_open or _swordsmaster_trade_open or _slime_army_cutscene_active
+	return _environment_tutorial_open or _creator_support_menu_open or _difficulty_prompt_open or _pause_menu_open or _skill_tree_open or _slayer_menu_open or _inventory_menu_open or _crafting_menu_open or _settings_menu_open or _game_system_menu_open or _warp_menu_open or _tutorial_menu_open or _math_menu_open or _swordsmaster_trade_open or _slime_army_cutscene_active
 
 func _can_accept_world_input() -> bool:
 	return alive and not _has_modal_menu_open() and not _tutorial_prompt_active and not _core_stage_prompt_active and not _death_cutscene_active and not _lobby_chat_focus_locked and not _is_lobby_chat_open()
@@ -2700,9 +4021,7 @@ func _trigger_spin_attack() -> void:
 	for target in _iter_enemy_targets():
 		if target == null or not is_instance_valid(target):
 			continue
-		if not (target is Node2D):
-			continue
-		var target_node := target as Node2D
+		var target_node := target
 		var effective_radius := radius + _get_target_hit_radius(target_node) + 6.0
 		if target_node.global_position.distance_to(global_position) > effective_radius:
 			continue
@@ -2768,11 +4087,12 @@ func _iter_allied_players() -> Array[Node2D]:
 	for node in get_tree().get_nodes_in_group("player"):
 		if node == null or not is_instance_valid(node):
 			continue
-		if not (node is Node2D):
+		var player_node := node as Node2D
+		if player_node == null:
 			continue
 		if not node.has_method("get_team") or node.get_team() != &"player":
 			continue
-		players.append(node as Node2D)
+		players.append(player_node)
 	return players
 
 func _iter_allied_summons() -> Array[Node2D]:
@@ -2780,11 +4100,12 @@ func _iter_allied_summons() -> Array[Node2D]:
 	for node in get_tree().get_nodes_in_group("friendly_summon"):
 		if node == null or not is_instance_valid(node):
 			continue
-		if not (node is Node2D):
+		var summon_node := node as Node2D
+		if summon_node == null:
 			continue
 		if not node.has_method("get_team") or node.get_team() != &"player":
 			continue
-		summons.append(node as Node2D)
+		summons.append(summon_node)
 	return summons
 
 func _iter_healer_circle_targets() -> Array[Node2D]:
@@ -2874,9 +4195,9 @@ func _try_spawn_mage_special_summon(target: Node2D) -> void:
 	var summon_kind := _get_mage_special_summon_kind()
 	if summon_kind == &"slime":
 		var slime_instance := FRIENDLY_SLIME_SCENE.instantiate()
-		if slime_instance == null or not (slime_instance is Node2D):
-			return
 		var slime := slime_instance as Node2D
+		if slime == null:
+			return
 		slime.set_script(FRIENDLY_SLIME_SCRIPT)
 		var slime_spawn_direction := (target.global_position - global_position).normalized()
 		if slime_spawn_direction.length_squared() <= 0.0001:
@@ -2904,9 +4225,9 @@ func _spawn_mage_special_wildlife(current_scene: Node, target: Node2D, kind_valu
 	if FRIENDLY_WILDLIFE_SCENE == null or current_scene == null:
 		return
 	var wildlife_instance := FRIENDLY_WILDLIFE_SCENE.instantiate()
-	if wildlife_instance == null or not (wildlife_instance is Node2D):
-		return
 	var wildlife := wildlife_instance as Node2D
+	if wildlife == null:
+		return
 	var spawn_direction := (target.global_position - global_position).normalized()
 	if spawn_direction.length_squared() <= 0.0001:
 		spawn_direction = Vector2.RIGHT.rotated(randf_range(0.0, TAU))
@@ -3015,6 +4336,13 @@ func _try_apply_hit_to_target(target: Node) -> void:
 	var target_id := target.get_instance_id()
 	if _attacked_in_swing.has(target_id):
 		return
+	# Wraith Fog is offensive: each enemy can be struck ten times while this
+	# particular fog activation lasts. Afterwards it remains protected until the
+	# player leaves the fog, preventing an infinite paused-world damage loop.
+	if _bracelet_power_active:
+		var fog_hits := int(_bracelet_fog_hits_by_target.get(target_id, 0))
+		if fog_hits >= BRACELET_FOG_HITS_PER_TARGET:
+			return
 
 	var payload := make_damage_payload(target, ATTACK_BONUS_DAMAGE, 0.0)
 	_apply_healer_attack_damage_bonus(payload)
@@ -3028,6 +4356,8 @@ func _try_apply_hit_to_target(target: Node) -> void:
 			payload["knockback"] = 220.0
 	var dealt: int = _apply_damage_payload_with_ferocity_and_get_dealt(target, payload)
 	_apply_healer_attack_self_heal(dealt)
+	if _bracelet_power_active:
+		_bracelet_fog_hits_by_target[target_id] = int(_bracelet_fog_hits_by_target.get(target_id, 0)) + 1
 	_attacked_in_swing[target_id] = true
 
 func _apply_healer_attack_damage_bonus(payload: Dictionary) -> void:
@@ -3071,6 +4401,27 @@ func _input(event: InputEvent) -> void:
 			return
 
 	if _tutorial_prompt_active:
+		if event is InputEventScreenTouch:
+			var touch_event := event as InputEventScreenTouch
+			if touch_event.pressed:
+				_tutorial_swipe_start = touch_event.position
+				_tutorial_swipe_tracking = true
+				get_viewport().set_input_as_handled()
+				return
+			if _tutorial_swipe_tracking:
+				var swipe_delta := touch_event.position - _tutorial_swipe_start
+				_tutorial_swipe_tracking = false
+				if _tutorial_prompt_is_core_mechanics and absf(swipe_delta.x) >= 64.0 and absf(swipe_delta.x) > absf(swipe_delta.y):
+					# Requested mobile convention: swipe right advances, swipe left returns.
+					_navigate_core_mechanics_tutorial(swipe_delta.x > 0.0)
+					get_viewport().set_input_as_handled()
+					return
+				if _tutorial_prompt_can_close:
+					_dismiss_tutorial_prompt()
+					get_viewport().set_input_as_handled()
+					return
+			get_viewport().set_input_as_handled()
+			return
 		var dismiss := false
 		if event is InputEventKey:
 			var key_event := event as InputEventKey
@@ -3091,6 +4442,15 @@ func _input(event: InputEvent) -> void:
 
 	if event is InputEventKey:
 		var global_key_event := event as InputEventKey
+		if global_key_event.pressed and not global_key_event.echo and global_key_event.keycode == KEY_C:
+			if _crafting_menu_open:
+				_close_crafting_menu()
+				get_viewport().set_input_as_handled()
+				return
+			if _can_accept_world_input():
+				request_crafting_menu()
+				get_viewport().set_input_as_handled()
+				return
 		if global_key_event.pressed and not global_key_event.echo and global_key_event.keycode == KEY_M and not _has_modal_menu_open():
 			_open_math_menu()
 			_open_math_school_mode()
@@ -3114,6 +4474,10 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if not _is_pressed_non_echo_input(event):
+		return
+
+	if not _has_modal_menu_open() and _try_activate_double_tap_sprint(event):
+		get_viewport().set_input_as_handled()
 		return
 
 	if not _has_modal_menu_open():
@@ -3168,7 +4532,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event.is_action_pressed(&"bracelet_power") and not _has_modal_menu_open():
+		_toggle_bracelet_power()
+		get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed(&"menu_close"):
+		if _creator_support_menu_open:
+			_close_creator_support_menu()
+			get_viewport().set_input_as_handled()
+			return
 		if _swordsmaster_trade_open:
 			_close_swordsmaster_trade_menu()
 			get_viewport().set_input_as_handled()
@@ -3191,6 +4564,10 @@ func _input(event: InputEvent) -> void:
 			return
 		if _inventory_menu_open:
 			_close_inventory_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if _crafting_menu_open:
+			_close_crafting_menu()
 			get_viewport().set_input_as_handled()
 			return
 		if _slayer_menu_open:
@@ -3361,6 +4738,21 @@ func _is_pressed_non_echo_input(event: InputEvent) -> bool:
 		return (event as InputEventMouseButton).pressed
 	return false
 
+
+func _try_activate_double_tap_sprint(event: InputEvent) -> bool:
+	if not (event is InputEventKey):
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	for action in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+		if not event.is_action_pressed(action):
+			continue
+		var previous_tap := float(_last_direction_tap_times.get(action, -10.0))
+		_last_direction_tap_times[action] = now
+		if now - previous_tap <= SPRINT_DOUBLE_TAP_WINDOW:
+			_double_tap_sprint_action = action
+			return true
+	return false
+
 func _get_player_anim_sprite() -> AnimatedSprite2D:
 	return get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 
@@ -3377,7 +4769,15 @@ func _apply_class_player_design() -> void:
 	var anim := _get_player_anim_sprite()
 	if anim == null:
 		return
-	if global.player_design_mode == global.PLAYER_DESIGN_CLASSIC and _classic_player_sprite_frames != null:
+	var bracelet_frames: SpriteFrames = null
+	if has_bracelet_of_devastation_equipped():
+		bracelet_frames = _get_bracelet_power_sprite_frames() if _bracelet_power_active else _get_bracelet_player_sprite_frames()
+	if bracelet_frames != null:
+		anim.sprite_frames = bracelet_frames
+		anim.scale = _classic_player_sprite_scale
+		anim.offset = _classic_player_sprite_offset
+		anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	elif global.player_design_mode == global.PLAYER_DESIGN_CLASSIC and _classic_player_sprite_frames != null:
 		anim.sprite_frames = _classic_player_sprite_frames
 		anim.scale = _classic_player_sprite_scale
 		anim.offset = _classic_player_sprite_offset
@@ -3391,6 +4791,39 @@ func _apply_class_player_design() -> void:
 	anim.centered = true
 	if is_lore_awakening_active():
 		anim.scale *= LORE_AWAKENING_VISUAL_SCALE
+
+func _get_bracelet_player_sprite_frames() -> SpriteFrames:
+	if _bracelet_player_sprite_frames != null:
+		return _bracelet_player_sprite_frames
+	if _classic_player_sprite_frames == null:
+		return null
+	var bracelet_frames := _classic_player_sprite_frames.duplicate(true) as SpriteFrames
+	if bracelet_frames == null:
+		return null
+	for animation_name in bracelet_frames.get_animation_names():
+		for frame_index in range(bracelet_frames.get_frame_count(animation_name)):
+			var frame_texture := bracelet_frames.get_frame_texture(animation_name, frame_index)
+			if frame_texture is AtlasTexture:
+				(frame_texture as AtlasTexture).atlas = PLAYER_BRACELET_REDESIGN_SHEET
+	_bracelet_player_sprite_frames = bracelet_frames
+	return _bracelet_player_sprite_frames
+
+func _get_bracelet_power_sprite_frames() -> SpriteFrames:
+	if _bracelet_power_sprite_frames != null:
+		return _bracelet_power_sprite_frames
+	var base_frames := _get_bracelet_player_sprite_frames()
+	if base_frames == null:
+		return null
+	var power_frames := base_frames.duplicate(true) as SpriteFrames
+	if power_frames == null:
+		return null
+	for animation_name in power_frames.get_animation_names():
+		for frame_index in range(power_frames.get_frame_count(animation_name)):
+			var frame_texture := power_frames.get_frame_texture(animation_name, frame_index)
+			if frame_texture is AtlasTexture:
+				(frame_texture as AtlasTexture).atlas = PLAYER_BRACELET_POWER_SHEET
+	_bracelet_power_sprite_frames = power_frames
+	return _bracelet_power_sprite_frames
 
 func is_lore_awakening_active() -> bool:
 	return _lore_awakened and global.player_design_mode == global.PLAYER_DESIGN_LORE
@@ -3461,6 +4894,14 @@ func _on_player_sprite_animation_changed() -> void:
 	_apply_player_sprite_alignment()
 
 func _get_idle_animation_candidates(direction: String) -> Array[String]:
+	if has_bracelet_of_devastation_equipped():
+		match direction:
+			"side":
+				return ["side_idle"]
+			"back":
+				return ["back_idle"]
+			_:
+				return ["front_idle"]
 	var candidates: Array[String] = []
 	match direction:
 		"side":
@@ -3505,6 +4946,14 @@ func _get_idle_animation_candidates(direction: String) -> Array[String]:
 	return candidates
 
 func _get_walk_animation_candidates(direction: String) -> Array[String]:
+	if has_bracelet_of_devastation_equipped():
+		match direction:
+			"side":
+				return ["side_walk"]
+			"back":
+				return ["back_walk"]
+			_:
+				return ["front_walk"]
 	var candidates: Array[String] = []
 	match direction:
 		"side":
@@ -3543,6 +4992,14 @@ func _get_walk_animation_candidates(direction: String) -> Array[String]:
 	return candidates
 
 func _get_attack_animation_candidates(direction: String) -> Array[String]:
+	if has_bracelet_of_devastation_equipped():
+		match direction:
+			"side":
+				return ["side_attack"]
+			"back":
+				return ["back_attack"]
+			_:
+				return ["front_attack"]
 	var candidates: Array[String] = []
 	var taro_sword_equipped := String(equipped_items.get("weapon", "")) == "taro_sword" and not _is_class("healer")
 	match direction:
@@ -3717,6 +5174,7 @@ func _on_died(_killer: Node) -> void:
 		return
 	if _death_cutscene_active:
 		return
+	_drowned_in_caryptis = _drowned_in_caryptis or _boat_mode
 	if global.slime_slayer_in_progress or global.slime_slayer_pending_spawn:
 		global.fail_slime_slayer_run()
 	_death_cutscene_active = true
@@ -3748,6 +5206,8 @@ func _on_died(_killer: Node) -> void:
 	_save_persistent_state()
 	get_tree().paused = true
 	var cutscene := DEATH_CUTSCENE_SCRIPT.new()
+	if _drowned_in_caryptis:
+		cutscene.death_message = "You died by the same stuff, that people drink"
 	_death_cutscene = cutscene
 	if cutscene.has_signal("finished"):
 		cutscene.finished.connect(_on_death_cutscene_finished)
@@ -3801,7 +5261,7 @@ func _on_death_cutscene_finished() -> void:
 		var floor_value := maxi(1, global.dungeon1_etage_floor)
 		global.queue_tutorial_text("Game Over\nFloor %d so far." % floor_value)
 	else:
-		global.queue_tutorial_text("You died... but somehow you can still read this.")
+		global.queue_tutorial_text("You died by the same stuff, that people drink" if _drowned_in_caryptis else "You died, but if your dead, how can you read this!?")
 	_reload_scene_after_death_prompt()
 
 func _is_dungeon_scene_active() -> bool:
@@ -3828,6 +5288,8 @@ func _setup_hud() -> void:
 	_floor_reward_rng.randomize()
 	_hud_root = CanvasLayer.new()
 	_hud_root.name = "HUD"
+	# Menus and HUD must always draw above touch controls and world shaders.
+	_hud_root.layer = 10
 	add_child(_hud_root)
 
 	_brightness_overlay = ColorRect.new()
@@ -3839,6 +5301,7 @@ func _setup_hud() -> void:
 	_brightness_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_brightness_overlay.visible = false
 	_hud_root.add_child(_brightness_overlay)
+	_setup_top_right_hud()
 
 	_hud_panel = PanelContainer.new()
 	_hud_root.add_child(_hud_panel)
@@ -3962,6 +5425,15 @@ func _setup_hud() -> void:
 		Color(0.95, 0.24, 0.28, 1.0)
 	)
 	hp_row.add_child(_hp_bar)
+	_ancient_monster_ring_hud_icon = TextureRect.new()
+	_ancient_monster_ring_hud_icon.name = "AncientMonsterRingStatus"
+	_ancient_monster_ring_hud_icon.custom_minimum_size = Vector2(20, 20)
+	_ancient_monster_ring_hud_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ancient_monster_ring_hud_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ancient_monster_ring_hud_icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	_ancient_monster_ring_hud_icon.tooltip_text = "Monster Ring active"
+	_ancient_monster_ring_hud_icon.visible = false
+	hp_row.add_child(_ancient_monster_ring_hud_icon)
 
 	var stamina_row := HBoxContainer.new()
 	stamina_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4264,10 +5736,25 @@ func _setup_hud() -> void:
 	_floor_reward_sound_player.bus = "Master"
 	_floor_reward_sound_player.volume_db = -6.0
 	_floor_reward_sound_player.max_polyphony = 2
+	_floor_reward_sound_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_floor_reward_sound_player)
+	_floor_reward_fanfare_player = AudioStreamPlayer.new()
+	_floor_reward_fanfare_player.stream = FLOOR_REWARD_ITEM_FANFARE
+	_floor_reward_fanfare_player.bus = "Master"
+	_floor_reward_fanfare_player.volume_db = -5.0
+	_floor_reward_fanfare_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_floor_reward_fanfare_player)
+	_sword_slash_sound_player = AudioStreamPlayer.new()
+	_sword_slash_sound_player.stream = SWORD_SLASH_SOUND
+	_sword_slash_sound_player.bus = "Master"
+	_sword_slash_sound_player.volume_db = -7.0
+	_sword_slash_sound_player.max_polyphony = 3
+	_sword_slash_sound_player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_sword_slash_sound_player)
 
 	_setup_floor_reward_overlay()
 	_setup_slime_army_cutscene_overlay()
+	_setup_creator_support_menu()
 
 	if global.in_rimuru_trial:
 		_hud_panel.custom_minimum_size = Vector2(350, 174)
@@ -4298,8 +5785,12 @@ func _setup_hud() -> void:
 	_setup_skill_tree_ui()
 	_setup_slayer_menu_ui()
 	_setup_inventory_defaults()
+	_grant_inventory_item_if_missing("tree_kit")
+	_grant_inventory_item_if_missing("stone_kit")
+	_grant_inventory_item_if_missing("log_kit")
 	_setup_quick_select_wheel()
 	_setup_inventory_ui()
+	_setup_crafting_ui()
 	_setup_settings_menu_ui()
 	_setup_game_system_menu_ui()
 	_setup_warp_menu_ui()
@@ -4319,8 +5810,295 @@ func _setup_hud() -> void:
 	_on_viewport_resized()
 	_refresh_mouse_mode()
 
+
+func _setup_top_right_hud() -> void:
+	if _hud_root == null or _top_right_hud != null:
+		return
+	_top_right_hud = HBoxContainer.new()
+	_top_right_hud.name = "TopRightActions"
+	_top_right_hud.z_index = 30
+	_top_right_hud.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Keep the coins and creator actions large enough to tap on mobile.
+	_top_right_hud.add_theme_constant_override("separation", 8)
+	_hud_root.add_child(_top_right_hud)
+
+	var coins_badge := PanelContainer.new()
+	coins_badge.name = "CoinsBadge"
+	coins_badge.custom_minimum_size = Vector2(118, 50)
+	coins_badge.tooltip_text = "Dungeon Coins"
+	coins_badge.add_theme_stylebox_override("panel", _make_top_right_hud_style(Color(1.0, 0.63, 0.14, 1.0), true))
+	_top_right_hud.add_child(coins_badge)
+	var coins_content := HBoxContainer.new()
+	coins_content.add_theme_constant_override("separation", 2)
+	coins_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	coins_badge.add_child(coins_content)
+	var coins_icon := TextureRect.new()
+	coins_icon.texture = TOP_RIGHT_COINS_PIXELART
+	coins_icon.custom_minimum_size = Vector2(38, 38)
+	coins_icon.texture_filter = Control.TEXTURE_FILTER_NEAREST
+	coins_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coins_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coins_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coins_content.add_child(coins_icon)
+	_top_right_coins_label = Label.new()
+	_top_right_coins_label.name = "Coins"
+	_top_right_coins_label.custom_minimum_size = Vector2(68, 44)
+	_top_right_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_top_right_coins_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_top_right_coins_label.add_theme_font_size_override("font_size", 14)
+	_top_right_coins_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52, 1.0))
+	_top_right_coins_label.add_theme_color_override("font_outline_color", Color(0.08, 0.045, 0.01, 1.0))
+	_top_right_coins_label.add_theme_constant_override("outline_size", 2)
+	coins_content.add_child(_top_right_coins_label)
+
+	_top_right_creator_button = _make_top_right_hud_button(TOP_RIGHT_CREATOR_PIXELART, "Support a featured creator for a one-time +10% all-stats bonus.", Color(1.0, 0.20, 0.23, 1.0))
+	_add_top_right_hud_caption(_top_right_creator_button, "YT")
+	_top_right_creator_button.pressed.connect(_open_creator_support_menu)
+	_top_right_hud.add_child(_top_right_creator_button)
+
+	_refresh_top_right_hud()
+
+
+func _make_top_right_hud_style(accent: Color, filled: bool = false) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(accent.r * 0.24, accent.g * 0.24, accent.b * 0.24, 0.94) if filled else Color(0.025, 0.045, 0.075, 0.86)
+	style.border_color = accent
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(9)
+	style.corner_detail = 8
+	style.content_margin_left = 7.0
+	style.content_margin_right = 7.0
+	style.content_margin_top = 3.0
+	style.content_margin_bottom = 3.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.56)
+	style.shadow_size = 5
+	style.shadow_offset = Vector2(0, 3)
+	return style
+
+
+func _make_top_right_hud_button(icon_texture: Texture2D, tooltip: String, accent: Color) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(64, 50)
+	button.tooltip_text = tooltip
+	button.icon = icon_texture
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 40)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var normal := _make_top_right_hud_style(accent, true)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(accent.r * 0.52, accent.g * 0.52, accent.b * 0.52, 0.98)
+	hover.set_border_width_all(3)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(accent.r * 0.72, accent.g * 0.72, accent.b * 0.72, 1.0)
+	pressed.shadow_size = 1
+	pressed.shadow_offset = Vector2(0, 1)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	return button
+
+func _add_top_right_hud_caption(button: Button, caption: String) -> void:
+	if button == null:
+		return
+	var label := Label.new()
+	label.text = caption
+	label.anchor_left = 0.0
+	label.anchor_right = 1.0
+	label.anchor_top = 1.0
+	label.anchor_bottom = 1.0
+	label.offset_top = -15.0
+	label.offset_bottom = -1.0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84, 1.0))
+	label.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08, 1.0))
+	label.add_theme_constant_override("outline_size", 2)
+	button.add_child(label)
+
+
+func _refresh_top_right_hud() -> void:
+	if _top_right_coins_label != null:
+		_top_right_coins_label.text = "COINS\n%d" % coins
+	if _top_right_creator_button != null:
+		_top_right_creator_button.tooltip_text = "Creator bonus active: +10% all stats." if creator_support_bonus_claimed else "Support a featured creator for a one-time +10% all-stats bonus."
+
+func _show_environment_tutorial_after_first_rebirth() -> void:
+	if _environment_tutorial_open or global.environment_tutorial_shown or _hud_root == null:
+		return
+	global.environment_tutorial_shown = true
+	global.save_to_disk()
+	if _settings_menu_open:
+		_close_settings_menu()
+	_environment_tutorial_open = true
+	_environment_tutorial = REBIRTH_ENVIRONMENT_TUTORIAL_SCRIPT.new() as Control
+	_environment_tutorial.z_index = 100
+	_environment_tutorial.dismissed.connect(_on_environment_tutorial_dismissed)
+	_hud_root.add_child(_environment_tutorial)
+
+func _on_environment_tutorial_dismissed() -> void:
+	_environment_tutorial_open = false
+	_environment_tutorial = null
+	_refresh_mouse_mode()
+
+
+func _setup_creator_support_menu() -> void:
+	if _hud_root == null or _creator_support_overlay != null:
+		return
+	_creator_support_overlay = ColorRect.new()
+	_creator_support_overlay.name = "CreatorSupportOverlay"
+	_creator_support_overlay.color = Color(0.0, 0.0, 0.0, 0.82)
+	_creator_support_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_creator_support_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_creator_support_overlay.visible = false
+	_creator_support_overlay.z_index = 80
+	_hud_root.add_child(_creator_support_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_creator_support_overlay.add_child(center)
+	_creator_support_panel = PanelContainer.new()
+	_creator_support_panel.custom_minimum_size = Vector2(440, 330)
+	_creator_support_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_creator_support_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_creator_support_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	center.add_child(_creator_support_panel)
+	_decorate_pixel_panel(_creator_support_panel, Color(1.0, 0.92, 0.74, 1.0), "menu")
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 46)
+	margin.add_theme_constant_override("margin_right", 46)
+	margin.add_theme_constant_override("margin_top", 36)
+	margin.add_theme_constant_override("margin_bottom", 30)
+	_creator_support_panel.add_child(margin)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	margin.add_child(content)
+
+	var title := Label.new()
+	title.text = "CREATOR SUPPORT"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.52, 1.0))
+	content.add_child(title)
+	var description := Label.new()
+	description.text = "First open Spotlight on Bluelight. Only then can you claim the permanent +10% bonus to all player stats. The game cannot verify an external YouTube subscription, so this is an honour-based reward."
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 13)
+	description.add_theme_color_override("font_color", Color(0.85, 0.90, 1.0, 0.96))
+	content.add_child(description)
+
+	for channel_variant in CREATOR_CHANNELS:
+		var channel := channel_variant as Dictionary
+		var channel_name := String(channel.get("name", "YouTube Creator"))
+		var channel_url := String(channel.get("url", ""))
+		var channel_button := Button.new()
+		channel_button.text = "OPEN  %s" % channel_name.to_upper()
+		channel_button.custom_minimum_size = Vector2(0, 44)
+		channel_button.add_theme_font_size_override("font_size", 14)
+		channel_button.add_theme_stylebox_override("normal", _make_top_right_hud_style(Color(0.90, 0.25, 0.25, 0.96)))
+		channel_button.pressed.connect(_open_creator_channel.bind(channel_url, channel_name))
+		content.add_child(channel_button)
+
+	_creator_support_status_label = Label.new()
+	_creator_support_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_creator_support_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_creator_support_status_label.add_theme_font_size_override("font_size", 12)
+	_creator_support_status_label.add_theme_color_override("font_color", Color(0.90, 0.83, 0.62, 0.98))
+	content.add_child(_creator_support_status_label)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 12)
+	content.add_child(actions)
+	_creator_support_claim_button = Button.new()
+	_creator_support_claim_button.custom_minimum_size = Vector2(166, 40)
+	_creator_support_claim_button.add_theme_font_size_override("font_size", 13)
+	_creator_support_claim_button.add_theme_stylebox_override("normal", _make_top_right_hud_style(Color(0.36, 0.82, 0.48, 0.96)))
+	_creator_support_claim_button.pressed.connect(_claim_creator_support_bonus)
+	actions.add_child(_creator_support_claim_button)
+	var close_button := Button.new()
+	close_button.text = "BACK"
+	close_button.custom_minimum_size = Vector2(94, 40)
+	close_button.add_theme_font_size_override("font_size", 13)
+	close_button.add_theme_stylebox_override("normal", _make_top_right_hud_style(Color(0.50, 0.58, 0.75, 0.92)))
+	close_button.pressed.connect(_close_creator_support_menu)
+	actions.add_child(close_button)
+
+
+func request_mobile_creator_support() -> void:
+	if not _has_modal_menu_open():
+		_open_creator_support_menu()
+
+
+func _open_creator_support_menu() -> void:
+	if _creator_support_overlay == null or _has_modal_menu_open():
+		return
+	_creator_support_menu_open = true
+	_creator_support_opened_channel = false
+	_creator_support_overlay.visible = true
+	_creator_support_overlay.move_to_front()
+	_refresh_creator_support_menu()
+	_refresh_mouse_mode()
+	get_tree().paused = true
+
+
+func _close_creator_support_menu() -> void:
+	if _creator_support_overlay == null:
+		return
+	_creator_support_menu_open = false
+	_creator_support_overlay.visible = false
+	get_tree().paused = false
+	_refresh_mouse_mode()
+
+
+func _open_creator_channel(channel_url: String, channel_name: String) -> void:
+	if channel_url.is_empty():
+		return
+	OS.shell_open(channel_url)
+	_creator_support_opened_channel = true
+	if _creator_support_status_label != null:
+		_creator_support_status_label.text = "%s opened. Return after subscribing, then claim your bonus." % channel_name
+	_refresh_creator_support_menu()
+
+
+func _claim_creator_support_bonus() -> void:
+	if creator_support_bonus_claimed:
+		return
+	if not _creator_support_opened_channel:
+		if _creator_support_status_label != null:
+			_creator_support_status_label.text = "Open one featured channel first."
+		return
+	creator_support_bonus_claimed = true
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_refresh_top_right_hud()
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "CREATOR SUPPORT — +10% ALL STATS"
+	_close_creator_support_menu()
+
+
+func _refresh_creator_support_menu() -> void:
+	if _creator_support_status_label != null:
+		if creator_support_bonus_claimed:
+			_creator_support_status_label.text = "Creator Support is active: +10% all stats. Thank you!"
+		elif _creator_support_opened_channel:
+			_creator_support_status_label.text = "Returned from YouTube? Claim the one-time bonus below."
+		else:
+			_creator_support_status_label.text = "Open Spotlight on Bluelight to reveal the claim button."
+	if _creator_support_claim_button != null:
+		# Do not tease a locked claim action. It appears only after the featured
+		# Spotlight on Bluelight link has actually been opened in this visit.
+		_creator_support_claim_button.visible = creator_support_bonus_claimed or _creator_support_opened_channel
+		_creator_support_claim_button.disabled = creator_support_bonus_claimed
+		_creator_support_claim_button.text = "BONUS ACTIVE" if creator_support_bonus_claimed else "CLAIM +10%"
+
+
 func _setup_quick_select_wheel() -> void:
-	if _hud_root == null or _quick_select_wheel != null:
+	if not SHOW_QUICK_SELECT_WHEEL or _hud_root == null or _quick_select_wheel != null:
 		return
 	_quick_select_wheel = QUICK_SELECT_WHEEL_SCRIPT.new() as Control
 	_quick_select_wheel.name = "QuickSelectWheel"
@@ -4534,7 +6312,7 @@ func _handle_quick_select_input(event: InputEvent) -> bool:
 	if _has_modal_menu_open() or not (event is InputEventKey):
 		return false
 	var key_event := event as InputEventKey
-	if not key_event.pressed or key_event.echo:
+	if not key_event.pressed or key_event.echo or not key_event.shift_pressed:
 		return false
 	match key_event.keycode:
 		KEY_LEFT:
@@ -4561,7 +6339,8 @@ func _setup_floor_reward_overlay() -> void:
 	_floor_reward_overlay.anchor_top = 0.0
 	_floor_reward_overlay.anchor_right = 1.0
 	_floor_reward_overlay.anchor_bottom = 1.0
-	_floor_reward_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_floor_reward_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_floor_reward_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_hud_root.add_child(_floor_reward_overlay)
 
 	var reward_center := CenterContainer.new()
@@ -4582,6 +6361,138 @@ func _setup_floor_reward_overlay() -> void:
 	_floor_reward_subtitle.add_theme_color_override("font_color", Color(0.97, 0.92, 0.74, 0.96))
 	_floor_reward_subtitle.text = "FLOOR CLEAR REWARD"
 	reward_box.add_child(_floor_reward_subtitle)
+
+	_floor_reward_gambling_panel = Control.new()
+	_floor_reward_gambling_panel.visible = false
+	_floor_reward_gambling_panel.anchor_right = 1.0
+	_floor_reward_gambling_panel.anchor_bottom = 1.0
+	_floor_reward_gambling_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_floor_reward_overlay.add_child(_floor_reward_gambling_panel)
+	_floor_reward_gambling_machine = PanelContainer.new()
+	_floor_reward_gambling_machine.anchor_left = 0.5
+	_floor_reward_gambling_machine.anchor_top = 0.5
+	_floor_reward_gambling_machine.anchor_right = 0.5
+	_floor_reward_gambling_machine.anchor_bottom = 0.5
+	_floor_reward_gambling_machine.offset_left = -500.0
+	_floor_reward_gambling_machine.offset_top = -205.0
+	_floor_reward_gambling_machine.offset_right = 500.0
+	_floor_reward_gambling_machine.offset_bottom = 205.0
+	_floor_reward_gambling_machine.pivot_offset = Vector2(500.0, 205.0)
+	var machine_style := StyleBoxFlat.new()
+	machine_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	machine_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	machine_style.set_border_width_all(0)
+	machine_style.set_corner_radius_all(0)
+	machine_style.shadow_color = Color(0.0, 0.0, 0.0, 0.0)
+	machine_style.shadow_size = 0
+	_floor_reward_gambling_machine.add_theme_stylebox_override("panel", machine_style)
+	_floor_reward_gambling_panel.add_child(_floor_reward_gambling_machine)
+	var mystery_fog := TextureRect.new()
+	mystery_fog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mystery_fog.texture = GAME_OF_MYSTERIES_FOG
+	mystery_fog.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mystery_fog.stretch_mode = TextureRect.STRETCH_SCALE
+	mystery_fog.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mystery_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_floor_reward_gambling_machine.add_child(mystery_fog)
+
+	var machine_margin := MarginContainer.new()
+	machine_margin.add_theme_constant_override("margin_left", 28)
+	machine_margin.add_theme_constant_override("margin_top", 20)
+	machine_margin.add_theme_constant_override("margin_right", 28)
+	machine_margin.add_theme_constant_override("margin_bottom", 20)
+	_floor_reward_gambling_machine.add_child(machine_margin)
+	var machine_box := VBoxContainer.new()
+	machine_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	machine_box.add_theme_constant_override("separation", 16)
+	machine_margin.add_child(machine_box)
+	_floor_reward_gambling_title = Label.new()
+	_floor_reward_gambling_title.text = "GAME OF MYSTERIES"
+	_floor_reward_gambling_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_floor_reward_gambling_title.add_theme_font_size_override("font_size", 42)
+	_floor_reward_gambling_title.add_theme_constant_override("outline_size", 8)
+	_floor_reward_gambling_title.add_theme_color_override("font_color", Color(0.72, 0.96, 1.0, 1.0))
+	_floor_reward_gambling_title.add_theme_color_override("font_outline_color", Color(0.01, 0.035, 0.09, 1.0))
+	machine_box.add_child(_floor_reward_gambling_title)
+	_floor_reward_gambling_odds = Label.new()
+	_floor_reward_gambling_odds.text = "PUBLIC ODDS  •  2× 40%   3× 20%   4× 10%   NONE 29%   ULTRA 1%"
+	_floor_reward_gambling_odds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_floor_reward_gambling_odds.add_theme_font_size_override("font_size", 13)
+	_floor_reward_gambling_odds.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0, 0.92))
+	_floor_reward_gambling_odds.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.06, 1.0))
+	_floor_reward_gambling_odds.add_theme_constant_override("outline_size", 3)
+	machine_box.add_child(_floor_reward_gambling_odds)
+	var reels := HBoxContainer.new()
+	reels.alignment = BoxContainer.ALIGNMENT_CENTER
+	reels.add_theme_constant_override("separation", 14)
+	machine_box.add_child(reels)
+	_floor_reward_gambling_card_back_frames.clear()
+	for card_back_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		var card_back_frame := AtlasTexture.new()
+		card_back_frame.atlas = GAME_OF_MYSTERIES_CARD_BACK_SHEET
+		card_back_frame.region = Rect2(Vector2(float(card_back_index) * FLOOR_GAMBLING_SYMBOL_SIZE.x, 0.0), FLOOR_GAMBLING_SYMBOL_SIZE)
+		_floor_reward_gambling_card_back_frames.append(card_back_frame)
+	for _slot_index in range(FLOOR_GAMBLING_MAX_CARD_COUNT):
+		var slot_panel := PanelContainer.new()
+		slot_panel.custom_minimum_size = Vector2(144.0, 204.0)
+		slot_panel.pivot_offset = Vector2(72.0, 102.0)
+		var slot_style := StyleBoxFlat.new()
+		slot_style.bg_color = Color(0.018, 0.028, 0.075, 0.88)
+		slot_style.border_color = Color(0.46, 0.34, 0.92, 0.88)
+		slot_style.set_border_width_all(3)
+		slot_style.set_corner_radius_all(12)
+		slot_panel.add_theme_stylebox_override("panel", slot_style)
+		reels.add_child(slot_panel)
+		_floor_reward_gambling_slot_panels.append(slot_panel)
+		var golden_joker_light := PanelContainer.new()
+		golden_joker_light.name = "GoldenJokerLight"
+		golden_joker_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		golden_joker_light.offset_left = -20.0
+		golden_joker_light.offset_top = -20.0
+		golden_joker_light.offset_right = 20.0
+		golden_joker_light.offset_bottom = 20.0
+		golden_joker_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		golden_joker_light.visible = false
+		var golden_light_style := StyleBoxFlat.new()
+		golden_light_style.bg_color = Color(1.0, 0.88, 0.22, 0.32)
+		golden_light_style.border_color = Color(1.0, 0.97, 0.70, 0.96)
+		golden_light_style.set_border_width_all(2)
+		golden_light_style.set_corner_radius_all(18)
+		golden_light_style.shadow_color = Color(1.0, 0.73, 0.06, 0.96)
+		golden_light_style.shadow_size = 24
+		golden_joker_light.add_theme_stylebox_override("panel", golden_light_style)
+		slot_panel.add_child(golden_joker_light)
+		var card_back := TextureRect.new()
+		card_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		card_back.offset_left = 20.0
+		card_back.offset_top = 38.0
+		card_back.offset_right = -20.0
+		card_back.offset_bottom = -24.0
+		card_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		card_back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		card_back.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card_back.texture = _floor_reward_gambling_card_back_frames[wrapi(_slot_index, 0, _floor_reward_gambling_card_back_frames.size())]
+		slot_panel.add_child(card_back)
+		_floor_reward_gambling_card_backs.append(card_back)
+		var card_number := Label.new()
+		card_number.text = str(_slot_index + 1)
+		card_number.position = Vector2(12.0, 8.0)
+		card_number.add_theme_font_size_override("font_size", 18)
+		card_number.add_theme_color_override("font_color", Color(0.76, 0.72, 1.0, 0.96))
+		card_number.add_theme_color_override("font_outline_color", Color(0.01, 0.01, 0.05, 1.0))
+		card_number.add_theme_constant_override("outline_size", 3)
+		card_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_panel.add_child(card_number)
+		var symbol := TextureRect.new()
+		symbol.visible = false
+		symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		symbol.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_panel.add_child(symbol)
+		_floor_reward_gambling_slots.append(symbol)
+	_set_floor_reward_gambling_card_count(FLOOR_GAMBLING_SYMBOL_COUNT)
 
 	_floor_reward_card = PanelContainer.new()
 	_floor_reward_card.custom_minimum_size = Vector2(500.0, 0.0)
@@ -4641,14 +6552,26 @@ func _setup_floor_reward_overlay() -> void:
 	_floor_reward_label.text = ""
 	reward_info.add_child(_floor_reward_label)
 
+	_floor_reward_description_scroll = ScrollContainer.new()
+	_floor_reward_description_scroll.custom_minimum_size = Vector2(455.0, 150.0)
+	_floor_reward_description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_floor_reward_description_scroll.visible = false
+	reward_info.add_child(_floor_reward_description_scroll)
 	_floor_reward_description = Label.new()
+	_floor_reward_description.custom_minimum_size.x = 455.0
 	_floor_reward_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_floor_reward_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_floor_reward_description.add_theme_font_size_override("font_size", 18)
 	_floor_reward_description.add_theme_color_override("font_color", Color(0.92, 0.94, 0.90, 0.94))
 	_floor_reward_description.text = ""
-	_floor_reward_description.visible = false
-	reward_info.add_child(_floor_reward_description)
+	_floor_reward_description_scroll.add_child(_floor_reward_description)
+	_floor_reward_continue_button = Button.new()
+	_floor_reward_continue_button.text = "CONTINUE"
+	_floor_reward_continue_button.custom_minimum_size = Vector2(230.0, 52.0)
+	_floor_reward_continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_floor_reward_continue_button.add_theme_font_size_override("font_size", 22)
+	_floor_reward_continue_button.visible = false
+	reward_box.add_child(_floor_reward_continue_button)
 
 func _setup_slime_army_cutscene_overlay() -> void:
 	if _hud_root == null:
@@ -4929,7 +6852,7 @@ func _on_edge_inventory_pressed() -> void:
 		return
 	_edge_nav_selected = 2
 	_update_edge_nav_selection()
-	_open_inventory_menu()
+	_open_dungeon_shop_menu()
 
 func _on_edge_settings_pressed() -> void:
 	if _has_modal_menu_open():
@@ -5172,7 +7095,7 @@ func _setup_pause_menu_ui_legacy() -> void:
 	actions_grid.add_child(_pause_menu_tutorial_button)
 	_pause_menu_math_button = _make_pause_menu_button("Math\nNotes and calculator", Vector2.ZERO, Vector2(0, 58), Callable(self, "_on_pause_menu_math_pressed"), "math")
 	actions_grid.add_child(_pause_menu_math_button)
-	_pause_menu_system_button = _make_pause_menu_button("System\nSettings and controls", Vector2.ZERO, Vector2(0, 58), Callable(self, "_on_pause_menu_system_pressed"), "system")
+	_pause_menu_system_button = _make_pause_menu_button("System\nSettings and profile", Vector2.ZERO, Vector2(0, 58), Callable(self, "_on_pause_menu_system_pressed"), "system")
 	actions_grid.add_child(_pause_menu_system_button)
 	_pause_menu_save_button = _make_pause_menu_button("Save Game\nSave current progress", Vector2.ZERO, Vector2(0, 58), Callable(self, "_on_pause_menu_save_pressed"), "save")
 	actions_grid.add_child(_pause_menu_save_button)
@@ -5266,6 +7189,147 @@ func _previous_pause_book_page() -> void:
 func _next_pause_book_page() -> void:
 	_set_pause_book_page(_pause_book_page_index + 1)
 
+func _apply_pixel_liquid_button(button: Button, accent: Color = Color(0.38, 0.78, 1.0, 1.0), frame_texture: Texture2D = SHOP_PIXEL_LIQUID_BUTTON_FRAME) -> void:
+	# Flat square corners and nearest-neighbour text keep the retro pixel look;
+	# the shader beneath the transparent panel supplies the iOS-like glass sheen.
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	button.add_theme_font_override("font", NECRON_BOOK_FONT)
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color(0.94, 0.96, 1.0, 1.0))
+	button.add_theme_color_override("font_outline_color", Color(0.03, 0.05, 0.10, 0.96))
+	button.add_theme_constant_override("outline_size", 2)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.08, 0.16, 0.34)
+	style.border_color = accent
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(0)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.46)
+	style.shadow_size = 3
+	style.shadow_offset = Vector2(2, 3)
+	button.add_theme_stylebox_override("normal", style)
+	var hover_style := style.duplicate() as StyleBoxFlat
+	hover_style.bg_color = Color(accent.r, accent.g, accent.b, 0.26)
+	button.add_theme_stylebox_override("hover", hover_style)
+	var pressed_style := style.duplicate() as StyleBoxFlat
+	pressed_style.bg_color = Color(accent.r, accent.g, accent.b, 0.42)
+	button.add_theme_stylebox_override("pressed", pressed_style)
+	var pixel_frame := TextureRect.new()
+	pixel_frame.texture = frame_texture
+	pixel_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pixel_frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pixel_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pixel_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pixel_frame.show_behind_parent = true
+	pixel_frame.modulate = Color(1.0, 1.0, 1.0, 0.82)
+	button.add_child(pixel_frame)
+	var glass := ColorRect.new()
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.show_behind_parent = true
+	var material := ShaderMaterial.new()
+	material.shader = MENU_BUTTON_LIQUID_GLASS_SHADER
+	glass.material = material
+	glass.modulate = Color(accent.r, accent.g, accent.b, 0.9)
+	button.add_child(glass)
+
+func _apply_shop_field_pixel_art(button: Button, icon_texture: Texture2D) -> void:
+	button.icon = icon_texture
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_constant_override("h_separation", 12)
+
+func _apply_shop_card_background(button: Button, card_texture: Texture2D, tint: Color) -> void:
+	button.clip_contents = true
+	var card_text := button.text
+	button.text = ""
+	var card_art := TextureRect.new()
+	card_art.texture = card_texture
+	card_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	card_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	card_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card_art.offset_left = 3.0
+	card_art.offset_top = 3.0
+	card_art.offset_right = -3.0
+	card_art.offset_bottom = -3.0
+	card_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_art.modulate = tint
+	button.add_child(card_art)
+	var readability_tint := ColorRect.new()
+	readability_tint.color = Color(0.01, 0.025, 0.07, 0.50)
+	readability_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	readability_tint.offset_left = 3.0
+	readability_tint.offset_top = 3.0
+	readability_tint.offset_right = -3.0
+	readability_tint.offset_bottom = -3.0
+	readability_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	readability_tint.z_index = 1
+	button.add_child(readability_tint)
+	var card_label := Label.new()
+	card_label.text = card_text
+	card_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_label.z_index = 2
+	card_label.add_theme_font_override("font", NECRON_BOOK_FONT)
+	card_label.add_theme_font_size_override("font_size", 14)
+	card_label.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0, 1.0))
+	card_label.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.05, 1.0))
+	card_label.add_theme_constant_override("outline_size", 3)
+	button.add_child(card_label)
+
+func _make_dungeon_pause_button(label_text: String, pressed_callback: Callable, danger: bool = false) -> Button:
+	var button := Button.new()
+	button.text = ""
+	button.custom_minimum_size = Vector2(0.0, 54.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	var touch_style := StyleBoxEmpty.new()
+	button.add_theme_stylebox_override("normal", touch_style)
+	button.add_theme_stylebox_override("hover", touch_style)
+	button.add_theme_stylebox_override("pressed", touch_style)
+	button.add_theme_stylebox_override("focus", touch_style)
+	var glass := ColorRect.new()
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glass_material := ShaderMaterial.new()
+	glass_material.shader = MENU_BUTTON_LIQUID_GLASS_SHADER
+	glass.material = glass_material
+	if danger:
+		glass.modulate = Color(1.0, 0.72, 0.78, 1.0)
+	button.add_child(glass)
+	var content := VBoxContainer.new()
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", -2)
+	button.add_child(content)
+	var copy_lines := label_text.split("\n")
+	var title := Label.new()
+	title.text = copy_lines[0]
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", NECRON_BOOK_FONT)
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.95, 0.94, 1.0, 1.0) if not danger else Color(1.0, 0.86, 0.88, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.07, 0.025, 0.12, 0.88))
+	title.add_theme_constant_override("outline_size", 2)
+	content.add_child(title)
+	if copy_lines.size() > 1:
+		var subtitle := Label.new()
+		subtitle.text = copy_lines[1]
+		subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		subtitle.add_theme_font_override("font", NECRON_BOOK_FONT)
+		subtitle.add_theme_font_size_override("font_size", 13)
+		subtitle.add_theme_color_override("font_color", Color(0.78, 0.85, 1.0, 0.96) if not danger else Color(1.0, 0.72, 0.76, 0.96))
+		content.add_child(subtitle)
+	button.mouse_entered.connect(func() -> void: glass.modulate = Color(1.10, 1.10, 1.18, 1.0) if not danger else Color(1.10, 0.78, 0.86, 1.0))
+	button.mouse_exited.connect(func() -> void: glass.modulate = Color.WHITE if not danger else Color(1.0, 0.72, 0.78, 1.0))
+	button.pressed.connect(pressed_callback)
+	return button
+
 func _setup_pause_menu_ui() -> void:
 	if _hud_root == null:
 		return
@@ -5292,172 +7356,57 @@ func _setup_pause_menu_ui() -> void:
 	_pause_menu_background_night_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pause_menu_overlay.add_child(_pause_menu_background_night_image)
 
-	_pause_menu_environment_tint = ColorRect.new()
-	_pause_menu_environment_tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_menu_environment_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_menu_overlay.add_child(_pause_menu_environment_tint)
-	_pause_menu_weather_canvas = ColorRect.new()
-	_pause_menu_weather_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_menu_weather_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_menu_weather_material = ShaderMaterial.new()
-	_pause_menu_weather_material.shader = PAUSE_MENU_WEATHER_SHADER
-	_pause_menu_weather_canvas.material = _pause_menu_weather_material
-	_pause_menu_overlay.add_child(_pause_menu_weather_canvas)
 	_refresh_pause_menu_background_image()
 
-	_pause_menu_background_dimmer = ColorRect.new()
-	_pause_menu_background_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_menu_background_dimmer.color = Color(0.01, 0.025, 0.02, 0.38)
-	_pause_menu_background_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_menu_overlay.add_child(_pause_menu_background_dimmer)
 	_pause_menu_center = CenterContainer.new()
 	_pause_menu_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pause_menu_overlay.add_child(_pause_menu_center)
 
-	var book_panel := PanelContainer.new()
-	book_panel.custom_minimum_size = Vector2(760.0, 560.0)
-	book_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	_pause_menu_center.add_child(book_panel)
-	_pause_menu_root = book_panel
-	_pause_menu_book_day = TextureRect.new()
-	_pause_menu_book_day.texture = PAUSE_BOOK_DAY
-	_pause_menu_book_day.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_menu_book_day.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pause_menu_book_day.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_pause_menu_book_day.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_pause_menu_book_day.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_book_day_rain_material = ShaderMaterial.new()
-	_pause_book_day_rain_material.shader = PAUSE_BOOK_RAIN_SHADER
-	_pause_menu_book_day.material = _pause_book_day_rain_material
-	book_panel.add_child(_pause_menu_book_day)
-	_pause_menu_book_night = TextureRect.new()
-	_pause_menu_book_night.texture = PAUSE_BOOK_NIGHT
-	_pause_menu_book_night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pause_menu_book_night.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pause_menu_book_night.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_pause_menu_book_night.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_pause_menu_book_night.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_book_night_rain_material = ShaderMaterial.new()
-	_pause_book_night_rain_material.shader = PAUSE_BOOK_RAIN_SHADER
-	_pause_menu_book_night.material = _pause_book_night_rain_material
-	book_panel.add_child(_pause_menu_book_night)
+	# The game menu intentionally keeps the full artwork unobstructed: only its
+	# touch buttons sit above the background on iPhone.
+	var menu_panel := PanelContainer.new()
+	menu_panel.custom_minimum_size = Vector2(620.0, 620.0)
+	var panel_style := StyleBoxEmpty.new()
+	menu_panel.add_theme_stylebox_override("panel", panel_style)
+	_pause_menu_center.add_child(menu_panel)
+	_pause_menu_root = menu_panel
+	var menu_margin := MarginContainer.new()
+	menu_margin.add_theme_constant_override("margin_left", 90)
+	menu_margin.add_theme_constant_override("margin_right", 90)
+	menu_margin.add_theme_constant_override("margin_top", 46)
+	menu_margin.add_theme_constant_override("margin_bottom", 38)
+	menu_panel.add_child(menu_margin)
+	var menu_content := VBoxContainer.new()
+	menu_content.add_theme_constant_override("separation", 7)
+	menu_margin.add_child(menu_content)
 
-	var book_content := Control.new()
-	book_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	book_content.mouse_filter = Control.MOUSE_FILTER_PASS
-	book_panel.add_child(book_content)
-	var left_page := VBoxContainer.new()
-	left_page.anchor_left = 0.105
-	left_page.anchor_top = 0.205
-	left_page.anchor_right = 0.455
-	left_page.anchor_bottom = 0.755
-	left_page.mouse_filter = Control.MOUSE_FILTER_PASS
-	left_page.add_theme_constant_override("separation", 8)
-	book_content.add_child(left_page)
-	_pause_menu_environment_label = Label.new()
-	_pause_menu_environment_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pause_menu_environment_label.add_theme_font_override("font", NECRON_BOOK_FONT)
-	_pause_menu_environment_label.add_theme_font_size_override("font_size", 13)
-	_pause_menu_environment_label.add_theme_color_override("font_color", Color(0.28, 0.17, 0.075, 0.86))
-	left_page.add_child(_pause_menu_environment_label)
-	var contents_title := Label.new()
-	contents_title.text = "Contents"
-	contents_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	contents_title.add_theme_font_override("font", NECRON_BOOK_FONT)
-	contents_title.add_theme_font_size_override("font_size", 24)
-	contents_title.add_theme_color_override("font_color", Color(0.20, 0.105, 0.038, 1.0))
-	left_page.add_child(contents_title)
-	left_page.add_child(HSeparator.new())
-	left_page.add_child(_make_book_menu_button("I.  Game Menu", Callable(self, "_set_pause_book_page").bind(0), "primary", 34.0))
-	left_page.add_child(_make_book_menu_button("II. Character", Callable(self, "_set_pause_book_page").bind(1), "normal", 34.0))
-	left_page.add_child(_make_book_menu_button("III. World & Study", Callable(self, "_set_pause_book_page").bind(2), "normal", 34.0))
-	left_page.add_child(_make_book_menu_button("IV. System", Callable(self, "_set_pause_book_page").bind(3), "normal", 34.0))
-	var escape_hint := Label.new()
-	escape_hint.text = "[Esc] Return to the game"
-	escape_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	escape_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	escape_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	escape_hint.add_theme_font_override("font", NECRON_BOOK_FONT)
-	escape_hint.add_theme_font_size_override("font_size", 13)
-	escape_hint.add_theme_color_override("font_color", Color(0.32, 0.19, 0.08, 0.82))
-	left_page.add_child(escape_hint)
-
-	var page_area := Control.new()
-	page_area.anchor_left = 0.545
-	page_area.anchor_top = 0.205
-	page_area.anchor_right = 0.895
-	page_area.anchor_bottom = 0.645
-	page_area.mouse_filter = Control.MOUSE_FILTER_PASS
-	book_content.add_child(page_area)
+	var play_button := _make_dungeon_pause_button("PLAY\nContinue Dungeon 1", Callable(self, "_close_pause_menu"))
+	menu_content.add_child(play_button)
+	_pause_menu_inventory_button = _make_dungeon_pause_button("SHOP\nDungeon upgrades and offline runs", Callable(self, "_on_pause_menu_inventory_pressed"))
+	menu_content.add_child(_pause_menu_inventory_button)
+	_pause_menu_skill_tree_button = _make_dungeon_pause_button("SKILL TREE\nStrengthen your dungeon hero", Callable(self, "_on_pause_menu_skill_tree_pressed"))
+	menu_content.add_child(_pause_menu_skill_tree_button)
+	_pause_menu_system_button = _make_dungeon_pause_button("SETTINGS\nDisplay and gameplay", Callable(self, "_on_pause_menu_system_pressed"))
+	menu_content.add_child(_pause_menu_system_button)
+	_pause_menu_warp_button = _make_dungeon_pause_button("WARP\nDungeon 1 Entrance", Callable(self, "_on_pause_menu_warp_pressed"))
+	menu_content.add_child(_pause_menu_warp_button)
+	_pause_menu_leave_button = _make_dungeon_pause_button("EXIT\nReturn to the title screen", Callable(self, "_on_pause_menu_leave_game_pressed"), true)
+	menu_content.add_child(_pause_menu_leave_button)
 	_pause_book_pages.clear()
-	var home_page := _make_book_page("Game Menu", "Continue your adventure or read a chapter from the journal.")
-	var resume_button := _make_book_menu_button("Resume Game", Callable(self, "_close_pause_menu"), "primary", 48.0)
-	resume_button.add_theme_font_size_override("font_size", 18)
-	home_page.add_child(resume_button)
-	var home_note := Label.new()
-	home_note.text = "Choose a chapter from the contents page."
-	home_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	home_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	home_note.add_theme_font_override("font", NECRON_BOOK_FONT)
-	home_note.add_theme_font_size_override("font_size", 14)
-	home_note.add_theme_color_override("font_color", Color(0.30, 0.17, 0.075, 0.88))
-	home_page.add_child(home_note)
-	_pause_book_pages.append(home_page)
-	var character_page := _make_book_page("Character", "Shape your build, equipment and hunting challenges.")
-	_pause_menu_skill_tree_button = _make_book_menu_button("Skill Tree\nUpgrade your abilities", Callable(self, "_on_pause_menu_skill_tree_pressed"))
-	character_page.add_child(_pause_menu_skill_tree_button)
-	_pause_menu_inventory_button = _make_book_menu_button("Inventory\nItems, equipment and spirits", Callable(self, "_on_pause_menu_inventory_pressed"))
-	character_page.add_child(_pause_menu_inventory_button)
-	_pause_menu_slayer_button = _make_book_menu_button("Slayer\nChallenges and rewards", Callable(self, "_on_pause_menu_slayer_pressed"))
-	character_page.add_child(_pause_menu_slayer_button)
-	_pause_book_pages.append(character_page)
-	var world_page := _make_book_page("World & Study", "Travel, learn and keep your notes close.")
-	_pause_menu_warp_button = _make_book_menu_button("Warp\nFast travel", Callable(self, "_on_pause_menu_warp_pressed"))
-	world_page.add_child(_pause_menu_warp_button)
-	_pause_menu_tutorial_button = _make_book_menu_button("Tutorial\nHelp and instructions", Callable(self, "_on_pause_menu_tutorial_pressed"))
-	world_page.add_child(_pause_menu_tutorial_button)
-	_pause_menu_math_button = _make_book_menu_button("Math\nNotes and calculator", Callable(self, "_on_pause_menu_math_pressed"))
-	world_page.add_child(_pause_menu_math_button)
-	_pause_book_pages.append(world_page)
-	var system_page := _make_book_page("System", "Manage your game and preserve your progress.")
-	_pause_menu_system_button = _make_book_menu_button("System\nSettings and controls", Callable(self, "_on_pause_menu_system_pressed"))
-	system_page.add_child(_pause_menu_system_button)
-	_pause_menu_save_button = _make_book_menu_button("Save Game\nSave current progress", Callable(self, "_on_pause_menu_save_pressed"))
-	system_page.add_child(_pause_menu_save_button)
-	_pause_menu_leave_button = _make_book_menu_button("Leave Game", Callable(self, "_on_pause_menu_leave_game_pressed"), "danger")
-	system_page.add_child(_pause_menu_leave_button)
-	_pause_book_pages.append(system_page)
-	for page in _pause_book_pages:
-		page_area.add_child(page)
-
-	var page_navigation := HBoxContainer.new()
-	page_navigation.anchor_left = 0.56
-	page_navigation.anchor_top = 0.675
-	page_navigation.anchor_right = 0.88
-	page_navigation.anchor_bottom = 0.74
-	page_navigation.mouse_filter = Control.MOUSE_FILTER_PASS
-	page_navigation.add_theme_constant_override("separation", 6)
-	book_content.add_child(page_navigation)
-	_pause_book_previous_button = _make_book_menu_button("< Prev", Callable(self, "_previous_pause_book_page"), "normal", 32.0)
-	_pause_book_previous_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_navigation.add_child(_pause_book_previous_button)
-	_pause_book_page_indicator = Label.new()
-	_pause_book_page_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pause_book_page_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_pause_book_page_indicator.custom_minimum_size = Vector2(92.0, 32.0)
-	_pause_book_page_indicator.add_theme_font_override("font", NECRON_BOOK_FONT)
-	_pause_book_page_indicator.add_theme_font_size_override("font_size", 13)
-	_pause_book_page_indicator.add_theme_color_override("font_color", Color(0.28, 0.16, 0.07, 0.9))
-	page_navigation.add_child(_pause_book_page_indicator)
-	_pause_book_next_button = _make_book_menu_button("Next >", Callable(self, "_next_pause_book_page"), "normal", 32.0)
-	_pause_book_next_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_navigation.add_child(_pause_book_next_button)
-	_set_pause_book_page(0)
 
 func _open_pause_menu() -> void:
 	if _pause_menu_overlay == null:
 		return
-	_set_pause_book_page(0)
+	# Never leave a shop UI underneath the pause menu. The visibility reset is
+	# deliberate: on iOS an interrupted shop transition can leave its overlay on
+	# screen even after its state flag has already been cleared.
+	_game_system_menu_open = false
+	if _game_system_overlay != null:
+		_game_system_overlay.visible = false
+	# The shop is created after the pause UI, so it normally has a higher canvas
+	# order. Bring the pause screen forward as a final safeguard even if another
+	# UI path accidentally makes the shop visible again.
+	_pause_menu_overlay.move_to_front()
 	_on_viewport_resized()
 	_refresh_pause_menu_background_image()
 	_pause_menu_open = true
@@ -5480,10 +7429,10 @@ func _close_pause_menu() -> void:
 func _refresh_pause_menu_background_image() -> void:
 	if _pause_menu_background_image == null or _pause_menu_background_night_image == null:
 		return
-	if _pause_menu_background_image.texture == null:
-		_pause_menu_background_image.texture = _load_unimported_menu_texture(ESC_MENU_BG_DAY_IMAGE_PATH)
-	if _pause_menu_background_night_image.texture == null:
-		_pause_menu_background_night_image.texture = _load_unimported_menu_texture(ESC_MENU_BG_NIGHT_IMAGE_PATH)
+	# Use an imported resource rather than Image.load, which can return an empty
+	# image from an exported iOS pack. The forest art is therefore always visible.
+	_pause_menu_background_image.texture = PAUSE_MENU_BACKGROUND
+	_pause_menu_background_night_image.texture = PAUSE_MENU_BACKGROUND
 	_update_pause_menu_environment(true)
 
 func _update_pause_menu_environment(force: bool = false) -> void:
@@ -5575,7 +7524,7 @@ func _open_pause_target(target_id: String) -> void:
 		"slayer":
 			_open_slayer_menu()
 		"inventory":
-			_open_inventory_menu()
+			_open_dungeon_shop_menu()
 		"warp":
 			_open_warp_menu()
 		"tutorial":
@@ -5617,7 +7566,7 @@ func _on_pause_menu_leave_game_pressed() -> void:
 	_save_persistent_state()
 	global.save_to_disk()
 	get_tree().paused = false
-	get_tree().quit()
+	get_tree().change_scene_to_file(START_GATE_SCENE_PATH)
 
 func _move_edge_nav_selection(step: int) -> void:
 	if _edge_nav_panel == null or not _edge_nav_panel.visible:
@@ -5692,6 +7641,8 @@ func _on_viewport_resized() -> void:
 			vp_size.x - _quest_hud_panel.custom_minimum_size.x - 12.0,
 			12.0
 		)
+	if _top_right_hud != null:
+		_top_right_hud.position = Vector2(vp_size.x - maxf(_top_right_hud.size.x, _top_right_hud.get_combined_minimum_size().x) - 12.0, 12.0)
 	_layout_overlay_panels(vp_size)
 
 func _layout_overlay_panels(vp_size: Vector2) -> void:
@@ -5736,13 +7687,37 @@ func _layout_overlay_panels(vp_size: Vector2) -> void:
 		_tutorial_panel.offset_bottom = 0.5 * tutorial_panel_height
 
 		if _tutorial_prompt_panel != null:
-			var tutorial_width := clampf(vp_size.x * 0.40, 380.0, 560.0)
-			var bottom_margin := clampf(vp_size.y * 0.04, 18.0, 42.0)
-			var panel_height := clampf(vp_size.y * 0.125, 86.0, 116.0)
-			_tutorial_prompt_panel.offset_left = -0.5 * tutorial_width
-			_tutorial_prompt_panel.offset_right = 0.5 * tutorial_width
-			_tutorial_prompt_panel.offset_bottom = -bottom_margin
-			_tutorial_prompt_panel.offset_top = _tutorial_prompt_panel.offset_bottom - panel_height
+			if _tutorial_prompt_showing_image:
+				# Visual guides occupy the upper half of a large centred card. The
+				# selected-language explanation is kept below, rather than squeezed
+				# beside the image as it was before.
+				var tutorial_width := clampf(vp_size.x * 0.86, 520.0, 1600.0)
+				var panel_height := clampf(vp_size.y * (0.70 if _tutorial_prompt_image_only else 0.90), 420.0, 880.0)
+				_tutorial_prompt_panel.anchor_top = 0.5
+				_tutorial_prompt_panel.anchor_bottom = 0.5
+				_tutorial_prompt_panel.offset_left = -0.5 * tutorial_width
+				_tutorial_prompt_panel.offset_right = 0.5 * tutorial_width
+				_tutorial_prompt_panel.offset_top = -0.5 * panel_height
+				_tutorial_prompt_panel.offset_bottom = 0.5 * panel_height
+				if _tutorial_prompt_image != null:
+					_tutorial_prompt_image.custom_minimum_size = Vector2(
+						maxf(360.0, tutorial_width - 52.0),
+						clampf(vp_size.y * (0.54 if _tutorial_prompt_image_only else 0.46), 230.0, 510.0)
+					)
+			else:
+				var tutorial_width := clampf(vp_size.x * 0.40, 380.0, 560.0)
+				var bottom_margin := clampf(vp_size.y * 0.04, 18.0, 42.0)
+				var panel_height := clampf(vp_size.y * 0.125, 86.0, 116.0)
+				_tutorial_prompt_panel.anchor_top = 1.0
+				_tutorial_prompt_panel.anchor_bottom = 1.0
+				_tutorial_prompt_panel.offset_left = -0.5 * tutorial_width
+				_tutorial_prompt_panel.offset_right = 0.5 * tutorial_width
+				_tutorial_prompt_panel.offset_bottom = -bottom_margin
+				_tutorial_prompt_panel.offset_top = _tutorial_prompt_panel.offset_bottom - panel_height
+				if _tutorial_prompt_image != null:
+					_tutorial_prompt_image.custom_minimum_size = Vector2(420.0, 236.0)
+			if _tutorial_prompt_label != null:
+				_tutorial_prompt_label.add_theme_font_size_override("font_size", 18 if _tutorial_prompt_showing_image else 14)
 
 	if _pause_menu_root != null:
 		var pause_width := clampf(vp_size.x * 0.56, 700.0, 820.0)
@@ -5814,21 +7789,23 @@ func _on_damage_dealt(_target: Node, amount: int, is_crit: bool) -> void:
 		highest_damage_dealt = amount
 	if _feedback_label != null:
 		_feedback_label.text = "Hit %d%s" % [amount, " (CRIT)" if is_crit else ""]
-	if _target is Node2D:
-		_try_spawn_mage_special_summon(_target as Node2D)
+	var target_node := _target as Node2D
+	if target_node != null and is_instance_valid(target_node):
+		_try_spawn_mage_special_summon(target_node)
 
 func _update_hud_stats() -> void:
-	if _stats_label == null:
-		return
-	_stats_label.text = "ATK %d  FER %d%%  DEF %d  TDEF %d  SPD %.0f  CRIT %.0f%%  INT %d" % [
-		current_attack,
-		current_ferocity,
-		current_defense,
-		current_true_defense,
-		_get_effective_speed(),
-		_get_effective_crit_chance() * 100.0,
-		current_intelligence,
-	]
+	if _stats_label != null:
+		_stats_label.text = "ATK %d  FER %d%%  DEF %d  TDEF %d  SPD %.0f  CRIT %.0f%%  INT %d  KARMA %d" % [
+			current_attack,
+			current_ferocity,
+			current_defense,
+			current_true_defense,
+			_get_effective_speed(),
+			_get_effective_crit_chance() * 100.0,
+			current_intelligence,
+			karma,
+		]
+	_refresh_top_right_hud()
 
 func _update_cooldown_ui() -> void:
 	if _cooldowns_label == null:
@@ -5856,11 +7833,37 @@ func _update_cooldown_ui() -> void:
 	if _has_eye_of_the_one_equipped() or (_active_domain_orb != null and is_instance_valid(_active_domain_orb)):
 		var domain_text := "Return" if _active_domain_orb != null and is_instance_valid(_active_domain_orb) else ("Ready" if now >= _domain_orb_cooldown_until else "%ds" % maxi(1, int(ceil(_domain_orb_cooldown_until - now))))
 		text += " | Domain: %s %s" % [_get_action_bindings_text(&"domain_orb"), domain_text]
+	if has_bracelet_of_devastation_equipped():
+		var fog_state := "ACTIVE" if _bracelet_power_active else ("%ds" % maxi(1, int(ceil(_bracelet_power_cooldown_until - now))) if now < _bracelet_power_cooldown_until else "Ready")
+		text += " | Bracelet: %s %s" % [_get_action_bindings_text(&"bracelet_power"), fog_state]
 	text += " | STA: %d%%" % int(round((current_stamina / maxf(1.0, _get_effective_stamina_max())) * 100.0))
 	text += " | MANA: %d / %d" % [int(round(current_mana)), int(round(_get_effective_max_mana()))]
 	if global.in_rimuru_trial:
 		text += " | Potions: %d" % _rimuru_trial_potions
 	_cooldowns_label.text = text
+
+func get_mobile_cooldown_state(button_id: String) -> Dictionary:
+	var now := Time.get_ticks_msec() / 1000.0
+	match button_id:
+		"attack":
+			if _attack_cooldown != null and not _attack_cooldown.is_stopped():
+				return {"remaining": _attack_cooldown.time_left, "duration": _attack_cooldown.wait_time}
+		"dash":
+			if _dash_cooldown_timer != null and not _dash_cooldown_timer.is_stopped():
+				return {"remaining": _dash_cooldown_timer.time_left, "duration": _dash_cooldown_timer.wait_time}
+		"skill":
+			var remaining := maxf(0.0, _class_skill_cooldown_until - now)
+			if remaining > 0.0:
+				return {"remaining": remaining, "duration": CLASS_SKILL_COOLDOWN * _get_active_ability_cooldown_multiplier()}
+		"heal":
+			var heal_remaining := maxf(0.0, _mobile_heal_cooldown_until - now)
+			if heal_remaining > 0.0:
+				return {"remaining": heal_remaining, "duration": MOBILE_HEAL_COOLDOWN_SECONDS * _get_active_ability_cooldown_multiplier()}
+		"bracelet":
+			var fog_remaining := maxf(0.0, _bracelet_power_cooldown_until - now)
+			if fog_remaining > 0.0:
+				return {"remaining": fog_remaining, "duration": BRACELET_POWER_COOLDOWN_SECONDS * _get_active_ability_cooldown_multiplier()}
+	return {"remaining": 0.0, "duration": 1.0}
 
 func _try_use_trial_potion() -> void:
 	if not global.in_rimuru_trial:
@@ -5884,9 +7887,11 @@ func add_coins(amount: int) -> void:
 		return
 	coins += amount
 	global.coins = coins
+	_refresh_top_right_hud()
 	_update_inventory_ui()
 	_update_slayer_menu_ui()
 	_update_swordsmaster_trade_ui()
+	_refresh_dungeon_shop_ui()
 	_save_persistent_state()
 
 func spend_coins(amount: int) -> bool:
@@ -5896,11 +7901,128 @@ func spend_coins(amount: int) -> bool:
 		return false
 	coins -= amount
 	global.coins = coins
+	_refresh_top_right_hud()
 	_update_inventory_ui()
 	_update_slayer_menu_ui()
 	_update_swordsmaster_trade_ui()
+	_refresh_dungeon_shop_ui()
 	_save_persistent_state()
 	return true
+
+func _get_dungeon_player_upgrade_level(upgrade_id: String) -> int:
+	match upgrade_id:
+		"attack":
+			return attack_skill_level
+		"health":
+			return health_skill_level
+		"speed":
+			return speed_skill_level
+		_:
+			return 0
+
+func _get_dungeon_player_upgrade_cost(upgrade_id: String) -> int:
+	return DUNGEON_PLAYER_UPGRADE_BASE_COST + (_get_dungeon_player_upgrade_level(upgrade_id) * DUNGEON_PLAYER_UPGRADE_COST_STEP)
+
+func get_dungeon_enemy_capacity() -> int:
+	return DUNGEON_ENEMY_CAPACITY_BASE + clampi(dungeon_enemy_capacity_level, 0, DUNGEON_ENEMY_CAPACITY_MAX_LEVEL)
+
+func _get_dungeon_enemy_capacity_upgrade_cost() -> int:
+	return int(ceil(float(DUNGEON_ENEMY_CAPACITY_BASE_COST) * pow(DUNGEON_ENEMY_CAPACITY_COST_MULTIPLIER, float(dungeon_enemy_capacity_level))))
+
+func _refresh_dungeon_shop_ui() -> void:
+	if _game_system_coin_status != null:
+		_game_system_coin_status.text = "Dungeon Coins: %d  •  Every cleared floor pays coins." % coins
+	var upgrades := {
+		"attack": _dungeon_shop_attack_upgrade_button,
+		"health": _dungeon_shop_health_upgrade_button,
+		"speed": _dungeon_shop_speed_upgrade_button,
+	}
+	for upgrade_id_variant in upgrades.keys():
+		var upgrade_id := String(upgrade_id_variant)
+		var button := upgrades[upgrade_id] as Button
+		if button == null:
+			continue
+		var upgrade_level := _get_dungeon_player_upgrade_level(upgrade_id)
+		var upgrade_cost := _get_dungeon_player_upgrade_cost(upgrade_id)
+		match upgrade_id:
+			"attack":
+				button.text = "ATTACK +1%%  •  Lv %d  •  %d Coins" % [upgrade_level, upgrade_cost]
+			"health":
+				button.text = "MAX HP +1%%  •  Lv %d  •  %d Coins" % [upgrade_level, upgrade_cost]
+			"speed":
+				button.text = "SPEED +1%%  •  Lv %d  •  %d Coins" % [upgrade_level, upgrade_cost]
+		button.disabled = upgrade_level >= SKILL_MAX_LEVEL or coins < upgrade_cost
+	if _dungeon_shop_enemy_capacity_upgrade_button != null:
+		var capacity_cost := _get_dungeon_enemy_capacity_upgrade_cost()
+		_dungeon_shop_enemy_capacity_upgrade_button.text = "ENEMY CAPACITY  •  %d AT ONCE  •  %d COINS" % [get_dungeon_enemy_capacity(), capacity_cost]
+		_dungeon_shop_enemy_capacity_upgrade_button.disabled = dungeon_enemy_capacity_level >= DUNGEON_ENEMY_CAPACITY_MAX_LEVEL or coins < capacity_cost
+	if _dungeon_shop_starter_ultra_button != null:
+		_dungeon_shop_starter_ultra_button.visible = not starter_ultra_roll_claimed
+		_dungeon_shop_starter_ultra_button.disabled = starter_ultra_roll_claimed or _floor_reward_roll_active
+		_dungeon_shop_starter_ultra_button.text = "STARTER GIFT  •  FREE\n100%% ULTRA DROP  •  5 OF A KIND"
+	if _dungeon_shop_mystery_loot_button != null:
+		_dungeon_shop_mystery_loot_button.text = "MYSTERY LOOT  •  %d COINS\nULTRA 5%%  •  4× 25%%  •  3× 55%%  •  2× 14.99%%  •  COIN SPECIAL 0.01%%" % MYSTERY_LOOT_ROLL_COST
+		_dungeon_shop_mystery_loot_button.disabled = coins < MYSTERY_LOOT_ROLL_COST or _floor_reward_roll_active
+
+func _on_dungeon_player_upgrade_pressed(upgrade_id: String) -> void:
+	var upgrade_level := _get_dungeon_player_upgrade_level(upgrade_id)
+	if upgrade_level >= SKILL_MAX_LEVEL:
+		return
+	var upgrade_cost := _get_dungeon_player_upgrade_cost(upgrade_id)
+	if not spend_coins(upgrade_cost):
+		return
+	match upgrade_id:
+		"attack":
+			attack_skill_level += 1
+		"health":
+			health_skill_level += 1
+		"speed":
+			speed_skill_level += 1
+		_:
+			return
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_refresh_dungeon_shop_ui()
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "%s upgraded to Lv %d" % [upgrade_id.capitalize(), _get_dungeon_player_upgrade_level(upgrade_id)]
+
+func _on_dungeon_enemy_capacity_upgrade_pressed() -> void:
+	if dungeon_enemy_capacity_level >= DUNGEON_ENEMY_CAPACITY_MAX_LEVEL:
+		return
+	var upgrade_cost := _get_dungeon_enemy_capacity_upgrade_cost()
+	if not spend_coins(upgrade_cost):
+		return
+	dungeon_enemy_capacity_level += 1
+	_refresh_dungeon_shop_ui()
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "Dungeon capacity upgraded: %d enemies at once" % get_dungeon_enemy_capacity()
+
+func _on_dungeon_mystery_loot_pressed() -> void:
+	if _floor_reward_roll_active or not spend_coins(MYSTERY_LOOT_ROLL_COST):
+		return
+	var outcome := _roll_mystery_loot_outcome()
+	var reward := _build_mystery_loot_reward(outcome)
+	_save_persistent_state()
+	_refresh_dungeon_shop_ui()
+	# The reveal owns the whole screen, so leave the shop before it starts.
+	_close_game_system_menu()
+	_play_floor_reward_roll(reward)
+
+func _on_dungeon_starter_ultra_pressed() -> void:
+	if starter_ultra_roll_claimed or _floor_reward_roll_active:
+		return
+	# Claim before the reveal so closing or reloading during the animation
+	# cannot duplicate this one-time reward.
+	starter_ultra_roll_claimed = true
+	var reward := _build_mystery_loot_reward(GameOfMysteriesOutcome.ULTRA_RARE)
+	reward["starter_ultra"] = true
+	reward["subtitle"] = "STARTER GIFT  •  100% ULTRA  •  5 OF A KIND"
+	_save_persistent_state()
+	_refresh_dungeon_shop_ui()
+	_close_game_system_menu()
+	_play_floor_reward_roll(reward)
 
 func _setup_slayer_menu_ui() -> void:
 	if _hud_root == null:
@@ -6252,6 +8374,8 @@ func _ensure_game_system_access() -> void:
 
 func _grant_named_starter_accessories_if_needed() -> void:
 	_ensure_game_system_access()
+	_ensure_starter_weapon_equipped()
+	_grant_starter_fog_bracelet_if_needed()
 	if _has_all_accessories_starter():
 		for item_id in VALI_ALL_ACCESSORY_IDS:
 			_grant_inventory_item_if_missing(String(item_id))
@@ -6262,10 +8386,52 @@ func _grant_named_starter_accessories_if_needed() -> void:
 	if _has_named_coin_starter() and coins < 100000:
 		coins = 100000
 		global.coins = coins
+	_auto_equip_owned_accessories()
 	_ensure_system_quest_state()
 
+
+func _auto_equip_owned_accessories() -> void:
+	# Mobile dungeon mode has no manual accessory loadout: every owned accessory
+	# occupies its dedicated slot everywhere, including all dungeon floors.
+	for item in inventory_items:
+		if not _is_accessory_item(item) or int(item.get("count", 0)) <= 0:
+			continue
+		var slot := String(item.get("equip_slot", ""))
+		var item_id := String(item.get("id", ""))
+		if slot.is_empty() or item_id.is_empty():
+			continue
+		equipped_items[slot] = item_id
+
+
+func _ensure_starter_weapon_equipped() -> void:
+	_grant_inventory_item_if_missing(NORMAL_SWORD_ID)
+	if String(equipped_items.get("weapon", "")).is_empty():
+		equipped_items["weapon"] = NORMAL_SWORD_ID
+
+
+func _grant_starter_fog_bracelet_if_needed() -> void:
+	# Fog Bracelet is the player's starting ability and has a dedicated slot, so
+	# granting/equipping it cannot displace any other accessory.
+	_grant_inventory_item_if_missing(DEVASTATION_BRACELET_ITEM_ID)
+	equipped_items["devastation_bracelet"] = DEVASTATION_BRACELET_ITEM_ID
+
 func _get_inventory_item_template(item_id: String) -> Dictionary:
+	var bait_template := FISHING_BAIT.get_item_template(item_id)
+	if not bait_template.is_empty():
+		return bait_template
+	var fishing_template := FISHING_LOOT.get_item_template(item_id)
+	if not fishing_template.is_empty():
+		return fishing_template
+	var mushroom_template := MUSHROOM_CATALOG.get_item_template(item_id)
+	if not mushroom_template.is_empty():
+		return mushroom_template
 	match item_id:
+		"tree_kit":
+			return {"id": item_id, "name": "Baumsetzling", "type": "tool", "tool_category": "foraging", "description": "Setzt einen Baum vor dir. Benutzen, um ihn zu platzieren.", "count": 5, "usable": true, "equippable": false, "equip_slot": ""}
+		"stone_kit":
+			return {"id": item_id, "name": "Stein", "type": "tool", "tool_category": "foraging", "description": "Platziert einen Stein als Deko und Hindernis.", "count": 5, "usable": true, "equippable": false, "equip_slot": ""}
+		"log_kit":
+			return {"id": item_id, "name": "Baumstamm", "type": "tool", "tool_category": "foraging", "description": "Platziert einen kollidierenden Baumstamm.", "count": 5, "usable": true, "equippable": false, "equip_slot": ""}
 		NORMAL_SWORD_ID:
 			return {
 				"id": NORMAL_SWORD_ID,
@@ -6278,6 +8444,45 @@ func _get_inventory_item_template(item_id: String) -> Dictionary:
 				"equip_slot": "weapon",
 				"accessory_rarity_tier": 0,
 				"attack_bonus": 0,
+			}
+		BANANA_RANG_ID:
+			return {
+				"id": BANANA_RANG_ID,
+				"name": "Banana Rang",
+				"type": "weapon",
+				"description": "Ultra-rare returning weapon. Flies straight out, deals DPS for 4 seconds at the endpoint, then returns for double damage. Every copy allows one more Banana Rang in the air at once.",
+				"count": 0,
+				"usable": false,
+				"equippable": true,
+				"equip_slot": "weapon",
+				"accessory_rarity_tier": ACCESSORY_RARITY_NAMES.size() - 1,
+				"attack_bonus": 0,
+			}
+		PHOENIX_WHIP_ID:
+			return {
+				"id": PHOENIX_WHIP_ID,
+				"name": "Phönixpeitsche",
+				"type": "weapon",
+				"description": "Feuert fünf goldene Phönixschuppen. Jede Schuppe korrigiert ihre Flugbahn genau einmal um höchstens 45° zum nächsten Gegner.",
+				"count": 0,
+				"usable": false,
+				"equippable": true,
+				"equip_slot": "weapon",
+				"accessory_rarity_tier": ACCESSORY_RARITY_NAMES.size() - 1,
+				"attack_bonus": 0,
+			}
+		ANCIENT_MONSTER_RING_ID:
+			return {
+				"id": ANCIENT_MONSTER_RING_ID,
+				"name": "Monster Ring",
+				"type": "accessory",
+				"category": "Dwarfen Treasure",
+				"description": "Dwarfen Treasure\n\n\"Monsters do not fear their own kind.\"\n\nAn ancient ring of unknown origin, said to blur the fragile boundary between man and monster.\n\nWhile worn, creatures that once hungered for your demise will gaze upon you as one of their own. They shall not raise claw nor fang against you, unless you give them reason to.\n\nBut such a gift does not come without a price.\n\nThose who once called you friend will feel an inexplicable dread in your presence. Familiar faces will turn away, conversations will fall silent, and even the bravest souls will sense that something within you is terribly, terribly wrong.\n\nFor the ring does not merely deceive monsters into believing you are one of them.\n\nPerhaps it simply allows them to recognize what everyone else has failed to see.\n\nAfter all... perhaps the real monster was you from the very beginning.",
+				"count": 0,
+				"usable": false,
+				"equippable": true,
+				"equip_slot": "ancient_monster_ring_slot",
+				"accessory_rarity_tier": ACCESSORY_RARITY_NAMES.size() - 1,
 			}
 		"heal_potion", BIG_HEAL_POTION_ID:
 			return {
@@ -6477,7 +8682,7 @@ func _get_inventory_item_template(item_id: String) -> Dictionary:
 				"id": DEVASTATION_BRACELET_ITEM_ID,
 				"name": "Bracelet of Devastation",
 				"type": "accessory",
-				"description": "A dormant silver bracelet taken from the Slime King. When equipped, its scarlet eye awakens and opens the way to Foggy Valley.",
+				"description": "A silver bracelet taken from the Slime King. Equip it, then press the Bracelet Power key to enter the mist-shrouded Wraith World, cloak nearby beings in watching fog-eyes, stop the outside world and vanish from enemy sight. Attack freely from within the fog.",
 				"count": 0,
 				"usable": false,
 				"equippable": true,
@@ -6704,7 +8909,7 @@ func _get_inventory_item_template(item_id: String) -> Dictionary:
 				"id": "wither_shield_rune",
 				"name": "Unholy Shield Rune",
 				"type": "accessory",
-				"description": "Creates a 30% bonus HP shield and can save lethal hits, but not when you are already at 1 HP.",
+				"description": "Creates an 18% bonus HP shield. It can save lethal hits, then recharges after 6 seconds.",
 				"count": 0,
 				"usable": false,
 				"equippable": true,
@@ -6716,7 +8921,7 @@ func _get_inventory_item_template(item_id: String) -> Dictionary:
 				"id": "wither_explosion_rune",
 				"name": "Unholy Explosion Rune",
 				"type": "accessory",
-				"description": "Creates an explosion around you that deals 3% max HP to nearby enemies.",
+				"description": "Creates a close-range explosion every 2.4 seconds that deals 1.25% max HP to nearby enemies. Dash explosions deal the damage of one normal hit.",
 				"count": 0,
 				"usable": false,
 				"equippable": true,
@@ -6740,7 +8945,7 @@ func _get_inventory_item_template(item_id: String) -> Dictionary:
 				"id": "wither_heal_rune",
 				"name": "Unholy Heal Rune",
 				"type": "accessory",
-				"description": "Heals 3% max HP per second, or 6% if you are Healer, and deepens your intelligence.",
+				"description": "Heals 0.8% max HP per attack, or 1.4% as Healer, with an 8% max-HP-per-second cap.",
 				"count": 0,
 				"usable": false,
 				"equippable": true,
@@ -6834,6 +9039,9 @@ func _get_torch_unlock_requirement(item_id: String) -> String:
 	return String(TORCH_UNLOCK_REQUIREMENTS.get(item_id, ""))
 
 func _get_shop_item_price(item_id: String, item_template: Dictionary) -> int:
+	var bait := FISHING_BAIT.get_data(item_id)
+	if not bait.is_empty():
+		return int(bait["price"])
 	match item_id:
 		SMALL_HEAL_POTION_ID:
 			return SMALL_HEAL_POTION_COST
@@ -6957,6 +9165,69 @@ func _get_torch_place_direction() -> Vector2:
 			return Vector2.UP
 		_:
 			return Vector2.DOWN
+
+func _try_place_map_item(item_id: String) -> bool:
+	var current_scene := get_tree().current_scene
+	if current_scene == null:
+		return false
+	var placement_parent := current_scene.get_node_or_null("ground/cliff/ysort") as Node2D
+	if placement_parent == null:
+		placement_parent = current_scene.get_node_or_null("ysort") as Node2D
+	if placement_parent == null:
+		if _feedback_label != null:
+			_feedback_label.text = "Hier kannst du keine Map-Objekte platzieren"
+		return false
+	var packed_scene: PackedScene
+	var offset_distance := 76.0
+	match item_id:
+		"tree_kit":
+			packed_scene = PLACEABLE_TREE_SCENE
+			offset_distance = 104.0
+		"stone_kit":
+			packed_scene = PLACEABLE_STONE_SCENE
+		"log_kit":
+			packed_scene = PLACEABLE_LOG_SCENE
+			offset_distance = 86.0
+		_:
+			return false
+	var place_position := global_position + _get_torch_place_direction() * offset_distance
+	var tile_layers := current_scene.find_children("*", "TileMapLayer", true, false)
+	for tile_layer_variant in tile_layers:
+		var tile_layer := tile_layer_variant as TileMapLayer
+		if tile_layer == null:
+			continue
+		var layer_name := String(tile_layer.name).to_lower()
+		if layer_name.contains("water") or layer_name.contains("cliff"):
+			var cell := tile_layer.local_to_map(tile_layer.to_local(place_position))
+			if tile_layer.get_cell_source_id(cell) >= 0:
+				if _feedback_label != null:
+					_feedback_label.text = "Du kannst nicht auf Wasser oder Felsen bauen"
+				return false
+	var shape := CircleShape2D.new()
+	shape.radius = 30.0 if item_id != "stone_kit" else 16.0
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, place_position)
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	for tile_layer_variant in tile_layers:
+		var tile_layer := tile_layer_variant as TileMapLayer
+		if tile_layer != null and tile_layer.is_inside_tree():
+			query.exclude.append(tile_layer.get_rid())
+	var space_state := get_world_2d().direct_space_state
+	if not space_state.intersect_shape(query, 1).is_empty():
+		if _feedback_label != null:
+			_feedback_label.text = "Dort ist kein Platz"
+		return false
+	var placed := packed_scene.instantiate() as Node2D
+	if placed == null:
+		return false
+	placed.add_to_group("player_placed_map_item")
+	placement_parent.add_child(placed)
+	placed.global_position = place_position
+	if _feedback_label != null:
+		_feedback_label.text = "%s platziert" % String(_get_inventory_item_template(item_id).get("name", "Objekt"))
+	return true
 
 func _try_place_torch() -> void:
 	if not alive:
@@ -7142,7 +9413,7 @@ func _apply_domain_orb_damage_tick() -> void:
 		return
 	var orb_position := _active_domain_orb.global_position
 	for enemy_variant in get_tree().get_nodes_in_group("damageable_enemy"):
-		if not (enemy_variant is Node2D):
+		if enemy_variant == null or not is_instance_valid(enemy_variant):
 			continue
 		var enemy := enemy_variant as Node2D
 		if enemy == self or not is_instance_valid(enemy):
@@ -7714,19 +9985,21 @@ func _find_active_pet_instance() -> Node2D:
 		_:
 			group_name = "wildlife_fox"
 	for node in get_tree().get_nodes_in_group(group_name):
-		if node == null or not is_instance_valid(node) or not (node is Node2D):
+		var pet_node := node as Node2D
+		if pet_node == null or not is_instance_valid(pet_node):
 			continue
-		if node.has_method("get_summon_owner") and node.call("get_summon_owner") == self:
-			return node as Node2D
+		if pet_node.has_method("get_summon_owner") and pet_node.call("get_summon_owner") == self:
+			return pet_node
 	return null
 
 func _clear_owned_pet_instances() -> void:
 	for group_name in ["wildlife_fox", "wildlife_deer", "wildlife_turkey"]:
 		for node in get_tree().get_nodes_in_group(group_name):
-			if node == null or not is_instance_valid(node) or not (node is Node2D):
+			var pet_node := node as Node2D
+			if pet_node == null or not is_instance_valid(pet_node):
 				continue
-			if node.has_method("get_summon_owner") and node.call("get_summon_owner") == self:
-				(node as Node2D).queue_free()
+			if pet_node.has_method("get_summon_owner") and pet_node.call("get_summon_owner") == self:
+				pet_node.queue_free()
 
 func _ensure_active_pet_instance() -> void:
 	if _equipped_pet_id.is_empty() or _get_pet_state(_equipped_pet_id).is_empty():
@@ -7750,8 +10023,8 @@ func _ensure_active_pet_instance() -> void:
 		_pet_spawn_retry_until = now + 1.0
 		return
 	current_scene.add_child(wildlife)
-	if wildlife is Node2D:
-		var wildlife_node := wildlife as Node2D
+	var wildlife_node := wildlife as Node2D
+	if wildlife_node != null:
 		wildlife_node.global_position = global_position + Vector2(36.0, 18.0)
 		var pet_kind := _get_pet_animal_kind(_equipped_pet_id)
 		if wildlife_node.has_method("configure_animal"):
@@ -7908,6 +10181,10 @@ func _get_item_high_rarity_tier(item: Dictionary) -> int:
 	var item_id := String(item.get("id", ""))
 	if item_id == "accessory_upgrader":
 		return ACCESSORY_RARITY_NAMES.size() - 1
+	if item_id == BANANA_RANG_ID:
+		return ACCESSORY_RARITY_NAMES.size() - 1
+	if item_id == PHOENIX_WHIP_ID:
+		return ACCESSORY_RARITY_NAMES.size() - 1
 	if _is_accessory_item(item):
 		return clampi(int(item.get("accessory_rarity_tier", 0)), 0, ACCESSORY_RARITY_NAMES.size() - 1)
 	return -1
@@ -7992,6 +10269,33 @@ func _has_active_wither_rune(item_id: String) -> bool:
 		return false
 	return String(equipped_items.get(slot_id, "")) == item_id
 
+func _get_unholy_upgrade_level(rune_id: String) -> int:
+	return maxi(0, int(unholy_upgrade_levels.get(rune_id, 0)))
+
+func _get_unholy_upgrade_multiplier(rune_id: String) -> float:
+	return 1.0 + (float(_get_unholy_upgrade_level(rune_id)) * UNHOLY_UPGRADE_POWER_PER_LEVEL)
+
+func _get_unholy_upgrade_target() -> String:
+	# Prioritise a currently equipped rune so the Coin Special always feels useful
+	# immediately, then fall back to any owned Unholy rune.
+	for rune_id_variant in WITHER_RUNE_IDS:
+		var active_rune_id := String(rune_id_variant)
+		if _has_active_wither_rune(active_rune_id):
+			return active_rune_id
+	for rune_id_variant in WITHER_RUNE_IDS:
+		var owned_rune_id := String(rune_id_variant)
+		if _has_inventory_item(owned_rune_id):
+			return owned_rune_id
+	return ""
+
+func _upgrade_unholy_rune_once(rune_id: String) -> int:
+	if not WITHER_RUNE_IDS.has(rune_id):
+		return 0
+	var new_level := _get_unholy_upgrade_level(rune_id) + 1
+	unholy_upgrade_levels[rune_id] = new_level
+	_refresh_wither_rune_state()
+	return new_level
+
 func _has_all_wither_runes_owned() -> bool:
 	for rune_id_variant in WITHER_RUNE_IDS:
 		if not _has_inventory_item(String(rune_id_variant)):
@@ -8001,7 +10305,7 @@ func _has_all_wither_runes_owned() -> bool:
 func _refresh_wither_rune_state() -> void:
 	var previous_max := _wither_shield_max
 	if _has_active_wither_rune("wither_shield_rune"):
-		_wither_shield_max = maxi(1, int(round(float(current_max_health) * WITHER_SHIELD_BONUS_RATIO)))
+		_wither_shield_max = maxi(1, int(round(float(current_max_health) * WITHER_SHIELD_BONUS_RATIO * _get_unholy_upgrade_multiplier("wither_shield_rune"))))
 		if previous_max <= 0:
 			_wither_shield_current = _wither_shield_max
 		else:
@@ -8013,13 +10317,197 @@ func _refresh_wither_rune_state() -> void:
 	if not _has_active_wither_rune("wither_heal_rune"):
 		_wither_heal_window_started_at = -1.0
 		_wither_heal_accumulated_this_window = 0
+	_normalize_wither_heal_shield_visuals()
+
+func _has_wither_heal_shield_combo() -> bool:
+	return (
+		_has_active_wither_rune("wither_heal_rune")
+		and _has_active_wither_rune("wither_shield_rune")
+	)
+
+func _normalize_wither_heal_shield_visuals() -> void:
+	if _has_wither_heal_shield_combo():
+		_clear_wither_rune_visual(&"unholy_heal_anim")
+		_clear_wither_rune_visual(&"unholy_protection_anim")
+	else:
+		_clear_wither_rune_visual(&"heali")
 
 func _update_wither_rune_effects() -> void:
-	pass
+	var now := Time.get_ticks_msec() / 1000.0
+	var combo_visual := get_node_or_null("heali") as Node2D
+	if combo_visual != null:
+		combo_visual.position = _get_player_visual_center_offset()
+	for child in get_children():
+		if not child.has_meta(WITHER_RUNE_VISUAL_EXPIRES_META):
+			continue
+		if now >= float(child.get_meta(WITHER_RUNE_VISUAL_EXPIRES_META)):
+			child.queue_free()
+	_update_wither_teleport_trail_damage(now)
+	_update_wither_heal_poison(now)
+	_update_wither_shield_contact(now)
+
+func _get_wither_damageable_enemies() -> Array[Node2D]:
+	var targets: Array[Node2D] = []
+	for node in get_tree().get_nodes_in_group("damageable_enemy"):
+		if node == null or not is_instance_valid(node):
+			continue
+		var target := node as Node2D
+		if target == self or not is_instance_valid(target):
+			continue
+		if target.has_method("get_team") and target.get_team() == &"player":
+			continue
+		if target.has_method("is_alive") and not target.is_alive():
+			continue
+		if target.has_method("take_damage"):
+			targets.append(target)
+	return targets
+
+func _deal_wither_elemental_damage(target: Node2D, damage_amount: int, damage_type: StringName) -> void:
+	if target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
+		return
+	var payload := make_damage_payload(target, 0, 0.0, false)
+	payload["base_damage"] = maxi(1, damage_amount)
+	payload["allow_ferocity"] = false
+	payload["damage_type"] = damage_type
+	target.take_damage(payload)
+
+func _update_wither_teleport_trail_damage(now: float) -> void:
+	var active_segments: Array[Dictionary] = []
+	for segment in _wither_teleport_trail_segments:
+		if now < float(segment.get("expires_at", -1.0)):
+			active_segments.append(segment)
+	_wither_teleport_trail_segments = active_segments
+	if _wither_teleport_trail_segments.is_empty() or now < _wither_trail_damage_next_at:
+		return
+	_wither_trail_damage_next_at = now + WITHER_TELEPORT_TRAIL_DAMAGE_INTERVAL
+	for target in _get_wither_damageable_enemies():
+		var touches_trail := false
+		for segment in _wither_teleport_trail_segments:
+			if target.global_position.distance_to(segment.get("position", Vector2.ZERO)) <= WITHER_TELEPORT_TRAIL_DAMAGE_RADIUS:
+				touches_trail = true
+				break
+		if not touches_trail:
+			continue
+		var damage_amount := current_attack + WITHER_TELEPORT_TRAIL_DAMAGE_OFFSET
+		if target.is_in_group("water_enemy"):
+			damage_amount = int(round(float(current_attack) * WITHER_WATER_TRAIL_DAMAGE_MULTIPLIER)) + WITHER_WATER_TRAIL_DAMAGE_OFFSET
+		_deal_wither_elemental_damage(target, damage_amount, &"electric")
+
+func _update_wither_heal_poison(now: float) -> void:
+	if _has_active_wither_rune("wither_heal_rune") and _has_wither_heal_visual_active():
+		for target in _get_wither_damageable_enemies():
+			if global_position.distance_to(target.global_position) > WITHER_HEAL_CONTACT_RADIUS:
+				continue
+			var target_id := target.get_instance_id()
+			var poison_entry: Dictionary = _wither_heal_poisoned_targets.get(target_id, {
+				"next_tick_at": now,
+			})
+			poison_entry["expires_at"] = now + WITHER_HEAL_POISON_DURATION
+			_wither_heal_poisoned_targets[target_id] = poison_entry
+	var active_poison_targets: Dictionary = {}
+	for target_id_variant in _wither_heal_poisoned_targets:
+		var poison_entry: Dictionary = _wither_heal_poisoned_targets[target_id_variant]
+		# Resolve the instance ID each tick. A defeated enemy may have been freed.
+		var target_object := instance_from_id(int(target_id_variant))
+		if target_object == null:
+			continue
+		var target := target_object as Node2D
+		if target == null or not target.is_inside_tree() or target.is_queued_for_deletion() or now >= float(poison_entry.get("expires_at", -1.0)):
+			continue
+		poison_entry.erase("target")
+		if now >= float(poison_entry.get("next_tick_at", now)):
+			_deal_wither_elemental_damage(target, int(round(float(current_attack) * WITHER_HEAL_POISON_DAMAGE_RATIO)), &"poison")
+			poison_entry["next_tick_at"] = now + WITHER_HEAL_POISON_TICK_INTERVAL
+			if not is_instance_valid(target) or target.is_queued_for_deletion():
+				continue
+		active_poison_targets[target_id_variant] = poison_entry
+	_wither_heal_poisoned_targets = active_poison_targets
+#
+func _update_wither_shield_contact(now: float) -> void:
+	if not _has_active_wither_rune("wither_shield_rune") or not _has_wither_shield_visual_active():
+		return
+	for target in _get_wither_damageable_enemies():
+		if global_position.distance_to(target.global_position) > WITHER_SHIELD_CONTACT_RADIUS:
+			continue
+		var target_id := target.get_instance_id()
+		if now < float(_wither_shield_contact_cooldown_until.get(target_id, -1.0)):
+			continue
+		_wither_shield_contact_cooldown_until[target_id] = now + WITHER_SHIELD_CONTACT_COOLDOWN
+		if target.has_method("get_team") and target.get_team() == &"boss":
+			if target.has_method("apply_combat_stun"):
+				target.apply_combat_stun(WITHER_SHIELD_BOSS_STUN_DURATION)
+			continue
+		if target.has_method("apply_external_knockback"):
+			target.apply_external_knockback(self, _get_wither_shield_knockback_strength(target))
+
+func _get_wither_shield_knockback_strength(target: Node2D) -> float:
+	var is_semiboss := target.has_method("configure_for_miniboss")
+	var target_max_health := int(target.get("current_max_health"))
+	if is_semiboss or target_max_health >= maxi(5000, current_max_health * 2):
+		return WITHER_SHIELD_SEMIBOSS_KNOCKBACK
+	return WITHER_SHIELD_NORMAL_KNOCKBACK
+
+func _play_wither_rune_visual(scene: PackedScene, effect_name: StringName, effect_offset: Vector2, effect_z_index: int) -> void:
+	var effect := get_node_or_null(NodePath(effect_name)) as Node2D
+	if effect == null:
+		effect = scene.instantiate() as Node2D
+		if effect == null:
+			return
+		add_child(effect)
+		effect.scale = WITHER_RUNE_VISUAL_SCALE
+		effect.z_as_relative = false
+		var sprite := effect.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if sprite != null:
+			sprite.play(&"default")
+	effect.position = effect_offset
+	effect.z_index = effect_z_index
+	effect.set_meta(WITHER_RUNE_VISUAL_EXPIRES_META, (Time.get_ticks_msec() / 1000.0) + WITHER_RUNE_VISUAL_DURATION)
+
+func _clear_wither_rune_visual(effect_name: StringName) -> void:
+	var effect := get_node_or_null(NodePath(effect_name)) as Node2D
+	if effect != null and not effect.is_queued_for_deletion():
+		effect.queue_free()
+
+func _has_wither_heal_visual_active() -> bool:
+	return get_node_or_null("unholy_heal_anim") != null or get_node_or_null("heali") != null
+
+func _has_wither_shield_visual_active() -> bool:
+	return get_node_or_null("unholy_protection_anim") != null or get_node_or_null("heali") != null
+
+func _get_player_visual_center_offset() -> Vector2:
+	var player_sprite := get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	return player_sprite.position if player_sprite != null else Vector2.ZERO
+
+func _play_wither_heali_combo_visual() -> void:
+	_clear_wither_rune_visual(&"unholy_heal_anim")
+	_clear_wither_rune_visual(&"unholy_protection_anim")
+	_play_wither_rune_visual(
+		WITHER_HEALI_COMBO_ANIMATION_SCENE,
+		&"heali",
+		_get_player_visual_center_offset(),
+		WITHER_EFFECT_Z_INDEX + 1
+	)
+	var combo_visual := get_node_or_null("heali") as Node2D
+	if combo_visual != null:
+		combo_visual.scale = WITHER_HEALI_COMBO_VISUAL_SCALE
+
+func _play_wither_heal_visual() -> void:
+	if _has_wither_heal_shield_combo():
+		_play_wither_heali_combo_visual()
+		return
+	_clear_wither_rune_visual(&"heali")
+	_play_wither_rune_visual(WITHER_HEAL_ANIMATION_SCENE, &"unholy_heal_anim", WITHER_HEAL_VISUAL_OFFSET, WITHER_EFFECT_Z_INDEX + 1)
+
+func _play_wither_shield_visual() -> void:
+	if _has_wither_heal_shield_combo():
+		_play_wither_heali_combo_visual()
+		return
+	_clear_wither_rune_visual(&"heali")
+	_play_wither_rune_visual(WITHER_PROTECTION_ANIMATION_SCENE, &"unholy_protection_anim", WITHER_PROTECTION_VISUAL_OFFSET, WITHER_EFFECT_Z_INDEX)
 
 func _get_wither_heal_ratio_per_attack() -> float:
 	var base_ratio := WITHER_HEAL_PER_ATTACK_HEALER_RATIO if _is_class("healer") else WITHER_HEAL_PER_ATTACK_BASE_RATIO
-	return base_ratio + (float(regeneration_skill_level) * WITHER_HEAL_REGEN_UPGRADE_RATIO)
+	return (base_ratio + (float(regeneration_skill_level) * WITHER_HEAL_REGEN_UPGRADE_RATIO)) * _get_unholy_upgrade_multiplier("wither_heal_rune")
 
 func _trigger_wither_heal_on_attack() -> void:
 	if not _has_active_wither_rune("wither_heal_rune"):
@@ -8040,20 +10528,40 @@ func _trigger_wither_heal_on_attack() -> void:
 		return
 	var health_before := current_health
 	heal(heal_amount)
-	_wither_heal_accumulated_this_window += maxi(0, current_health - health_before)
+	var recovered_health := maxi(0, current_health - health_before)
+	_wither_heal_accumulated_this_window += recovered_health
+	if recovered_health > 0:
+		_play_wither_heal_visual()
 
 func _trigger_wither_shield_on_attack() -> void:
 	if not _has_active_wither_rune("wither_shield_rune"):
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now < _wither_shield_recharge_until:
 		return
 	if _wither_shield_max <= 0:
 		_refresh_wither_rune_state()
 	if _wither_shield_max > 0:
 		_wither_shield_current = _wither_shield_max
+		_wither_shield_recharge_until = now + WITHER_SHIELD_RECHARGE_SECONDS
+		_play_wither_shield_visual()
 
 func _trigger_wither_runes_on_attack(direction: Vector2) -> void:
 	_trigger_wither_shield_on_attack()
 	_trigger_wither_heal_on_attack()
 	_trigger_wither_explosion()
+
+func _trigger_wither_dash_visuals(show_explosion: bool = false) -> void:
+	if _has_wither_heal_shield_combo():
+		_play_wither_heali_combo_visual()
+	else:
+		if _has_active_wither_rune("wither_heal_rune"):
+			_play_wither_heal_visual()
+		if _has_active_wither_rune("wither_shield_rune"):
+			_play_wither_shield_visual()
+	if show_explosion and _has_active_wither_rune("wither_explosion_rune"):
+		_spawn_wither_teleport_explosion_visual(global_position)
+		_deal_wither_explosion_damage_in_area(global_position, WITHER_TELEPORT_EXPLOSION_HALF_EXTENTS)
 
 func _trigger_wither_explosion() -> void:
 	if not _has_active_wither_rune("wither_explosion_rune"):
@@ -8062,35 +10570,140 @@ func _trigger_wither_explosion() -> void:
 	if now < _wither_explosion_cooldown_until:
 		return
 	_wither_explosion_cooldown_until = now + WITHER_EXPLOSION_COOLDOWN
+	_deal_wither_explosion_damage_in_radius(global_position, WITHER_EXPLOSION_RADIUS)
+
+func _trigger_wither_teleport_explosion(landing_position: Vector2) -> void:
+	if not _has_active_wither_rune("wither_explosion_rune"):
+		return
+	_spawn_wither_teleport_explosion_visual(landing_position)
+	_deal_wither_explosion_damage_in_area(landing_position, WITHER_TELEPORT_EXPLOSION_HALF_EXTENTS)
+
+func _spawn_wither_teleport_trail(start_position: Vector2, landing_position: Vector2) -> void:
+	var distance := start_position.distance_to(landing_position)
+	var segment_count := maxi(1, ceili(distance / WITHER_TELEPORT_TRAIL_SPACING))
+	for segment_index in range(segment_count + 1):
+		var effect := WITHER_TELEPORT_TRAIL_SCENE.instantiate() as Node2D
+		if effect == null:
+			continue
+		var effect_parent := get_parent()
+		if effect_parent == null:
+			effect_parent = get_tree().current_scene
+		if effect_parent == null:
+			effect.queue_free()
+			continue
+		effect_parent.add_child(effect)
+		var segment_position := start_position.lerp(landing_position, float(segment_index) / float(segment_count))
+		effect.global_position = segment_position
+		effect.scale = WITHER_TELEPORT_TRAIL_SCALE
+		effect.z_as_relative = false
+		effect.z_index = WITHER_EFFECT_Z_INDEX
+		var sprite := effect.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+		if sprite != null:
+			sprite.play(&"default")
+			sprite.frame = segment_index % maxi(1, sprite.sprite_frames.get_frame_count(&"default"))
+		_wither_teleport_trail_segments.append({
+			"position": segment_position,
+			"expires_at": (Time.get_ticks_msec() / 1000.0) + WITHER_TELEPORT_TRAIL_DURATION,
+		})
+		get_tree().create_timer(WITHER_TELEPORT_TRAIL_DURATION).timeout.connect(effect.queue_free, CONNECT_ONE_SHOT)
+
+func _spawn_wither_teleport_explosion_visual(landing_position: Vector2) -> void:
+	var effect := WITHER_TELEPORT_EXPLOSION_SCENE.instantiate() as Node2D
+	if effect == null:
+		return
+	var effect_parent := get_parent()
+	if effect_parent == null:
+		effect_parent = get_tree().current_scene
+	if effect_parent == null:
+		effect.queue_free()
+		return
+	effect_parent.add_child(effect)
+	effect.global_position = landing_position
+	effect.scale = WITHER_EXPLOSION_VISUAL_SCALE
+	effect.z_as_relative = false
+	effect.z_index = WITHER_EFFECT_Z_INDEX
+	var sprite := effect.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if sprite != null:
+		sprite.play(&"explo_anim")
+	var affected_targets := _get_wither_explosion_area_targets(landing_position)
+	for target in affected_targets:
+		if target.has_method("apply_external_knockback"):
+			target.apply_external_knockback(effect, WITHER_EXPLOSION_PUSH_STRENGTH)
+	get_tree().create_timer(WITHER_TELEPORT_EXPLOSION_DURATION * 0.5).timeout.connect(
+		_pull_wither_explosion_targets.bind(effect, affected_targets),
+		CONNECT_ONE_SHOT
+	)
+	get_tree().create_timer(WITHER_TELEPORT_EXPLOSION_DURATION).timeout.connect(effect.queue_free, CONNECT_ONE_SHOT)
+
+func _deal_wither_explosion_damage_in_radius(center: Vector2, radius: float) -> void:
 	for node in get_tree().get_nodes_in_group("damageable_enemy"):
-		if not (node is Node2D):
+		if node == null or not is_instance_valid(node):
 			continue
 		var target := node as Node2D
-		if target == self or not is_instance_valid(target):
+		if target == null:
 			continue
-		if target.has_method("get_team") and target.get_team() == &"player":
+		if center.distance_to(target.global_position) > radius:
 			continue
-		if target.has_method("is_alive") and not target.is_alive():
+		_apply_wither_explosion_damage(target)
+
+func _deal_wither_explosion_damage_in_area(center: Vector2, half_extents: Vector2) -> void:
+	for node in get_tree().get_nodes_in_group("damageable_enemy"):
+		if node == null or not is_instance_valid(node):
 			continue
-		if global_position.distance_to(target.global_position) > WITHER_EXPLOSION_RADIUS:
+		var target := node as Node2D
+		if target == null:
 			continue
-		if not target.has_method("take_damage"):
+		var offset := target.global_position - center
+		if absf(offset.x) > half_extents.x or absf(offset.y) > half_extents.y:
 			continue
+		_apply_wither_explosion_damage(target, true)
+
+func _get_wither_explosion_area_targets(center: Vector2) -> Array[Node2D]:
+	var targets: Array[Node2D] = []
+	for target in _get_wither_damageable_enemies():
+		var offset := target.global_position - center
+		if absf(offset.x) <= WITHER_TELEPORT_EXPLOSION_HALF_EXTENTS.x and absf(offset.y) <= WITHER_TELEPORT_EXPLOSION_HALF_EXTENTS.y:
+			targets.append(target)
+	return targets
+
+func _pull_wither_explosion_targets(blast_center: Node2D, targets: Array[Node2D]) -> void:
+	if blast_center == null or not is_instance_valid(blast_center):
+		return
+	for target in targets:
+		if target == null or not is_instance_valid(target) or not target.has_method("apply_external_pull"):
+			continue
+		target.apply_external_pull(blast_center, WITHER_EXPLOSION_PULL_STRENGTH)
+
+func _apply_wither_explosion_damage(target: Node2D, use_attack_damage: bool = false) -> void:
+	if target == self or not is_instance_valid(target):
+		return
+	if target.has_method("get_team") and target.get_team() == &"player":
+		return
+	if target.has_method("is_alive") and not target.is_alive():
+		return
+	if not target.has_method("take_damage"):
+		return
+	var payload := make_damage_payload(target, ATTACK_BONUS_DAMAGE, 16.0, false)
+	if use_attack_damage:
+		_apply_healer_attack_damage_bonus(payload)
+	else:
 		var target_max_health := int(target.get("current_max_health"))
-		var payload := make_damage_payload(target, 0, 16.0, false)
-		payload["base_damage"] = maxi(1, int(round(float(maxi(1, target_max_health)) * WITHER_EXPLOSION_DAMAGE_RATIO)))
-		payload["allow_ferocity"] = false
-		target.take_damage(payload)
+		payload["base_damage"] = maxi(1, int(round(float(maxi(1, target_max_health)) * WITHER_EXPLOSION_DAMAGE_RATIO * _get_unholy_upgrade_multiplier("wither_explosion_rune"))))
+	payload["allow_ferocity"] = false
+	target.take_damage(payload)
 
 func _perform_wither_warp(direction: Vector2) -> bool:
 	if not _has_active_wither_rune("wither_warp_rune"):
 		return false
 	var normalized := direction.normalized()
-	var remaining := WITHER_WARP_DISTANCE
+	var remaining := WITHER_WARP_DISTANCE * _get_unholy_upgrade_multiplier("wither_warp_rune")
 	while remaining >= WITHER_WARP_STEP:
 		var motion := normalized * remaining
 		if not test_move(global_transform, motion):
+			var start_position := global_position
 			global_position += motion
+			_spawn_wither_teleport_trail(start_position, global_position)
+			_trigger_wither_teleport_explosion(global_position)
 			return true
 		remaining -= WITHER_WARP_STEP
 	return false
@@ -8154,7 +10767,13 @@ func add_inventory_loot(item_id: String, amount: int = 1, show_high_rarity: bool
 		inventory_items[i] = normalized_existing
 		_update_inventory_ui()
 		_refresh_quick_select_wheel()
+		if _is_accessory_item(normalized_existing):
+			_auto_equip_owned_accessories()
+			_apply_inventory_equip_bonuses()
+			_refresh_skill_derived_stats()
+			_update_hud_stats()
 		_save_persistent_state()
+		global.record_mushroom_acquired(item_id, amount)
 		_maybe_queue_inventory_item_showcase(normalized_existing, amount, reward_context)
 		if show_high_rarity:
 			_announce_high_rarity_loot(normalized_existing, amount, previous_count <= 0)
@@ -8162,13 +10781,89 @@ func add_inventory_loot(item_id: String, amount: int = 1, show_high_rarity: bool
 	template["count"] = amount
 	var normalized_template := _normalize_inventory_item(template)
 	inventory_items.append(normalized_template)
+	if WITHER_RUNE_IDS.has(item_id):
+		register_bad_deed(UNHOLY_ITEM_KARMA_GAIN)
 	_update_inventory_ui()
 	_refresh_quick_select_wheel()
+	if _is_accessory_item(normalized_template):
+		_auto_equip_owned_accessories()
+		_apply_inventory_equip_bonuses()
+		_refresh_skill_derived_stats()
+		_update_hud_stats()
 	_save_persistent_state()
+	global.record_mushroom_acquired(item_id, amount)
 	_maybe_queue_inventory_item_showcase(normalized_template, amount, reward_context)
 	if show_high_rarity:
 		_announce_high_rarity_loot(normalized_template, amount, true)
 	return amount
+
+func record_fishing_catch(item_id: String, xp_multiplier: float = 1.0) -> bool:
+	var catch_data := FISHING_LOOT.get_data(item_id)
+	if catch_data.is_empty():
+		return false
+	if add_inventory_loot(item_id, 1, false) <= 0:
+		return false
+	fishing_successful_catches += 1
+	fishing_treasure_misses = 0 if String(catch_data["kind"]) == "treasure" else fishing_treasure_misses + 1
+	fishing_legendary_misses = 0 if int(catch_data["tier"]) >= 4 else fishing_legendary_misses + 1
+	var earned_xp: int = maxi(1, int(round(float(FISHING_PROGRESSION.catch_xp(catch_data)) * xp_multiplier)))
+	var leveled_up := add_fishing_xp(earned_xp)
+	if _feedback_label != null:
+		_feedback_label.text = "%s | Fishing Level %d!" % [String(catch_data["name"]), fishing_level] if leveled_up else "Gefangen: %s | +%d Fishing XP (Lv %d)" % [String(catch_data["name"]), earned_xp, fishing_level]
+	return true
+
+func record_fishing_enemy(enemy_data: Dictionary, xp_multiplier: float = 1.0) -> bool:
+	if enemy_data.is_empty():
+		return false
+	fishing_successful_catches += 1
+	fishing_treasure_misses += 1
+	fishing_legendary_misses += 1
+	var earned_xp := maxi(1, int(round(float(enemy_data.get("xp", 0)) * xp_multiplier)))
+	var leveled_up := add_fishing_xp(earned_xp)
+	if _feedback_label != null:
+		_feedback_label.text = "%s! Fishing Level %d!" % [String(enemy_data.get("name", "Gegner")), fishing_level] if leveled_up else "%s gefischt! +%d Fishing XP (Lv %d)" % [String(enemy_data.get("name", "Gegner")), earned_xp, fishing_level]
+	return true
+
+func get_active_fishing_bait_id() -> String:
+	if FISHING_BAIT.get_data(active_fishing_bait_id).is_empty() or _get_inventory_item_count(active_fishing_bait_id) <= 0:
+		return ""
+	return active_fishing_bait_id
+
+func consume_fishing_bait_for_cast() -> Dictionary:
+	var bait_id := get_active_fishing_bait_id()
+	if bait_id.is_empty():
+		active_fishing_bait_id = ""
+		return {}
+	var index := _find_inventory_item_index(bait_id)
+	if index < 0:
+		return {}
+	var bait := FISHING_BAIT.get_data(bait_id)
+	var item := inventory_items[index]
+	item["count"] = int(item.get("count", 0)) - 1
+	inventory_items[index] = item
+	if int(item["count"]) <= 0:
+		active_fishing_bait_id = ""
+	_update_inventory_ui()
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+	_save_persistent_state()
+	return bait
+
+func add_fishing_xp(amount: int) -> bool:
+	if amount <= 0 or fishing_level >= FISHING_PROGRESSION.MAX_LEVEL:
+		_save_persistent_state()
+		return false
+	fishing_xp += amount
+	var leveled_up := false
+	while fishing_level < FISHING_PROGRESSION.MAX_LEVEL and fishing_xp >= FISHING_PROGRESSION.xp_required(fishing_level):
+		fishing_xp -= FISHING_PROGRESSION.xp_required(fishing_level)
+		fishing_level += 1
+		leveled_up = true
+	if fishing_level >= FISHING_PROGRESSION.MAX_LEVEL:
+		fishing_xp = 0
+	_save_persistent_state()
+	return leveled_up
 
 func _queue_floor_reward_overlay(action: Dictionary) -> void:
 	_floor_reward_queue.append(action.duplicate(true))
@@ -8284,9 +10979,9 @@ func _spawn_slime_army(summon_count: int) -> int:
 	var angle_step := TAU / float(summon_count)
 	for i in range(summon_count):
 		var slime_instance := FRIENDLY_SLIME_SCENE.instantiate()
-		if slime_instance == null or not (slime_instance is Node2D):
-			continue
 		var slime_node := slime_instance as Node2D
+		if slime_node == null:
+			continue
 		slime_node.set_script(FRIENDLY_SLIME_SCRIPT)
 		var angle := angle_step * float(i)
 		slime_node.global_position = global_position + (Vector2.RIGHT.rotated(angle) * 42.0)
@@ -8393,12 +11088,92 @@ func _apply_inventory_action_style(button: Button) -> void:
 	button.add_theme_color_override("font_color", Color(0.94, 0.90, 0.76, 1.0))
 	button.add_theme_color_override("font_disabled_color", Color(0.46, 0.52, 0.46, 1.0))
 
+func _setup_crafting_ui() -> void:
+	if _hud_root == null or _crafting_table != null:
+		return
+	_crafting_table = CRAFTING_TABLE_SCRIPT.new() as Control
+	_crafting_table.name = "CraftingTable"
+	_hud_root.add_child(_crafting_table)
+	_crafting_table.call("configure", self)
+	_crafting_table.connect("close_requested", Callable(self, "_close_crafting_menu"))
+	_crafting_table.hide()
+
+func request_crafting_menu(focus_slot: int = 0) -> void:
+	if _crafting_table == null or not _can_accept_world_input():
+		return
+	_crafting_menu_open = true
+	_crafting_table.call("open_table", focus_slot)
+	_hud_panel.hide()
+	if _quick_select_wheel != null:
+		_quick_select_wheel.hide()
+	_set_edge_nav_visible(false)
+	_refresh_mouse_mode()
+	get_tree().paused = true
+
+func _close_crafting_menu() -> void:
+	if not _crafting_menu_open:
+		return
+	_crafting_menu_open = false
+	_crafting_table.hide()
+	_hud_panel.show()
+	if _quick_select_wheel != null:
+		_quick_select_wheel.show()
+	_set_edge_nav_visible(true)
+	_refresh_mouse_mode()
+	get_tree().paused = false
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+
+func get_crafting_ingredients() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var usable_ids := {}
+	for recipe in CRAFTING_RECIPES.RECIPES:
+		for ingredient_id in (recipe["ingredients"] as Dictionary).keys():
+			usable_ids[String(ingredient_id)] = true
+	for item in inventory_items:
+		var item_id := String(item.get("id", ""))
+		if int(item.get("count", 0)) <= 0 or not usable_ids.has(item_id):
+			continue
+		result.append({"id": item_id, "name": _get_item_display_name(item), "count": int(item.get("count", 0)), "icon": _get_custom_inventory_item_icon_texture(item_id)})
+	return result
+
+func craft_from_grid(grid: Array) -> bool:
+	var recipe := CRAFTING_RECIPES.find_recipe(grid)
+	if recipe.is_empty():
+		return false
+	var requirements: Dictionary = recipe["ingredients"]
+	for ingredient_id in requirements.keys():
+		if _get_inventory_item_count(String(ingredient_id)) < int(requirements[ingredient_id]):
+			return false
+	for ingredient_id in requirements.keys():
+		var index := _find_inventory_item_index(String(ingredient_id))
+		var item := inventory_items[index]
+		item["count"] = int(item.get("count", 0)) - int(requirements[ingredient_id])
+		inventory_items[index] = item
+	if add_inventory_loot(String(recipe["output"]), int(recipe["count"]), false) <= 0:
+		return false
+	if _feedback_label != null:
+		_feedback_label.text = "%s x%d hergestellt" % [String(_get_inventory_item_template(String(recipe["output"])).get("name", recipe["output"])), int(recipe["count"])]
+	var controls := get_node_or_null("MobileControlsLayer/MobileControls") as CanvasItem
+	if controls != null:
+		controls.queue_redraw()
+	return true
+
+func get_crafting_hotbar_grid() -> Array:
+	if _crafting_table == null:
+		return ["", "", "", "", "", ""]
+	return _crafting_table.call("get_grid")
+
 func _setup_inventory_ui() -> void:
 	if _hud_root == null:
 		return
 	_inventory_overlay = ColorRect.new()
 	_inventory_overlay.visible = false
 	_inventory_overlay.color = Color(0.01, 0.03, 0.09, 0.92)
+	# Inventory interaction must remain live while the world is paused. Without
+	# this, iOS taps can select an item but never fire the Equip button.
+	_inventory_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_inventory_overlay.anchor_left = 0.0
 	_inventory_overlay.anchor_top = 0.0
 	_inventory_overlay.anchor_right = 1.0
@@ -8415,6 +11190,7 @@ func _setup_inventory_ui() -> void:
 	_inventory_panel.offset_right = 420
 	_inventory_panel.offset_top = -220
 	_inventory_panel.offset_bottom = 220
+	_inventory_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	_inventory_overlay.add_child(_inventory_panel)
 
 	var panel_style := _make_inventory_texture_style(INVENTORY_PANEL_FRAME_TEXTURE, 70, 28)
@@ -8454,6 +11230,13 @@ func _setup_inventory_ui() -> void:
 	header_row.add_child(_inventory_coins_label)
 
 	var inventory_close_btn := Button.new()
+	var inventory_menu_btn := Button.new()
+	inventory_menu_btn.name = "InventoryMenuButton"
+	inventory_menu_btn.text = "Menu"
+	inventory_menu_btn.custom_minimum_size = Vector2(78, 0)
+	_apply_inventory_action_style(inventory_menu_btn)
+	inventory_menu_btn.pressed.connect(_open_menu_from_inventory)
+	header_row.add_child(inventory_menu_btn)
 	inventory_close_btn.text = "Close"
 	inventory_close_btn.custom_minimum_size = Vector2(78, 0)
 	_apply_inventory_action_style(inventory_close_btn)
@@ -8504,23 +11287,19 @@ func _setup_inventory_ui() -> void:
 	left_margin.add_theme_constant_override("margin_bottom", 8)
 	left_panel.add_child(left_margin)
 
+	var inventory_scroll := ScrollContainer.new()
+	inventory_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_margin.add_child(inventory_scroll)
 	_inventory_grid = GridContainer.new()
 	_inventory_grid.columns = 5
 	_inventory_grid.add_theme_constant_override("h_separation", 6)
 	_inventory_grid.add_theme_constant_override("v_separation", 6)
-	left_margin.add_child(_inventory_grid)
+	inventory_scroll.add_child(_inventory_grid)
 
 	_inventory_slot_buttons.clear()
-	for i in range(20):
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(88, 74)
-		btn.clip_text = true
-		# Animated previews are deliberately clipped to their own slot. This keeps
-		# tall accessory sprites and their count labels from bleeding into neighbors.
-		btn.clip_contents = true
-		btn.pressed.connect(_on_inventory_slot_pressed.bind(i))
-		_inventory_grid.add_child(btn)
-		_inventory_slot_buttons.append(btn)
+	_ensure_inventory_slot_count(20)
 
 	var right_panel := PanelContainer.new()
 	right_panel.custom_minimum_size = Vector2(320, 320)
@@ -8610,6 +11389,19 @@ func _setup_inventory_ui() -> void:
 	root.add_child(hint)
 
 func _open_inventory_menu() -> void:
+	# The iOS build equips all accessories automatically, so this legacy entry
+	# deliberately leads to the Dungeon Shop instead of an inventory screen.
+	_open_dungeon_shop_menu()
+
+func _open_dungeon_shop_menu() -> void:
+	# The shop is a separate full-screen menu. Always dismiss the pause screen
+	# first so its controls can never remain behind or above the shop.
+	if _pause_menu_open:
+		_close_pause_menu()
+	_set_game_system_tab("shop_hub")
+	_open_game_system_menu()
+
+func _open_legacy_inventory_menu() -> void:
 	if _inventory_overlay == null:
 		return
 	_inventory_menu_open = true
@@ -8635,6 +11427,10 @@ func _close_inventory_menu() -> void:
 	_set_edge_nav_visible(true)
 	_refresh_mouse_mode()
 	get_tree().paused = false
+
+func _open_menu_from_inventory() -> void:
+	_close_inventory_menu()
+	request_mobile_menu()
 
 func _setup_swordsmaster_trade_ui() -> void:
 	if _hud_root == null:
@@ -8966,6 +11762,8 @@ func _update_swordsmaster_trade_ui() -> void:
 	var lines: Array[String] = []
 	var total_value := 0
 	for item_id in SWORDMASTER_SELL_VALUES.keys():
+		if not FISHING_LOOT.get_data(String(item_id)).is_empty():
+			continue
 		var count := _get_inventory_item_count(String(item_id))
 		if count <= 0:
 			continue
@@ -9011,6 +11809,8 @@ func _on_swordsmaster_sell_pressed() -> void:
 	var total_coins := 0
 	for item_id_variant in SWORDMASTER_SELL_VALUES.keys():
 		var item_id := String(item_id_variant)
+		if not FISHING_LOOT.get_data(item_id).is_empty():
+			continue
 		var count := _get_inventory_item_count(item_id)
 		if count <= 0:
 			continue
@@ -9150,7 +11950,7 @@ func _setup_settings_menu_ui() -> void:
 	header_copy.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Game settings, profile, progression and controls"
+	subtitle.text = "Game settings, profile and progression"
 	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color(0.72, 0.77, 0.70, 0.9))
 	header_copy.add_child(subtitle)
@@ -9324,8 +12124,8 @@ func _setup_settings_menu_ui() -> void:
 	identity_section.add_child(design_label)
 	_system_profile_design_select = OptionButton.new()
 	_system_profile_design_select.custom_minimum_size = Vector2(0, 38)
-	_system_profile_design_select.add_item("Classic — original sprites")
-	_system_profile_design_select.add_item("Lore — new class designs")
+	_system_profile_design_select.add_item("Player redesign — custom sprite sheet")
+	_system_profile_design_select.add_item("Player redesigned — class designs")
 	_system_profile_design_select.select(1 if global.player_design_mode == global.PLAYER_DESIGN_LORE else 0)
 	identity_section.add_child(_system_profile_design_select)
 	_system_profile_status = Label.new()
@@ -9344,42 +12144,6 @@ func _setup_settings_menu_ui() -> void:
 	danger_section.add_child(danger_actions)
 	danger_actions.add_child(_make_settings_action_button("New Game", Callable(self, "_on_new_game_pressed"), "danger"))
 	danger_actions.add_child(_make_settings_action_button("Rebirth", Callable(self, "_on_rebirth_pressed"), "danger"))
-
-	var controls_page := _create_settings_page(tabs, "Controls")
-	_settings_rebind_hint_label = Label.new()
-	_settings_rebind_hint_label.text = "Select an action, then press the new keyboard key or mouse button."
-	_settings_rebind_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settings_rebind_hint_label.add_theme_font_size_override("font_size", 12)
-	_settings_rebind_hint_label.add_theme_color_override("font_color", Color(0.76, 0.84, 0.78, 0.94))
-	controls_page.add_child(_settings_rebind_hint_label)
-	var controls_scroll := ScrollContainer.new()
-	controls_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	controls_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	controls_page.add_child(controls_scroll)
-	_controls_rows_root = VBoxContainer.new()
-	_controls_rows_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_controls_rows_root.add_theme_constant_override("separation", 6)
-	controls_scroll.add_child(_controls_rows_root)
-	_controls_action_buttons.clear()
-	for action in REBINDABLE_ACTIONS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		_controls_rows_root.add_child(row)
-		var action_label := Label.new()
-		action_label.text = _get_action_label(action)
-		action_label.custom_minimum_size = Vector2(250, 38)
-		action_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		row.add_child(action_label)
-		var bind_button := Button.new()
-		bind_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bind_button.custom_minimum_size = Vector2(0, 38)
-		bind_button.text = _get_action_bindings_text(action)
-		_apply_menu_button_style(bind_button)
-		bind_button.pressed.connect(_on_rebind_button_pressed.bind(action))
-		row.add_child(bind_button)
-		_controls_action_buttons[action] = bind_button
-	var reset_btn := _make_settings_action_button("Reset Controls to Default", Callable(self, "_on_reset_controls_pressed"), "danger")
-	controls_page.add_child(reset_btn)
 
 	tabs.current_tab = 0
 	_refresh_dungeon_settings_ui()
@@ -9651,8 +12415,8 @@ func _setup_settings_menu_ui_legacy() -> void:
 	design_label.add_theme_color_override("font_color", Color(0.74, 0.88, 0.70, 1.0))
 	content.add_child(design_label)
 	_system_profile_design_select = OptionButton.new()
-	_system_profile_design_select.add_item("Classic — original sprites")
-	_system_profile_design_select.add_item("Lore — new class designs")
+	_system_profile_design_select.add_item("Player redesign — custom sprite sheet")
+	_system_profile_design_select.add_item("Player redesigned — class designs")
 	_system_profile_design_select.select(1 if global.player_design_mode == global.PLAYER_DESIGN_LORE else 0)
 	content.add_child(_system_profile_design_select)
 
@@ -9766,6 +12530,37 @@ func _setup_game_system_menu_ui() -> void:
 	_game_system_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_hud_root.add_child(_game_system_overlay)
 
+	# Every shop state gets a proper full-screen scene rather than a dark empty panel.
+	_game_system_hub_background = TextureRect.new()
+	_game_system_hub_background.texture = PAUSE_MENU_BACKGROUND
+	_game_system_hub_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_game_system_hub_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_game_system_hub_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_system_hub_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_game_system_hub_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_game_system_hub_background.modulate = Color(0.78, 0.86, 1.0, 1.0)
+	_game_system_overlay.add_child(_game_system_hub_background)
+
+	_game_system_dungeon_background = TextureRect.new()
+	_game_system_dungeon_background.texture = PREMIUM_SHOP_GEM_BACKGROUND
+	_game_system_dungeon_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_game_system_dungeon_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_game_system_dungeon_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_system_dungeon_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_game_system_dungeon_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_game_system_dungeon_background.modulate = Color(1.0, 1.0, 1.0, 0.92)
+	_game_system_overlay.add_child(_game_system_dungeon_background)
+
+	_game_system_premium_background = TextureRect.new()
+	_game_system_premium_background.texture = DUNGEON_SHOP_GOLD_BACKGROUND
+	_game_system_premium_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_game_system_premium_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_game_system_premium_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_game_system_premium_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_game_system_premium_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_game_system_premium_background.modulate = Color(1.0, 1.0, 1.0, 0.92)
+	_game_system_overlay.add_child(_game_system_premium_background)
+
 	_game_system_panel = PanelContainer.new()
 	_game_system_panel.anchor_left = 0.5
 	_game_system_panel.anchor_right = 0.5
@@ -9778,15 +12573,15 @@ func _setup_game_system_menu_ui() -> void:
 	_game_system_overlay.add_child(_game_system_panel)
 
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.06, 0.10, 0.15, 0.98)
-	panel_style.border_color = Color(0.24, 0.76, 0.96, 0.72)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(12)
+	panel_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	panel_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	panel_style.set_border_width_all(0)
+	panel_style.set_corner_radius_all(0)
 	_game_system_panel.add_theme_stylebox_override("panel", panel_style)
 	_register_ui_style(
 		panel_style,
-		Color(0.06, 0.10, 0.15, 0.98),
-		Color(0.08, 0.13, 0.20, 0.98),
+		Color(0.06, 0.10, 0.15, 0.84),
+		Color(0.08, 0.13, 0.20, 0.84),
 		Color(0.24, 0.76, 0.96, 0.72),
 		Color(0.34, 0.88, 1.0, 0.78)
 	)
@@ -9804,41 +12599,20 @@ func _setup_game_system_menu_ui() -> void:
 
 	var header_row := HBoxContainer.new()
 	header_row.add_theme_constant_override("separation", 8)
+	header_row.alignment = BoxContainer.ALIGNMENT_END
 	root.add_child(header_row)
 
-	var title := Label.new()
-	title.text = "NECRON RELIQUARY"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.add_theme_font_size_override("font_size", 24)
-	header_row.add_child(title)
-
 	var close_btn := Button.new()
-	close_btn.text = "Close"
-	close_btn.custom_minimum_size = Vector2(82, 0)
+	close_btn.text = "×"
+	close_btn.custom_minimum_size = Vector2(52, 38)
+	_apply_pixel_liquid_button(close_btn, Color(0.72, 0.72, 0.90, 1.0))
 	close_btn.pressed.connect(_close_game_system_menu)
 	header_row.add_child(close_btn)
-
-	var info := Label.new()
-	info.text = "The Book keeps earned seals, remembered relics, and offerings. Active pages are read from the collapsible chronicle in the HUD."
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.modulate = Color(0.80, 0.92, 1.0, 0.92)
-	root.add_child(info)
-
+	# These values are still maintained for the shop logic, but are deliberately
+	# not added to the visual hierarchy: the new shop layout stays uncluttered.
 	_game_system_meta_label = Label.new()
-	_game_system_meta_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_game_system_meta_label.modulate = Color(0.74, 0.90, 1.0, 0.94)
-	root.add_child(_game_system_meta_label)
-
 	_game_system_social_label = Label.new()
-	_game_system_social_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_game_system_social_label.modulate = Color(0.96, 0.88, 0.66, 0.96)
-	root.add_child(_game_system_social_label)
-
 	_game_system_coin_status = Label.new()
-	_game_system_coin_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_game_system_coin_status.modulate = Color(0.72, 0.94, 1.0, 0.96)
-	root.add_child(_game_system_coin_status)
 
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 8)
@@ -9853,30 +12627,39 @@ func _setup_game_system_menu_ui() -> void:
 	tab_row.add_child(_game_system_quests_tab_button)
 
 	_game_system_inventory_tab_button = Button.new()
-	_game_system_inventory_tab_button.text = "Relics"
+	_game_system_inventory_tab_button.text = "Inventory"
+	_game_system_inventory_tab_button.visible = false
 	_game_system_inventory_tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game_system_inventory_tab_button.custom_minimum_size = Vector2(0, 34)
 	_game_system_inventory_tab_button.pressed.connect(_set_game_system_tab.bind("inventory"))
 	tab_row.add_child(_game_system_inventory_tab_button)
 
 	_game_system_shop_tab_button = Button.new()
-	_game_system_shop_tab_button.text = "Offerings"
+	_game_system_shop_tab_button.text = "← SHOPS"
 	_game_system_shop_tab_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game_system_shop_tab_button.custom_minimum_size = Vector2(0, 34)
-	_game_system_shop_tab_button.pressed.connect(_set_game_system_tab.bind("shop"))
+	_apply_pixel_liquid_button(_game_system_shop_tab_button, Color(0.54, 0.76, 1.0, 1.0))
+	_game_system_shop_tab_button.pressed.connect(_set_game_system_tab.bind("shop_hub"))
 	tab_row.add_child(_game_system_shop_tab_button)
 
-	var content_panel := PanelContainer.new()
-	content_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(content_panel)
+	var content_scroll := ScrollContainer.new()
+	content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(content_scroll)
 
-	var content_style := StyleBoxFlat.new()
-	content_style.bg_color = Color(0.05, 0.08, 0.12, 0.98)
-	content_style.border_color = Color(0.18, 0.46, 0.62, 0.62)
-	content_style.set_border_width_all(2)
-	content_style.set_corner_radius_all(10)
-	content_panel.add_theme_stylebox_override("panel", content_style)
+	var content_panel := PanelContainer.new()
+	content_panel.custom_minimum_size = Vector2(0, 480)
+	content_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_panel.clip_contents = true
+	content_scroll.add_child(content_panel)
+
+	_game_system_content_style = StyleBoxFlat.new()
+	_game_system_content_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	_game_system_content_style.border_color = Color(0.0, 0.0, 0.0, 0.0)
+	_game_system_content_style.set_border_width_all(0)
+	_game_system_content_style.set_corner_radius_all(0)
+	content_panel.add_theme_stylebox_override("panel", _game_system_content_style)
 
 	var content_margin := MarginContainer.new()
 	content_margin.add_theme_constant_override("margin_left", 12)
@@ -9961,6 +12744,48 @@ func _setup_game_system_menu_ui() -> void:
 	_game_system_inventory_list.select_mode = ItemList.SELECT_SINGLE
 	_game_system_inventory_box.add_child(_game_system_inventory_list)
 
+	_game_system_shop_hub_box = VBoxContainer.new()
+	_game_system_shop_hub_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game_system_shop_hub_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game_system_shop_hub_box.add_theme_constant_override("separation", 14)
+	content_root.add_child(_game_system_shop_hub_box)
+	var hub_top_spacer := Control.new()
+	hub_top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game_system_shop_hub_box.add_child(hub_top_spacer)
+
+	var shop_hub_title := Label.new()
+	shop_hub_title.text = "SHOP"
+	shop_hub_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_hub_title.add_theme_font_override("font", NECRON_BOOK_FONT)
+	shop_hub_title.add_theme_font_size_override("font_size", 24)
+	_game_system_shop_hub_box.add_child(shop_hub_title)
+
+	var shop_hub_hint := Label.new()
+	shop_hub_hint.text = "Choose a shop"
+	shop_hub_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_hub_hint.modulate = Color(0.78, 0.88, 1.0, 0.9)
+	_game_system_shop_hub_box.add_child(shop_hub_hint)
+
+	_game_system_dungeon_tab_button = Button.new()
+	_game_system_dungeon_tab_button.text = "DUNGEON SHOP\nCoins, player upgrades and auto upgrades"
+	_game_system_dungeon_tab_button.custom_minimum_size = Vector2(0, 86)
+	_apply_pixel_liquid_button(_game_system_dungeon_tab_button, Color(0.42, 0.82, 1.0, 1.0))
+	_apply_shop_card_background(_game_system_dungeon_tab_button, PREMIUM_SHOP_GEM_BACKGROUND, Color(0.72, 0.82, 1.0, 0.72))
+	_game_system_dungeon_tab_button.pressed.connect(_set_game_system_tab.bind("dungeon"))
+	_game_system_shop_hub_box.add_child(_game_system_dungeon_tab_button)
+
+	_game_system_premium_tab_button = Button.new()
+	_game_system_premium_tab_button.text = "PREMIUM SHOP\nAuto Dungeon, Double XP, offline mode and Ad-Free"
+	_game_system_premium_tab_button.custom_minimum_size = Vector2(0, 86)
+	_apply_pixel_liquid_button(_game_system_premium_tab_button, Color(1.0, 0.74, 0.20, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_card_background(_game_system_premium_tab_button, DUNGEON_SHOP_GOLD_BACKGROUND, Color(1.0, 0.84, 0.58, 0.72))
+	_game_system_premium_tab_button.pressed.connect(_set_game_system_tab.bind("premium"))
+	_game_system_shop_hub_box.add_child(_game_system_premium_tab_button)
+
+	var hub_bottom_spacer := Control.new()
+	hub_bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game_system_shop_hub_box.add_child(hub_bottom_spacer)
+
 	_game_system_shop_box = VBoxContainer.new()
 	_game_system_shop_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_game_system_shop_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -9968,40 +12793,136 @@ func _setup_game_system_menu_ui() -> void:
 	content_root.add_child(_game_system_shop_box)
 
 	var shop_title := Label.new()
-	shop_title.text = "System Shop"
+	shop_title.text = "Dungeon Upgrades"
 	shop_title.add_theme_font_size_override("font_size", 18)
 	_game_system_shop_box.add_child(shop_title)
 
 	var shop_info := Label.new()
-	shop_info.text = "Offer Necron Seals for permanent relics and remembered strength."
+	shop_info.text = "Floors begin with three enemies at once. More enemies arrive each floor in manageable waves; raise capacity here when you are ready. Accessories improve automatically after floors."
 	shop_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shop_info.modulate = Color(0.80, 0.92, 1.0, 0.88)
 	_game_system_shop_box.add_child(shop_info)
 
-	_game_system_xp_upgrade_button = Button.new()
-	_game_system_xp_upgrade_button.custom_minimum_size = Vector2(0, 34)
-	_game_system_xp_upgrade_button.pressed.connect(_on_system_buy_xp_pressed)
-	_game_system_shop_box.add_child(_game_system_xp_upgrade_button)
+	var coin_upgrade_title := Label.new()
+	coin_upgrade_title.text = "PLAYER UPGRADES — DUNGEON COINS"
+	coin_upgrade_title.add_theme_font_size_override("font_size", 15)
+	coin_upgrade_title.modulate = Color(1.0, 0.86, 0.48, 0.96)
+	_game_system_shop_box.add_child(coin_upgrade_title)
 
-	_game_system_stats_upgrade_button = Button.new()
-	_game_system_stats_upgrade_button.custom_minimum_size = Vector2(0, 34)
-	_game_system_stats_upgrade_button.pressed.connect(_on_system_buy_stats_pressed)
-	_game_system_shop_box.add_child(_game_system_stats_upgrade_button)
+	_dungeon_shop_attack_upgrade_button = Button.new()
+	_dungeon_shop_attack_upgrade_button.custom_minimum_size = Vector2(0, 42)
+	_apply_pixel_liquid_button(_dungeon_shop_attack_upgrade_button, Color(0.92, 0.45, 0.42, 1.0))
+	_apply_shop_field_pixel_art(_dungeon_shop_attack_upgrade_button, DUNGEON_SHOP_ATTACK_ICON)
+	_dungeon_shop_attack_upgrade_button.pressed.connect(_on_dungeon_player_upgrade_pressed.bind("attack"))
+	_game_system_shop_box.add_child(_dungeon_shop_attack_upgrade_button)
+
+	_dungeon_shop_health_upgrade_button = Button.new()
+	_dungeon_shop_health_upgrade_button.custom_minimum_size = Vector2(0, 42)
+	_apply_pixel_liquid_button(_dungeon_shop_health_upgrade_button, Color(0.44, 0.92, 0.58, 1.0))
+	_apply_shop_field_pixel_art(_dungeon_shop_health_upgrade_button, DUNGEON_SHOP_HEALTH_ICON)
+	_dungeon_shop_health_upgrade_button.pressed.connect(_on_dungeon_player_upgrade_pressed.bind("health"))
+	_game_system_shop_box.add_child(_dungeon_shop_health_upgrade_button)
+
+	_dungeon_shop_speed_upgrade_button = Button.new()
+	_dungeon_shop_speed_upgrade_button.custom_minimum_size = Vector2(0, 42)
+	_apply_pixel_liquid_button(_dungeon_shop_speed_upgrade_button, Color(0.50, 0.76, 1.0, 1.0))
+	_apply_shop_field_pixel_art(_dungeon_shop_speed_upgrade_button, DUNGEON_SHOP_SPEED_ICON)
+	_dungeon_shop_speed_upgrade_button.pressed.connect(_on_dungeon_player_upgrade_pressed.bind("speed"))
+	_game_system_shop_box.add_child(_dungeon_shop_speed_upgrade_button)
+
+	_dungeon_shop_enemy_capacity_upgrade_button = Button.new()
+	_dungeon_shop_enemy_capacity_upgrade_button.custom_minimum_size = Vector2(0, 42)
+	_apply_pixel_liquid_button(_dungeon_shop_enemy_capacity_upgrade_button, Color(0.86, 0.68, 0.34, 1.0))
+	_dungeon_shop_enemy_capacity_upgrade_button.pressed.connect(_on_dungeon_enemy_capacity_upgrade_pressed)
+	_game_system_shop_box.add_child(_dungeon_shop_enemy_capacity_upgrade_button)
+
+	var mystery_loot_title := Label.new()
+	mystery_loot_title.text = "GAME OF MYSTERIES — COIN ROLL"
+	mystery_loot_title.add_theme_font_size_override("font_size", 15)
+	mystery_loot_title.modulate = Color(0.84, 0.70, 1.0, 0.96)
+	_game_system_shop_box.add_child(mystery_loot_title)
+	_dungeon_shop_starter_ultra_button = Button.new()
+	_dungeon_shop_starter_ultra_button.custom_minimum_size = Vector2(0, 62)
+	_apply_pixel_liquid_button(_dungeon_shop_starter_ultra_button, Color(1.0, 0.76, 0.18, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_dungeon_shop_starter_ultra_button.pressed.connect(_on_dungeon_starter_ultra_pressed)
+	_game_system_shop_box.add_child(_dungeon_shop_starter_ultra_button)
+	_dungeon_shop_mystery_loot_button = Button.new()
+	_dungeon_shop_mystery_loot_button.custom_minimum_size = Vector2(0, 62)
+	_apply_pixel_liquid_button(_dungeon_shop_mystery_loot_button, Color(0.80, 0.42, 1.0, 1.0))
+	_dungeon_shop_mystery_loot_button.pressed.connect(_on_dungeon_mystery_loot_pressed)
+	_game_system_shop_box.add_child(_dungeon_shop_mystery_loot_button)
+
+	_game_system_premium_box = VBoxContainer.new()
+	_game_system_premium_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game_system_premium_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_game_system_premium_box.add_theme_constant_override("separation", 8)
+	content_root.add_child(_game_system_premium_box)
+
+	var premium_title := Label.new()
+	premium_title.text = "Premium Shop"
+	premium_title.add_theme_font_size_override("font_size", 18)
+	_game_system_premium_box.add_child(premium_title)
+
+	var premium_info := Label.new()
+	premium_info.text = "Optional iOS upgrades. Prices are confirmed by the App Store."
+	premium_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	premium_info.modulate = Color(0.88, 0.78, 1.0, 0.92)
+	_game_system_premium_box.add_child(premium_info)
+
+	var auto_dungeon_button := Button.new()
+	auto_dungeon_button.text = "AUTO DUNGEON  •  2,99 €\nAutomatic dungeon runs + 1 hour offline mode"
+	auto_dungeon_button.custom_minimum_size = Vector2(0, 50)
+	_apply_pixel_liquid_button(auto_dungeon_button, Color(1.0, 0.70, 0.20, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_field_pixel_art(auto_dungeon_button, PREMIUM_SHOP_AUTO_DUNGEON_ICON)
+	auto_dungeon_button.pressed.connect(_on_premium_shop_offer_pressed.bind("auto_dungeon"))
+	_game_system_premium_box.add_child(auto_dungeon_button)
+
+	var double_xp_button := Button.new()
+	double_xp_button.text = "DOUBLE XP  •  1,99 €\nPermanent double dungeon experience"
+	double_xp_button.custom_minimum_size = Vector2(0, 50)
+	_apply_pixel_liquid_button(double_xp_button, Color(1.0, 0.78, 0.30, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_field_pixel_art(double_xp_button, PREMIUM_SHOP_DOUBLE_XP_ICON)
+	double_xp_button.pressed.connect(_on_premium_shop_offer_pressed.bind("double_xp"))
+	_game_system_premium_box.add_child(double_xp_button)
+
+	var offline_hour_button := Button.new()
+	offline_hour_button.text = "OFFLINE DUNGEON  •  1 HOUR\nIncluded with Auto Dungeon"
+	offline_hour_button.custom_minimum_size = Vector2(0, 50)
+	_apply_pixel_liquid_button(offline_hour_button, Color(1.0, 0.72, 0.24, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_field_pixel_art(offline_hour_button, PREMIUM_SHOP_OFFLINE_1H_ICON)
+	offline_hour_button.pressed.connect(_on_premium_shop_offer_pressed.bind("offline_1h"))
+	_game_system_premium_box.add_child(offline_hour_button)
+
+	var offline_nine_hour_button := Button.new()
+	offline_nine_hour_button.text = "OFFLINE DUNGEON  •  9 HOURS  •  0,99 €\nExtend one automatic run to 9 hours"
+	offline_nine_hour_button.custom_minimum_size = Vector2(0, 50)
+	_apply_pixel_liquid_button(offline_nine_hour_button, Color(1.0, 0.84, 0.36, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_field_pixel_art(offline_nine_hour_button, PREMIUM_SHOP_OFFLINE_9H_ICON)
+	offline_nine_hour_button.pressed.connect(_on_premium_shop_offer_pressed.bind("offline_9h"))
+	_game_system_premium_box.add_child(offline_nine_hour_button)
+
+	var ad_free_button := Button.new()
+	ad_free_button.text = "AD-FREE  •  3,99 €\nRemove advertising permanently"
+	ad_free_button.custom_minimum_size = Vector2(0, 50)
+	_apply_pixel_liquid_button(ad_free_button, Color(1.0, 0.62, 0.24, 1.0), PREMIUM_SHOP_PIXEL_LIQUID_BUTTON_FRAME)
+	_apply_shop_field_pixel_art(ad_free_button, PREMIUM_SHOP_AD_FREE_ICON)
+	ad_free_button.pressed.connect(_on_premium_shop_offer_pressed.bind("ad_free"))
+	_game_system_premium_box.add_child(ad_free_button)
+
+	_premium_shop_notice = Label.new()
+	_premium_shop_notice.text = "App Store products are being prepared."
+	_premium_shop_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_premium_shop_notice.modulate = Color(0.84, 0.78, 0.66, 0.82)
+	_game_system_premium_box.add_child(_premium_shop_notice)
 
 	var shop_hint := Label.new()
-	shop_hint.text = "Further offerings remain sealed between unread leaves."
+	shop_hint.text = "Prices are shown in EUR and confirmed by the App Store."
 	shop_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shop_hint.modulate = Color(0.84, 0.78, 0.66, 0.82)
-	_game_system_shop_box.add_child(shop_hint)
-
-	var hint := Label.new()
-	hint.text = "Close with Esc."
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.modulate = Color(0.84, 0.78, 0.66, 0.8)
-	hint.add_theme_font_size_override("font_size", 11)
-	root.add_child(hint)
+	_game_system_premium_box.add_child(shop_hint)
 
 	_refresh_game_system_tab_visibility()
+	_refresh_dungeon_shop_ui()
 
 func _setup_warp_menu_ui() -> void:
 	if _hud_root == null:
@@ -10122,10 +13043,15 @@ func _on_settings_brightness_changed(value: float) -> void:
 	_save_persistent_state()
 
 func _refresh_day_cycle_settings_ui() -> void:
+	var unlocked := global.is_environment_cycle_unlocked()
 	if _settings_day_cycle_select != null:
 		var selected_index := DAY_CYCLE_MODE_IDS.find(global.day_cycle_mode)
 		_settings_day_cycle_select.select(selected_index if selected_index >= 0 else 0)
+		_settings_day_cycle_select.disabled = not unlocked
 	if _settings_day_cycle_status_label != null:
+		if not unlocked:
+			_settings_day_cycle_status_label.text = "Unlocks after your first Rebirth. Until then, the world stays in daylight."
+			return
 		match global.day_cycle_mode:
 			"day":
 				_settings_day_cycle_status_label.text = "World lighting is locked to daytime."
@@ -10143,11 +13069,16 @@ func _on_settings_day_cycle_selected(index: int) -> void:
 		_feedback_label.text = "Time of day set to %s" % DAY_CYCLE_MODE_LABELS[clamped_index]
 
 func _refresh_weather_settings_ui() -> void:
+	var unlocked := global.is_environment_cycle_unlocked()
 	var selected_id := global.weather_override if not global.weather_override.is_empty() else "auto"
 	if _settings_weather_select != null:
 		var selected_index := WEATHER_MODE_IDS.find(selected_id)
 		_settings_weather_select.select(selected_index if selected_index >= 0 else 0)
+		_settings_weather_select.disabled = not unlocked
 	if _settings_weather_status_label != null:
+		if not unlocked:
+			_settings_weather_status_label.text = "Unlocks after your first Rebirth. Until then, the weather is clear."
+			return
 		if selected_id == "auto":
 			_settings_weather_status_label.text = "Weather follows the world cycle."
 		else:
@@ -10263,7 +13194,7 @@ func _on_apply_profile_pressed() -> void:
 	_refresh_skill_derived_stats()
 	_save_persistent_state()
 	if _system_profile_status != null:
-		_system_profile_status.text = "Profile updated — %s design active." % ("Lore" if new_design_mode == global.PLAYER_DESIGN_LORE else "Classic")
+		_system_profile_status.text = "Profile updated — %s design active." % ("Class design" if new_design_mode == global.PLAYER_DESIGN_LORE else "Player redesign")
 
 func _on_manual_save_pressed() -> void:
 	_save_persistent_state()
@@ -10300,9 +13231,13 @@ func _on_rebirth_pressed() -> void:
 		if _system_profile_status != null:
 			_system_profile_status.text = "Rebirth is only available out of combat."
 		return
+	if not global.can_perform_dungeon_rebirth():
+		if _system_profile_status != null:
+			_system_profile_status.text = "Defeat the F60 Rebirth Slayer first."
+		return
 	_perform_rebirth()
 	if _system_profile_status != null:
-		_system_profile_status.text = "Rebirth complete. You are back at Level 1."
+		_system_profile_status.text = "Rebirth complete. You are back at Level 1 — enemies and bosses are stronger."
 
 func _refresh_warp_options() -> void:
 	if _system_warp_select == null:
@@ -10320,7 +13255,7 @@ func _refresh_warp_options() -> void:
 		var target_floor := int(entry.get("target_floor", 0))
 		if scene_path.is_empty():
 			continue
-		var visited := global.has_visited_scene(scene_path)
+		var visited := global.has_visited_scene(scene_path) or (scene_path == "res://scenes/dungeon_1_etage_x.tscn" and target_floor > 0)
 		var display_name := scene_name
 		if not visited:
 			display_name += " (not visited)"
@@ -10396,30 +13331,58 @@ func _open_warp_menu() -> void:
 
 func _set_game_system_tab(tab_id: String) -> void:
 	var normalized := tab_id.to_lower()
-	if normalized != "inventory" and normalized != "shop":
-		normalized = "inventory"
+	if normalized != "shop_hub" and normalized != "dungeon" and normalized != "premium":
+		normalized = "shop_hub"
 	_game_system_tab = normalized
 	_refresh_game_system_tab_visibility()
+	_sync_game_system_music()
+
+func _sync_game_system_music() -> void:
+	if not _game_system_menu_open or not global.has_method("set_menu_music_candidates"):
+		return
+	if _game_system_tab == "premium":
+		global.set_menu_music_candidates(PREMIUM_SHOP_MUSIC_PATHS, PREMIUM_SHOP_MUSIC_VOLUME_DB, 9.0)
+	else:
+		global.set_menu_music_candidates(SHOP_MUSIC_PATHS, SHOP_MUSIC_VOLUME_DB, 9.0)
 
 func _refresh_game_system_tab_visibility() -> void:
+	var is_hub := _game_system_tab == "shop_hub"
+	if _game_system_hub_background != null:
+		_game_system_hub_background.visible = is_hub
+	if _game_system_dungeon_background != null:
+		_game_system_dungeon_background.visible = _game_system_tab == "dungeon"
+	if _game_system_premium_background != null:
+		_game_system_premium_background.visible = _game_system_tab == "premium"
+	if _game_system_content_style != null:
+		_game_system_content_style.bg_color = Color(0.0, 0.0, 0.0, 0.0) if is_hub else Color(0.015, 0.03, 0.07, 0.42)
+		_game_system_content_style.border_color = Color(0.0, 0.0, 0.0, 0.0) if is_hub else Color(0.70, 0.84, 1.0, 0.34)
+		_game_system_content_style.set_border_width_all(0 if is_hub else 1)
+		_game_system_content_style.set_corner_radius_all(0 if is_hub else 12)
 	if _game_system_quests_box != null:
 		_game_system_quests_box.visible = false
 	if _game_system_inventory_box != null:
-		_game_system_inventory_box.visible = _game_system_tab == "inventory"
+		_game_system_inventory_box.visible = false
 	if _game_system_shop_box != null:
-		_game_system_shop_box.visible = _game_system_tab == "shop"
+		_game_system_shop_box.visible = _game_system_tab == "dungeon"
+	if _game_system_shop_hub_box != null:
+		_game_system_shop_hub_box.visible = _game_system_tab == "shop_hub"
+	if _game_system_premium_box != null:
+		_game_system_premium_box.visible = _game_system_tab == "premium"
 	if _game_system_quests_tab_button != null:
 		_game_system_quests_tab_button.visible = false
 	if _game_system_inventory_tab_button != null:
-		_game_system_inventory_tab_button.disabled = _game_system_tab == "inventory"
+		_game_system_inventory_tab_button.visible = false
 	if _game_system_shop_tab_button != null:
-		_game_system_shop_tab_button.disabled = _game_system_tab == "shop"
+		_game_system_shop_tab_button.visible = _game_system_tab != "shop_hub"
+		_game_system_shop_tab_button.disabled = false
 
 func _open_game_system_menu() -> void:
 	if _game_system_overlay == null:
 		return
+	_set_game_system_tab("shop_hub")
 	_game_system_menu_open = true
 	_game_system_overlay.visible = true
+	_sync_game_system_music()
 	_refresh_system_ui()
 	_hud_panel.visible = false
 	_set_edge_nav_visible(false)
@@ -10430,6 +13393,8 @@ func _close_game_system_menu() -> void:
 	if _game_system_overlay == null:
 		return
 	_game_system_menu_open = false
+	if global.has_method("clear_menu_music"):
+		global.clear_menu_music()
 	_game_system_overlay.visible = false
 	_hud_panel.visible = true
 	_set_edge_nav_visible(true)
@@ -10447,9 +13412,12 @@ func _close_warp_menu() -> void:
 	get_tree().paused = false
 
 func _perform_rebirth() -> void:
+	if not global.can_perform_dungeon_rebirth():
+		return
 	var rebirth_level := level
+	var dungeon_rebirth_rank := global.complete_dungeon_rebirth()
 	rebirth_count += 1
-	if rebirth_level > 1000:
+	if rebirth_level > 1000 or dungeon_rebirth_rank > 0:
 		high_level_rebirth_count += 1
 	if global.has_method("reset_warp_progress_after_rebirth"):
 		global.reset_warp_progress_after_rebirth()
@@ -10504,8 +13472,8 @@ func _perform_rebirth() -> void:
 				kept_equipped[String(slot)] = equipped_id
 				break
 	equipped_items = kept_equipped
-	coins = 0
-	global.coins = 0
+	coins = 5000 * dungeon_rebirth_rank
+	global.coins = coins
 	sword_rarity_tier = 0
 	_inventory_consumed_attack_bonus = 0
 	normal_slime_kill_count = 0
@@ -10523,6 +13491,22 @@ func _perform_rebirth() -> void:
 	_refresh_warp_options()
 	_save_persistent_state()
 	global.save_to_disk()
+	if dungeon_rebirth_rank == 1 and not global.environment_tutorial_shown:
+		call_deferred("_show_environment_tutorial_after_first_rebirth")
+
+
+func grant_floor60_rebirth_slayer_reward() -> void:
+	# This reward is intentionally retained until the player chooses Rebirth.
+	# It funds a short preparation window before the reset.
+	add_coins(15000)
+	dungeon_xp += 1200.0
+	while dungeon_xp >= dungeon_xp_to_next_level:
+		dungeon_xp -= dungeon_xp_to_next_level
+		dungeon_level += 1
+		dungeon_xp_to_next_level = maxf(300.0, dungeon_xp_to_next_level * 1.18)
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "F60 REWARD: 15,000 coins + Dungeon XP. Rebirth unlocked."
 
 func _open_settings_menu() -> void:
 	if _settings_overlay == null:
@@ -10547,7 +13531,6 @@ func _open_settings_menu() -> void:
 	_refresh_display_settings_ui()
 	_refresh_day_cycle_settings_ui()
 	_refresh_system_ui()
-	_refresh_controls_bindings_ui()
 	_hud_panel.visible = false
 	_set_edge_nav_visible(false)
 	_refresh_mouse_mode()
@@ -10594,14 +13577,16 @@ func _get_action_label(action: StringName) -> String:
 			return "Place Torch"
 		"domain_orb":
 			return "Domain Orb"
+		"bracelet_power":
+			return "Bracelet Power"
 		"menu_skill_tree":
 			return "Open/Close Skill Tree"
 		"menu_slayer":
 			return "Open/Close Slayer Menu"
 		"menu_inventory":
-			return "Open/Close Inventory"
+			return "Open/Close Dungeon Shop"
 		"menu_system":
-			return "Open/Close System"
+			return "Open/Close Settings"
 		"menu_tutorial":
 			return "Open/Close Tutorial"
 		"hud_nav_prev":
@@ -11550,10 +14535,10 @@ func _setup_tutorial_menu_ui() -> void:
 	_tutorial_panel.anchor_right = 0.5
 	_tutorial_panel.anchor_top = 0.5
 	_tutorial_panel.anchor_bottom = 0.5
-	_tutorial_panel.offset_left = -320
-	_tutorial_panel.offset_right = 320
-	_tutorial_panel.offset_top = -220
-	_tutorial_panel.offset_bottom = 220
+	_tutorial_panel.offset_left = -330
+	_tutorial_panel.offset_right = 330
+	_tutorial_panel.offset_top = -270
+	_tutorial_panel.offset_bottom = 270
 	_tutorial_overlay.add_child(_tutorial_panel)
 
 	var panel_style := StyleBoxFlat.new()
@@ -11592,8 +14577,31 @@ func _setup_tutorial_menu_ui() -> void:
 	text.scroll_active = true
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text.bbcode_enabled = true
-	text.text = "[b]Movement & Combat[/b]\nUse your current Move bindings to walk.\nUse your current Sprint binding to sprint (uses stamina).\nUse your current Attack binding to attack.\nUse your current Spin Attack binding for the AoE spin.\nUse your current Dash binding to dash.\nUse your current Class Skill binding to trigger your class ability.\nUse your current Lock Ability binding when Defense is maxed.\nUse your current Slime Army binding once the secret slime unlock is earned.\nUse your current Trial Potion binding in Rimuru Trial.\nUse your current Place Torch binding at night after buying torch unlocks.\nUse your current Domain Orb binding once The eye of the ONE is equipped.\n\n[b]Menus[/b]\nSkill Tree, Slayer, Inventory, System and Tutorial can all be rebound.\nEsc always opens the game menu and closes open menus.\n\n[b]Skill Tree Extra[/b]\nToggle Stats can be rebound in System > Controls.\nMouse wheel = zoom\nHold left mouse and drag = pan\n\n[b]HUD Navigation[/b]\nSelect Previous / Select Next / Activate Selection are all rebindable.\n\n[b]Tip[/b]\nOpen [System -> Controls] anytime to change keys like in Minecraft."
+	text.text = "[b]Movement & Combat[/b]\nDouble-tap a movement direction, then keep holding it to sprint. Sprinting uses Stamina; stopping lets it regenerate. On iPhone, double-tap and hold the left joystick in the direction you want to run.\nUse your current Attack binding to attack, Dash to evade, and Class Skill for your class ability.\n\n[b]Menus & More[/b]\nSkill Tree, Slayer, Inventory, System and Tutorial can all be rebound. Esc always opens the game menu and closes open menus."
 	root.add_child(text)
+
+	var mobile_visual_title := Label.new()
+	mobile_visual_title.text = "PHONE CONTROLS — SCREENSHOT GUIDE"
+	mobile_visual_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mobile_visual_title.add_theme_font_size_override("font_size", 13)
+	mobile_visual_title.add_theme_color_override("font_color", Color(0.56, 0.86, 1.0, 1.0))
+	root.add_child(mobile_visual_title)
+	var mobile_previews := HBoxContainer.new()
+	mobile_previews.alignment = BoxContainer.ALIGNMENT_CENTER
+	mobile_previews.add_theme_constant_override("separation", 10)
+	root.add_child(mobile_previews)
+	for preview_mode in [0, 1]:
+		var preview := MOBILE_CONTROLS_TUTORIAL_PREVIEW_SCRIPT.new() as Control
+		preview.set("mode", preview_mode)
+		preview.custom_minimum_size = Vector2(296, 136)
+		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mobile_previews.add_child(preview)
+
+	var replay_screenshots_btn := Button.new()
+	replay_screenshots_btn.text = "Replay mechanics screenshot guide"
+	replay_screenshots_btn.custom_minimum_size = Vector2(0, 34)
+	replay_screenshots_btn.pressed.connect(_replay_core_mechanics_tutorials)
+	root.add_child(replay_screenshots_btn)
 
 	var close_btn := Button.new()
 	close_btn.text = "Close"
@@ -11627,6 +14635,12 @@ func _close_tutorial_menu() -> void:
 	_set_edge_nav_visible(true)
 	_refresh_mouse_mode()
 	get_tree().paused = false
+
+func _replay_core_mechanics_tutorials() -> void:
+	_core_mechanics_tutorial_queue.clear()
+	_queue_core_mechanics_tutorials()
+	_close_tutorial_menu()
+	call_deferred("_consume_queued_tutorial_prompt")
 
 func _on_inventory_slot_pressed(index: int) -> void:
 	_inventory_selected_index = index
@@ -11702,7 +14716,9 @@ func _on_inventory_upgrade_pressed() -> void:
 	if item_index < 0:
 		return
 	var item := inventory_items[item_index]
-	if _is_torch_unlock_item_id(String(item.get("id", ""))):
+	if not MUSHROOM_CATALOG.get_prepared_id(String(item.get("id", ""))).is_empty():
+		_prepare_mushroom_item(item_index)
+	elif _is_torch_unlock_item_id(String(item.get("id", ""))):
 		_upgrade_torch_unlock(item_index)
 	else:
 		_upgrade_accessory(item_index)
@@ -11755,6 +14771,8 @@ func _sell_inventory_item(index: int, sell_all: bool = false) -> void:
 		if equipped_items.get(slot, "") == item_id:
 			equipped_items.erase(slot)
 	_apply_inventory_equip_bonuses()
+	_apply_class_player_design()
+	_play_anim(0)
 	_refresh_skill_derived_stats()
 	_update_hud_stats()
 	_save_persistent_state()
@@ -11827,12 +14845,18 @@ func _equip_inventory_item(index: int) -> void:
 	if slot.is_empty():
 		return
 	var item_id := String(item.get("id", ""))
+	if _dungeon_accessory_run_active and _is_dungeon_run_equipment(item_id) and not _can_use_accessory_in_dungeon_run(item_id):
+		if _feedback_label != null:
+			_feedback_label.text = "Clear dungeon floors to earn usable accessories"
+		return
 	if item_id == "taro_sword" and _is_class("healer"):
 		if _feedback_label != null:
 			_feedback_label.text = "Healer cannot equip Taro Sword"
 		return
 	if String(equipped_items.get(slot, "")) == item_id:
 		equipped_items.erase(slot)
+		if item_id == DEVASTATION_BRACELET_ITEM_ID:
+			_set_bracelet_power_active(false, false)
 		if _feedback_label != null:
 			_feedback_label.text = "%s unequipped" % _get_item_display_name(item)
 	else:
@@ -11842,6 +14866,8 @@ func _equip_inventory_item(index: int) -> void:
 		if item_id == DEVASTATION_BRACELET_ITEM_ID and bool(global.get("rimuru_phase3_defeated")):
 			global.queue_tutorial_text("The Bracelet of Devastation awakens. Reach the blue teleportation point beyond the Slime King's hall.")
 	_apply_inventory_equip_bonuses()
+	_apply_class_player_design()
+	_play_anim(0)
 	_refresh_skill_derived_stats()
 	_update_hud_stats()
 	_save_persistent_state()
@@ -11911,7 +14937,17 @@ func _use_inventory_item(index: int) -> void:
 		return
 	var item_id := String(item.get("id", ""))
 	var consume_amount := 1
-	if item_id == SMALL_HEAL_POTION_ID:
+	if item_id in ["tree_kit", "stone_kit", "log_kit"]:
+		if not _try_place_map_item(item_id):
+			return
+	elif not FISHING_BAIT.get_data(item_id).is_empty():
+		consume_amount = 0
+		active_fishing_bait_id = "" if active_fishing_bait_id == item_id else item_id
+		if _feedback_label != null:
+			_feedback_label.text = "%s ausgewählt (%d übrig)" % [String(FISHING_BAIT.get_data(item_id)["name"]), count] if active_fishing_bait_id == item_id else "Angelköder abgelegt"
+	elif not MUSHROOM_CATALOG.get_data(item_id).is_empty():
+		_use_mushroom_effect(item_id)
+	elif item_id == SMALL_HEAL_POTION_ID:
 		var heal_amount := maxi(1, int(round(float(current_max_health) * SMALL_HEAL_POTION_RATIO)))
 		heal(heal_amount)
 		if _feedback_label != null:
@@ -12033,6 +15069,59 @@ func _use_inventory_item(index: int) -> void:
 	_refresh_quick_select_wheel()
 	_save_persistent_state()
 
+func _prepare_mushroom_item(index: int) -> void:
+	if index < 0 or index >= inventory_items.size():
+		return
+	var item := inventory_items[index]
+	var prepared_id := MUSHROOM_CATALOG.get_prepared_id(String(item.get("id", "")))
+	if prepared_id.is_empty() or int(item.get("count", 0)) <= 0:
+		return
+	item["count"] = int(item.get("count", 0)) - 1
+	inventory_items[index] = item
+	add_inventory_loot(prepared_id, 1, false)
+	if _feedback_label != null:
+		_feedback_label.text = "%s prepared" % String(MUSHROOM_CATALOG.get_item_template(prepared_id).get("name", prepared_id))
+	_save_persistent_state()
+
+func _use_mushroom_effect(item_id: String) -> void:
+	var data := MUSHROOM_CATALOG.get_data(item_id)
+	if item_id == "mushroom_stolperpilz" and _is_deer_cooking_active():
+		_deer_cook_finish_at = -1.0
+		_deer_cook_batch_count = 0
+		if _feedback_label != null:
+			_feedback_label.text = "Stolperpilz ruined the cooking batch!"
+		return
+	if bool(data.get("bomb", false)):
+		_detonate_mushroom_bomb()
+		return
+	var hurt_ratio := float(data.get("hurt", 0.0))
+	if hurt_ratio > 0.0:
+		var damage := maxi(1, int(round(float(current_max_health) * hurt_ratio)))
+		take_damage({"source": null, "team_tag": &"neutral", "base_damage": damage + current_defense, "bypass_invulnerability": true, "knockback": 0.0})
+	var heal_ratio := float(data.get("heal", 0.0))
+	if heal_ratio > 0.0:
+		heal(maxi(1, int(round(float(current_max_health) * heal_ratio))))
+	var dizzy_duration := float(data.get("dizzy", 0.0))
+	if dizzy_duration > 0.0 and _rng.randf() < float(data.get("dizzy_chance", 1.0)):
+		apply_taro_night_stun(dizzy_duration)
+	if _feedback_label != null:
+		_feedback_label.text = "%s used" % String(data.get("name", item_id))
+
+func _detonate_mushroom_bomb() -> void:
+	var hit_count := 0
+	for candidate in get_tree().get_nodes_in_group("damageable_enemy"):
+		var enemy := candidate as Node2D
+		if enemy == null or not is_instance_valid(enemy) or not enemy.has_method("take_damage"):
+			continue
+		if enemy.global_position.distance_squared_to(global_position) > 96.0 * 96.0:
+			continue
+		var payload := make_damage_payload(enemy, current_attack, 42.0)
+		payload["damage_type"] = &"slime_bomb"
+		enemy.take_damage(payload)
+		hit_count += 1
+	if _feedback_label != null:
+		_feedback_label.text = "Schleimpilz-Bombe hit %d enemies" % hit_count
+
 func _arm_tame_capture(item_id: String, target_kind: StringName, radius: float) -> void:
 	_armed_tame_item_id = item_id
 	_armed_tame_target_kind = target_kind
@@ -12089,13 +15178,13 @@ func _try_finish_armed_tame_capture() -> void:
 	var nearest_animal: Node2D = null
 	var nearest_sq := _armed_tame_radius * _armed_tame_radius
 	for node in get_tree().get_nodes_in_group("wildlife"):
-		if node == null or not is_instance_valid(node) or not (node is Node2D):
-			continue
-		if StringName(node.get("animal_kind")) != _armed_tame_target_kind:
-			continue
-		if node.has_method("can_be_tamed") and not bool(node.call("can_be_tamed")):
-			continue
 		var animal_node := node as Node2D
+		if animal_node == null or not is_instance_valid(animal_node):
+			continue
+		if StringName(animal_node.get("animal_kind")) != _armed_tame_target_kind:
+			continue
+		if animal_node.has_method("can_be_tamed") and not bool(animal_node.call("can_be_tamed")):
+			continue
 		var distance_sq := global_position.distance_squared_to(animal_node.global_position)
 		if distance_sq <= nearest_sq:
 			nearest_sq = distance_sq
@@ -12186,6 +15275,9 @@ func _apply_inventory_equip_bonuses() -> void:
 				continue
 			if int(item.get("count", 0)) <= 0:
 				break
+			if _dungeon_accessory_run_active and _is_accessory_item(item) and not _can_use_accessory_in_dungeon_run(equipped_id):
+				matched = true
+				break
 			matched = true
 			_inventory_attack_bonus += int(item.get("attack_bonus", 0))
 			_inventory_defense_bonus += int(item.get("defense_bonus", 0))
@@ -12200,6 +15292,19 @@ func _apply_inventory_equip_bonuses() -> void:
 	for slot in invalid_slots:
 		equipped_items.erase(slot)
 	_refresh_attack_hitbox_range()
+
+func _ensure_inventory_slot_count(count: int) -> void:
+	if _inventory_grid == null:
+		return
+	while _inventory_slot_buttons.size() < count:
+		var index := _inventory_slot_buttons.size()
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(82, 74)
+		btn.clip_text = true
+		btn.clip_contents = true
+		btn.pressed.connect(_on_inventory_slot_pressed.bind(index))
+		_inventory_grid.add_child(btn)
+		_inventory_slot_buttons.append(btn)
 
 func _update_inventory_ui() -> void:
 	if _inventory_grid == null:
@@ -12229,6 +15334,7 @@ func _update_inventory_ui() -> void:
 		visible_entries = _inventory_pet_entries.size()
 	elif _inventory_page == INVENTORY_PAGE_SPIRITS:
 		visible_entries = _inventory_spirit_entries.size()
+	_ensure_inventory_slot_count(maxi(20, visible_entries))
 	if visible_entries <= 0:
 		_inventory_selected_index = -1
 	elif _inventory_selected_index >= visible_entries:
@@ -12336,6 +15442,11 @@ func _update_inventory_ui() -> void:
 				var rarity_color := _get_accessory_rarity_color(int(item.get("accessory_rarity_tier", 0)))
 				fill_color = rarity_color.lerp(fill_color, 0.78)
 				border_color = rarity_color
+			var fishing_data := FISHING_LOOT.get_data(String(item.get("id", "")))
+			if not fishing_data.is_empty():
+				var fishing_color := FISHING_LOOT.get_rarity_color(int(fishing_data["tier"]))
+				fill_color = fishing_color.lerp(fill_color, 0.82)
+				border_color = fishing_color
 			btn.text = "%s\nx%d" % [_get_item_display_name(item), int(item.get("count", 0))]
 			var item_id := String(item.get("id", ""))
 			if _is_torch_unlock_item_id(item_id):
@@ -12381,7 +15492,9 @@ func _update_inventory_ui() -> void:
 	else:
 		selected_item = inventory_items[_inventory_view_indices[_inventory_selected_index]]
 	_inventory_detail_name.text = _get_item_display_name(selected_item)
-	_inventory_detail_name.add_theme_color_override("font_color", _get_accessory_rarity_color(int(selected_item.get("accessory_rarity_tier", 0))) if _is_accessory_item(selected_item) else Color(0.96, 0.94, 0.86, 1.0))
+	var selected_fishing_data := FISHING_LOOT.get_data(String(selected_item.get("id", "")))
+	var selected_name_color := FISHING_LOOT.get_rarity_color(int(selected_fishing_data["tier"])) if not selected_fishing_data.is_empty() else (_get_accessory_rarity_color(int(selected_item.get("accessory_rarity_tier", 0))) if _is_accessory_item(selected_item) else Color(0.96, 0.94, 0.86, 1.0))
+	_inventory_detail_name.add_theme_color_override("font_color", selected_name_color)
 	_inventory_detail_type.text = "Type: %s" % String(selected_item.get("type", "unknown"))
 	_inventory_detail_desc.text = _get_inventory_item_description(selected_item)
 	var selected_count := int(selected_item.get("count", 0))
@@ -12429,7 +15542,11 @@ func _update_inventory_ui() -> void:
 	else:
 		_inventory_buy_button.text = "Buy"
 	if not is_shop_page and not is_rng_page and not is_pet_page and not is_spirit_page:
-		if selected_item_id == "deer_meat":
+		if not FISHING_BAIT.get_data(selected_item_id).is_empty():
+			_inventory_use_button.text = "Köder ablegen" if active_fishing_bait_id == selected_item_id else "Köder auswählen"
+		elif not MUSHROOM_CATALOG.get_data(selected_item_id).is_empty():
+			_inventory_use_button.text = "Add to Cooking" if selected_item_id == "mushroom_stolperpilz" and _is_deer_cooking_active() else "Use Raw" if MUSHROOM_CATALOG.get_prepared_id(selected_item_id) != "" else "Use"
+		elif selected_item_id == "deer_meat":
 			_inventory_use_button.text = "Add to Cooking (%d | %ds)" % [maxi(1, _deer_cook_batch_count), int(ceil(_get_deer_cook_remaining()))] if _is_deer_cooking_active() else "Cook All (60s)"
 		elif selected_item_id == WHEAT_ITEM_ID:
 			_inventory_use_button.text = "Craft Tame Deer (20)"
@@ -12487,6 +15604,10 @@ func _update_inventory_ui() -> void:
 		else:
 			_inventory_upgrade_button.text = "Need Accessory Upgrader"
 			_inventory_upgrade_button.disabled = true
+	elif not is_shop_page and not is_rng_page and not MUSHROOM_CATALOG.get_prepared_id(selected_item_id).is_empty():
+		_inventory_equip_button.text = "Equip"
+		_inventory_upgrade_button.text = MUSHROOM_CATALOG.get_prepare_label(selected_item_id)
+		_inventory_upgrade_button.disabled = selected_count <= 0
 	elif not is_shop_page and selected_item_id == "torch_big_unlock":
 		_inventory_equip_button.text = "Equip"
 		_inventory_upgrade_button.text = "Upgrade to Dungeon Torch (%d coins)" % DUNGEON_TORCH_UPGRADE_COST
@@ -12544,14 +15665,50 @@ func _has_inventory_item_preview(item_id: String) -> bool:
 	if SPIRIT_CLASS_IDS.has(item_id):
 		return true
 	match item_id:
-		DOMAIN_ORB_ITEM_ID, DEVASTATION_BRACELET_ITEM_ID, LIFEBLOOM_PRISM_ID, "slime_summon_ring", "war_banner", "taro_sword", FOX_PET_ID, DEER_PET_ID, TURKEY_PET_ID, SMALL_HEAL_POTION_ID, MEDIUM_HEAL_POTION_ID, BIG_HEAL_POTION_ID:
+		DOMAIN_ORB_ITEM_ID, DEVASTATION_BRACELET_ITEM_ID, LIFEBLOOM_PRISM_ID, "slime_summon_ring", "war_banner", "taro_sword", BANANA_RANG_ID, PHOENIX_WHIP_ID, ANCIENT_MONSTER_RING_ID, FOX_PET_ID, DEER_PET_ID, TURKEY_PET_ID, SMALL_HEAL_POTION_ID, MEDIUM_HEAL_POTION_ID, BIG_HEAL_POTION_ID:
 			return true
 		_:
 			return WITHER_RUNE_IDS.has(item_id)
 
 func _get_custom_inventory_item_icon_texture(item_id: String) -> Texture2D:
+	if item_id == "tree_kit":
+		return PLACEABLE_TREE_FRAMES.get_frame_texture(&"stand", 0)
+	if item_id == "stone_kit":
+		var stone_icon := AtlasTexture.new()
+		stone_icon.atlas = PLACEABLE_STONE_ATLAS
+		stone_icon.region = Rect2(0.0, 0.0, 16.0, 16.0)
+		stone_icon.filter_clip = true
+		return stone_icon
+	if item_id == "log_kit":
+		return PLACEABLE_LOG_ICON
+	var bait_icon := FISHING_BAIT.get_icon(item_id)
+	if bait_icon != null:
+		return bait_icon
+	var fishing_icon := FISHING_LOOT.get_icon(item_id)
+	if fishing_icon != null:
+		return fishing_icon
+	if not MUSHROOM_CATALOG.get_data(item_id).is_empty():
+		return MUSHROOM_CATALOG.get_frame(item_id, true)
 	if item_id == NORMAL_SWORD_ID:
 		return NORMAL_SWORD_ICON_TEXTURE
+	if item_id == BANANA_RANG_ID:
+		var banana_icon := AtlasTexture.new()
+		banana_icon.atlas = BANANA_RANG_ICON_TEXTURE
+		banana_icon.region = Rect2(0.0, 0.0, 32.0, 32.0)
+		banana_icon.filter_clip = true
+		return banana_icon
+	if item_id == PHOENIX_WHIP_ID:
+		var phoenix_icon := AtlasTexture.new()
+		phoenix_icon.atlas = PHOENIX_WHIP_ATTACK_TEXTURE
+		phoenix_icon.region = Rect2(Vector2.ZERO, PHOENIX_WHIP_ATTACK_FRAME_SIZE)
+		phoenix_icon.filter_clip = true
+		return phoenix_icon
+	if item_id == ANCIENT_MONSTER_RING_ID:
+		var monster_ring_icon := AtlasTexture.new()
+		monster_ring_icon.atlas = ANCIENT_MONSTER_RING_TEXTURE
+		monster_ring_icon.region = Rect2(Vector2.ZERO, ANCIENT_MONSTER_RING_FRAME_SIZE)
+		monster_ring_icon.filter_clip = true
+		return monster_ring_icon
 	if item_id == TAME_FOX_ITEM_ID:
 		return _get_quick_select_sprite_frame(_get_inventory_fox_pet_preview_frames())
 	if item_id == "fox_pelt":
@@ -13107,7 +16264,8 @@ func _clear_inventory_torch_preview(btn: Button) -> void:
 func _is_in_attacker_green_sector(attacker: Node) -> bool:
 	if attacker == null or not is_instance_valid(attacker):
 		return false
-	if not (attacker is Node2D):
+	var attacker_2d := attacker as Node2D
+	if attacker_2d == null:
 		return false
 	if not attacker.has_method("_is_position_in_safe_sector"):
 		return false
@@ -13129,7 +16287,7 @@ func _is_slayer_boss_source(source: Node) -> bool:
 	return false
 
 func take_damage(damage_info: Dictionary) -> int:
-	if not alive or not can_take_damage:
+	if _floor_reward_roll_active or not alive or not can_take_damage:
 		return 0
 
 	var source: Node = damage_info.get("source", null)
@@ -13248,11 +16406,9 @@ func take_damage(damage_info: Dictionary) -> int:
 	emit_signal("health_changed", current_health, current_max_health)
 	_update_healthbar(true)
 
-	if source is Combatant:
-		var combat_source: Combatant = source as Combatant
-		if combat_source != null:
-			combat_source._emit_damage_dealt(self, mitigated, is_crit)
-	elif source != null and source.has_signal("damage_dealt"):
+	if source != null and is_instance_valid(source) and source.has_method("_emit_damage_dealt"):
+		source.call("_emit_damage_dealt", self, mitigated, is_crit)
+	elif source != null and is_instance_valid(source) and source.has_signal("damage_dealt"):
 		source.emit_signal("damage_dealt", self, mitigated, is_crit)
 
 	if current_health <= 0:
@@ -13261,10 +16417,85 @@ func take_damage(damage_info: Dictionary) -> int:
 	return mitigated
 
 func _queue_initial_tutorial_messages() -> void:
+	# The visual walkthrough now replaces the old "Kill a slime" start prompt.
+	# Keep a dedicated flag so existing saves get the new screenshots exactly once.
+	if not global.tutorial_screenshot_intro_shown:
+		global.tutorial_screenshot_intro_shown = true
+		global.tutorial_core_mechanics_shown = true
+		_queue_core_mechanics_tutorials()
+		global.save_to_disk()
+	elif not global.tutorial_core_mechanics_shown:
+		# Preserve compatibility with saves made before the visual intro existed.
+		global.tutorial_core_mechanics_shown = true
+		global.save_to_disk()
 	if not global.tutorial_intro_shown:
 		global.tutorial_intro_shown = true
-		global.queue_tutorial_text("Kill a slime")
+		global.save_to_disk()
 	_check_level4_tutorial_unlock()
+	if (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()) and not global.tutorial_mobile_controls_shown:
+		global.tutorial_mobile_controls_shown = true
+		global.queue_tutorial_text("SPRINT\nEN: Double-tap and hold the left joystick to sprint.\nDE: Tippe zweimal auf den linken Joystick und halte ihn, um zu sprinten.")
+
+func _queue_core_mechanics_tutorials() -> void:
+	_core_mechanics_tutorial_history.clear()
+	_core_mechanics_tutorial_history_index = -1
+	_core_mechanics_tutorial_queue = [
+		{
+			"text": _tutorial_copy("MOVEMENT\n\nDrag the left joystick up or down to move. Double-tap and hold it to sprint while you have stamina.", "BEWEGUNG\n\nZiehe den linken Joystick nach oben oder unten, um dich zu bewegen. Tippe zweimal und halte ihn, um mit Ausdauer zu sprinten."),
+			"image": MOVEMENT_TUTORIAL_IMAGE,
+		},
+		{
+			"text": _tutorial_copy("ATTACK\n\nGet close to an enemy, face it and tap ATTACK. Keep moving between attacks so enemies cannot surround you.", "ANGRIFF\n\nGehe nah an einen Gegner heran, schaue ihn an und tippe auf ATTACK. Bewege dich zwischen Angriffen weiter."),
+			"image": ATTACK_TUTORIAL_IMAGE,
+		},
+		{
+			"text": _tutorial_copy("FOG POWER\n\nWhen you own the Bracelet of Devastation, tap FOG to enter Wraith World. Tap FOG again to leave it; then the cooldown begins.", "NEBELKRAFT\n\nMit dem Bracelet of Devastation tippst du auf FOG, um Wraith World zu betreten. Tippe erneut auf FOG zum Verlassen; danach startet die Abklingzeit."),
+			"image": FOG_TUTORIAL_IMAGE,
+		},
+		{
+			"text": _tutorial_copy("HEAL\n\nTap HEAL to drink your strongest healing potion. It restores HP and has a short visible cooldown. Buy more potions in the Shop.", "HEILEN\n\nTippe auf HEAL, um deinen stärksten Heiltrank zu trinken. Er stellt HP wieder her und hat eine kurze sichtbare Abklingzeit. Weitere Tränke gibt es im Shop."),
+			"image": HEAL_TUTORIAL_IMAGE,
+		},
+		{
+			"text": _tutorial_copy("MENU, COINS & SHOP\n\nYour coins are shown at the top right. Tap the inventory icon in the hotbar, then Menu and SHOP to buy dungeon upgrades and useful items.", "MENÜ, MÜNZEN & SHOP\n\nDeine Münzen siehst du oben rechts. Tippe in der Hotbar auf Inventar, dann auf Menu und SHOP, um Dungeon-Upgrades und nützliche Gegenstände zu kaufen."),
+			"image": MENU_COINS_SHOP_TUTORIAL_IMAGE,
+		},
+		{
+			"text": _tutorial_copy("GAME OF MYSTERIES\n\nAt the end of a floor, four fog cards turn over. Matching symbols earn rewards: 2 matches are small, 3 are medium, and 4 are the best.", "SPIEL DER GEHEIMNISSE\n\nAm Ende eines Floors drehen sich vier Nebelkarten um. Gleiche Symbole geben Belohnungen: 2 Treffer sind klein, 3 mittel und 4 am besten."),
+			"image": MYSTERY_GAME_TUTORIAL_IMAGE,
+		},
+	]
+
+func _show_core_mechanics_tutorial(tutorial_data: Dictionary) -> void:
+	_show_tutorial_prompt(
+		String(tutorial_data.get("text", "")),
+		Callable(),
+		tutorial_data.get("image") as Texture2D,
+		false,
+		true
+	)
+
+func _navigate_core_mechanics_tutorial(next: bool) -> void:
+	if not _tutorial_prompt_is_core_mechanics:
+		return
+	if next:
+		if _core_mechanics_tutorial_history_index < _core_mechanics_tutorial_history.size() - 1:
+			_core_mechanics_tutorial_history_index += 1
+		elif not _core_mechanics_tutorial_queue.is_empty():
+			var next_tutorial: Dictionary = _core_mechanics_tutorial_queue.pop_front() as Dictionary
+			_core_mechanics_tutorial_history.append(next_tutorial)
+			_core_mechanics_tutorial_history_index = _core_mechanics_tutorial_history.size() - 1
+		else:
+			return
+	else:
+		if _core_mechanics_tutorial_history_index <= 0:
+			return
+		_core_mechanics_tutorial_history_index -= 1
+	var selected := _core_mechanics_tutorial_history[_core_mechanics_tutorial_history_index]
+	_show_core_mechanics_tutorial(selected)
+
+func _tutorial_copy(english: String, german: String) -> String:
+	return german if TranslationServer.get_locale().to_lower().begins_with("de") else english
 
 func heal(amount: int) -> void:
 	if _has_active_meta_timer("slime_slayer_heal_block_until"):
@@ -13275,7 +16506,7 @@ func apply_taro_night_stun(duration: float = 1.0) -> void:
 	if duration <= 0.0:
 		return
 	var stun_until := (Time.get_ticks_msec() / 1000.0) + duration
-	set_meta(TARO_NIGHT_STUN_META_KEY, stun_until)
+	set_meta(TARO_NIGHT_STUN_META_KEY, maxf(stun_until, float(get_meta(TARO_NIGHT_STUN_META_KEY, 0.0))))
 	is_dashing = false
 	dash_velocity = Vector2.ZERO
 	_is_sprinting = false
@@ -13322,33 +16553,63 @@ func _setup_tutorial_prompt_ui() -> void:
 	_tutorial_prompt_layer.add_child(_tutorial_prompt_panel)
 
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.93, 0.96, 0.90, 0.96)
-	panel_style.border_color = Color(0.56, 0.44, 0.28, 1.0)
+	panel_style.bg_color = Color(0.008, 0.012, 0.020, 0.98)
+	panel_style.border_color = Color(0.52, 0.60, 0.70, 0.94)
 	panel_style.set_border_width_all(3)
 	panel_style.set_corner_radius_all(14)
 	_tutorial_prompt_panel.add_theme_stylebox_override("panel", panel_style)
 	_register_ui_style(
 		panel_style,
-		Color(0.93, 0.96, 0.90, 0.96),
-		Color(0.96, 0.98, 0.93, 0.96),
-		Color(0.56, 0.44, 0.28, 1.0),
-		Color(0.64, 0.52, 0.34, 1.0)
+		Color(0.008, 0.012, 0.020, 0.98),
+		Color(0.012, 0.018, 0.030, 0.98),
+		Color(0.52, 0.60, 0.70, 0.94),
+		Color(0.68, 0.76, 0.86, 0.96)
 	)
 
 	var prompt_margin := MarginContainer.new()
-	prompt_margin.add_theme_constant_override("margin_left", 14)
-	prompt_margin.add_theme_constant_override("margin_right", 14)
-	prompt_margin.add_theme_constant_override("margin_top", 10)
-	prompt_margin.add_theme_constant_override("margin_bottom", 10)
+	prompt_margin.add_theme_constant_override("margin_left", 6)
+	prompt_margin.add_theme_constant_override("margin_right", 6)
+	prompt_margin.add_theme_constant_override("margin_top", 6)
+	prompt_margin.add_theme_constant_override("margin_bottom", 6)
 	_tutorial_prompt_panel.add_child(prompt_margin)
+
+	var prompt_content := VBoxContainer.new()
+	prompt_content.add_theme_constant_override("separation", 0)
+	prompt_margin.add_child(prompt_content)
+
+	_tutorial_prompt_image = TextureRect.new()
+	_tutorial_prompt_image.texture = ELECTRO_SLIME_TUTORIAL_IMAGE
+	_tutorial_prompt_image.custom_minimum_size = Vector2(420.0, 236.0)
+	_tutorial_prompt_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tutorial_prompt_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tutorial_prompt_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tutorial_prompt_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tutorial_prompt_image.visible = false
+	prompt_content.add_child(_tutorial_prompt_image)
+
+	var tutorial_text_panel := PanelContainer.new()
+	tutorial_text_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tutorial_text_style := StyleBoxFlat.new()
+	tutorial_text_style.bg_color = Color(0.0, 0.0, 0.0, 0.98)
+	tutorial_text_style.border_color = Color(0.20, 0.26, 0.34, 0.96)
+	tutorial_text_style.border_width_top = 2
+	tutorial_text_panel.add_theme_stylebox_override("panel", tutorial_text_style)
+	prompt_content.add_child(tutorial_text_panel)
+
+	var tutorial_text_margin := MarginContainer.new()
+	tutorial_text_margin.add_theme_constant_override("margin_left", 24)
+	tutorial_text_margin.add_theme_constant_override("margin_right", 24)
+	tutorial_text_margin.add_theme_constant_override("margin_top", 16)
+	tutorial_text_margin.add_theme_constant_override("margin_bottom", 16)
+	tutorial_text_panel.add_child(tutorial_text_margin)
 
 	_tutorial_prompt_label = Label.new()
 	_tutorial_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_tutorial_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tutorial_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tutorial_prompt_label.add_theme_font_size_override("font_size", 14)
-	_tutorial_prompt_label.add_theme_color_override("font_color", Color(0.18, 0.28, 0.18, 1.0))
-	prompt_margin.add_child(_tutorial_prompt_label)
+	_tutorial_prompt_label.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
+	tutorial_text_margin.add_child(_tutorial_prompt_label)
 
 	_tutorial_prompt_layer.visible = false
 
@@ -13545,6 +16806,20 @@ func _on_difficulty_selected_pressed(mode: String) -> void:
 func _consume_queued_tutorial_prompt() -> void:
 	if _difficulty_prompt_open or _tutorial_prompt_active or _death_cutscene_active:
 		return
+	if not _core_mechanics_tutorial_queue.is_empty():
+		var tutorial_data: Dictionary = _core_mechanics_tutorial_queue.pop_front() as Dictionary
+		_core_mechanics_tutorial_history.append(tutorial_data)
+		_core_mechanics_tutorial_history_index = _core_mechanics_tutorial_history.size() - 1
+		_show_core_mechanics_tutorial(tutorial_data)
+		return
+	if global.tutorial_boss_phases_pending:
+		global.tutorial_boss_phases_pending = false
+		_show_boss_phases_tutorial()
+		return
+	if global.tutorial_electro_slime_pending:
+		global.tutorial_electro_slime_pending = false
+		_show_electro_slime_attack_tutorial()
+		return
 	if _respawn_prompt_delay_until > 0.0:
 		var now := Time.get_ticks_msec() / 1000.0
 		if now < _respawn_prompt_delay_until:
@@ -13555,7 +16830,17 @@ func _consume_queued_tutorial_prompt() -> void:
 		return
 	_show_tutorial_prompt(text)
 
-func _show_tutorial_prompt(text: String, on_close: Callable = Callable()) -> void:
+func _show_electro_slime_attack_tutorial() -> void:
+	_show_tutorial_prompt(
+		_tutorial_copy("ELECTRO SLIME — BREAK THE SHELL\n\nStand in the green ring segment, face the slime and attack. Hits from outside the green segment do no damage. After the shell breaks, watch for its dash every 15 seconds.", "ELEKTRO-SCHLEIM — ZERBRICH DIE PANZERUNG\n\nStehe im grünen Ringsegment, schaue den Schleim an und greife an. Treffer außerhalb des grünen Segments machen keinen Schaden. Nach dem Panzerbruch kommt alle 15 Sekunden ein Dash."),
+		Callable(),
+		ELECTRO_SLIME_TUTORIAL_IMAGE
+	)
+
+func _show_boss_phases_tutorial() -> void:
+	_show_tutorial_prompt("", Callable(), BOSS_PHASES_TUTORIAL_IMAGE, true)
+
+func _show_tutorial_prompt(text: String, on_close: Callable = Callable(), tutorial_image: Texture2D = null, image_only: bool = false, is_core_mechanics: bool = false) -> void:
 	if _tutorial_prompt_layer == null or _tutorial_prompt_label == null:
 		return
 	if _skill_tree_open:
@@ -13573,9 +16858,20 @@ func _show_tutorial_prompt(text: String, on_close: Callable = Callable()) -> voi
 	_tutorial_prompt_base_text = text.replace("your dead", "you're dead")
 	_tutorial_prompt_callback = on_close
 	_tutorial_prompt_can_close = false
+	_tutorial_prompt_showing_image = tutorial_image != null
+	_tutorial_prompt_image_only = image_only
+	_tutorial_prompt_is_core_mechanics = is_core_mechanics
+	if _tutorial_prompt_image != null:
+		_tutorial_prompt_image.texture = tutorial_image
+		_tutorial_prompt_image.visible = _tutorial_prompt_showing_image
+	if _tutorial_prompt_label != null:
+		_tutorial_prompt_label.visible = not _tutorial_prompt_image_only
+	_on_viewport_resized()
 	_tutorial_prompt_label.text = _tutorial_prompt_base_text
 	_tutorial_prompt_layer.visible = true
 	_tutorial_prompt_active = true
+	if is_core_mechanics and global.has_method("set_menu_music_candidates"):
+		global.set_menu_music_candidates(SCREENSHOT_TUTORIAL_MUSIC_PATHS, SCREENSHOT_TUTORIAL_MUSIC_VOLUME_DB, 10.0)
 	if _tutorial_prompt_delay_timer != null:
 		_tutorial_prompt_delay_timer.start()
 	get_tree().paused = true
@@ -13584,15 +16880,30 @@ func _on_tutorial_prompt_delay_timeout() -> void:
 	if not _tutorial_prompt_active:
 		return
 	_tutorial_prompt_can_close = true
-	if _tutorial_prompt_label != null:
-		_tutorial_prompt_label.text = _tutorial_prompt_base_text + "\n\nPress any key..."
+	if _tutorial_prompt_label != null and not _tutorial_prompt_image_only:
+		var dismiss_hint := _tutorial_copy("Tap or press any key...", "Tippe oder drücke eine beliebige Taste...")
+		if _tutorial_prompt_is_core_mechanics:
+			dismiss_hint = _tutorial_copy("Swipe right for next • Swipe left for previous", "Wische rechts zum nächsten Bild • links zurück")
+		_tutorial_prompt_label.text = _tutorial_prompt_base_text + "\n\n" + dismiss_hint
 
 func _dismiss_tutorial_prompt() -> void:
 	if not _tutorial_prompt_active:
 		return
 	_tutorial_prompt_active = false
+	if global.has_method("clear_menu_music"):
+		global.clear_menu_music()
 	_tutorial_prompt_can_close = false
 	_tutorial_prompt_base_text = ""
+	_tutorial_prompt_showing_image = false
+	_tutorial_prompt_image_only = false
+	_tutorial_prompt_is_core_mechanics = false
+	_tutorial_swipe_tracking = false
+	if _tutorial_prompt_image != null:
+		_tutorial_prompt_image.visible = false
+		_tutorial_prompt_image.texture = null
+	if _tutorial_prompt_label != null:
+		_tutorial_prompt_label.visible = true
+	_on_viewport_resized()
 	if _tutorial_prompt_delay_timer != null:
 		_tutorial_prompt_delay_timer.stop()
 	if _tutorial_prompt_layer != null:
@@ -13609,10 +16920,24 @@ func _dismiss_tutorial_prompt() -> void:
 func skip_all_tutorial_prompts() -> void:
 	if global.has_method("clear_tutorial_text_queue"):
 		global.clear_tutorial_text_queue()
+	_core_mechanics_tutorial_queue.clear()
+	_core_mechanics_tutorial_history.clear()
+	_core_mechanics_tutorial_history_index = -1
 	if _tutorial_prompt_active:
 		_tutorial_prompt_active = false
+		if global.has_method("clear_menu_music"):
+			global.clear_menu_music()
 		_tutorial_prompt_can_close = false
 		_tutorial_prompt_base_text = ""
+		_tutorial_prompt_showing_image = false
+		_tutorial_prompt_image_only = false
+		_tutorial_prompt_is_core_mechanics = false
+		_tutorial_swipe_tracking = false
+		if _tutorial_prompt_image != null:
+			_tutorial_prompt_image.visible = false
+			_tutorial_prompt_image.texture = null
+		if _tutorial_prompt_label != null:
+			_tutorial_prompt_label.visible = true
 		if _tutorial_prompt_delay_timer != null:
 			_tutorial_prompt_delay_timer.stop()
 		if _tutorial_prompt_layer != null:
@@ -13628,6 +16953,7 @@ func _restore_persistent_state() -> void:
 		_setup_inventory_defaults()
 		_ensure_spirit_collection_defaults()
 		_grant_named_starter_accessories_if_needed()
+		ensure_min_level(STARTING_PLAYER_LEVEL)
 		_apply_inventory_equip_bonuses()
 		_brightness_value = 50.0
 		_apply_master_volume_value(100.0, false)
@@ -13666,6 +16992,7 @@ func _restore_persistent_state() -> void:
 	dungeon_level = clampi(int(state.get("dungeon_level", dungeon_level)), 1, DUNGEON_LEVEL_MAX)
 	dungeon_xp = maxf(0.0, float(state.get("dungeon_xp", 0.0)))
 	dungeon_xp_to_next_level = float(state.get("dungeon_xp_to_next_level", _get_dungeon_level_xp_requirement(dungeon_level)))
+	dungeon_enemy_capacity_level = clampi(int(state.get("dungeon_enemy_capacity_level", 0)), 0, DUNGEON_ENEMY_CAPACITY_MAX_LEVEL)
 	if dungeon_level >= DUNGEON_LEVEL_MAX:
 		dungeon_xp = 0.0
 		dungeon_xp_to_next_level = 0.0
@@ -13675,6 +17002,22 @@ func _restore_persistent_state() -> void:
 	skill_xp = int(state.get("skill_xp", 0))
 	rebirth_count = int(state.get("rebirth_count", 0))
 	high_level_rebirth_count = int(state.get("high_level_rebirth_count", 0))
+	lucky_roll_bad_luck_streak = clampi(int(state.get("lucky_roll_bad_luck_streak", 0)), 0, 10)
+	fishing_successful_catches = maxi(0, int(state.get("fishing_successful_catches", 0)))
+	fishing_treasure_misses = clampi(int(state.get("fishing_treasure_misses", 0)), 0, 24)
+	fishing_legendary_misses = clampi(int(state.get("fishing_legendary_misses", 0)), 0, 99)
+	fishing_level = clampi(int(state.get("fishing_level", 1)), 1, FISHING_PROGRESSION.MAX_LEVEL)
+	fishing_xp = clampi(int(state.get("fishing_xp", 0)), 0, FISHING_PROGRESSION.xp_required(fishing_level) - 1) if fishing_level < FISHING_PROGRESSION.MAX_LEVEL else 0
+	active_fishing_bait_id = String(state.get("active_fishing_bait_id", ""))
+	humble_king_unlocked = bool(state.get("humble_king_unlocked", false))
+	creator_support_bonus_claimed = bool(state.get("creator_support_bonus_claimed", false))
+	starter_ultra_roll_claimed = bool(state.get("starter_ultra_roll_claimed", false))
+	unholy_upgrade_levels.clear()
+	var saved_unholy_upgrade_levels: Variant = state.get("unholy_upgrade_levels", {})
+	if saved_unholy_upgrade_levels is Dictionary:
+		for rune_id_variant in WITHER_RUNE_IDS:
+			var rune_id := String(rune_id_variant)
+			unholy_upgrade_levels[rune_id] = maxi(0, int((saved_unholy_upgrade_levels as Dictionary).get(rune_id, 0)))
 	normal_slime_kill_count = int(state.get("normal_slime_kill_count", 0))
 	slime_army_unlocked = bool(state.get("slime_army_unlocked", normal_slime_kill_count >= SLIME_ARMY_KILL_REQUIREMENT))
 	slime_army_cutscene_seen = bool(state.get("slime_army_cutscene_seen", false))
@@ -13691,6 +17034,7 @@ func _restore_persistent_state() -> void:
 	regeneration_skill_level = int(state.get("regeneration_skill_level", 0))
 	sword_rarity_tier = clampi(int(state.get("sword_rarity_tier", 0)), 0, SWORD_RARITY_NAMES.size() - 1)
 	coins = int(state.get("coins", 0))
+	karma = clampi(int(state.get("karma", KARMA_DEFAULT)), KARMA_MIN, KARMA_MAX)
 	core_stage = clampi(int(state.get("core_stage", 0)), 0, MAX_CORE_STAGE)
 	var has_saved_inventory := state.has("inventory_items")
 	var saved_inventory: Variant = state.get("inventory_items", [])
@@ -13713,6 +17057,18 @@ func _restore_persistent_state() -> void:
 					equipped_items[migrated_slot] = equipped_id
 			else:
 				equipped_items[slot_key] = equipped_id
+	_dungeon_accessory_run_active = bool(state.get("dungeon_accessory_run_active", false))
+	_dungeon_pre_run_equipped_items.clear()
+	var saved_dungeon_pre_run_equipped: Variant = state.get("dungeon_pre_run_equipped_items", {})
+	if saved_dungeon_pre_run_equipped is Dictionary:
+		_dungeon_pre_run_equipped_items = (saved_dungeon_pre_run_equipped as Dictionary).duplicate(true)
+	_dungeon_run_earned_accessory_ids.clear()
+	var saved_dungeon_earned_accessories: Variant = state.get("dungeon_run_earned_accessory_ids", [])
+	if saved_dungeon_earned_accessories is Array:
+		for item_id_variant in saved_dungeon_earned_accessories as Array:
+			var item_id := String(item_id_variant)
+			if DUNGEON_RUN_ACCESSORY_IDS.has(item_id) or WITHER_RUNE_IDS.has(item_id):
+				_dungeon_run_earned_accessory_ids.append(item_id)
 	_pet_collection.clear()
 	var saved_pets: Variant = state.get("pet_collection", {})
 	if saved_pets is Dictionary:
@@ -13770,6 +17126,7 @@ func _restore_persistent_state() -> void:
 			var rift_item_id := String(rift_item_id_variant)
 			_rift_rng_progress[rift_item_id] = int((saved_rift_rng_progress as Dictionary).get(rift_item_id, _rift_rng_progress.get(rift_item_id, 0)))
 	_grant_named_starter_accessories_if_needed()
+	ensure_min_level(STARTING_PLAYER_LEVEL)
 	_ensure_system_quest_state()
 	_apply_inventory_equip_bonuses()
 	_ensure_valid_wither_rng_target()
@@ -13811,6 +17168,8 @@ func _restore_persistent_state() -> void:
 	_update_level_label()
 
 func _save_persistent_state() -> void:
+	if _disable_save_for_tests:
+		return
 	var state_to_save := {
 		"level": level,
 		"current_xp": current_xp,
@@ -13818,6 +17177,7 @@ func _save_persistent_state() -> void:
 		"dungeon_level": dungeon_level,
 		"dungeon_xp": dungeon_xp,
 		"dungeon_xp_to_next_level": dungeon_xp_to_next_level,
+		"dungeon_enemy_capacity_level": dungeon_enemy_capacity_level,
 		"eye_of_the_one_awarded": _eye_of_the_one_awarded,
 		"current_health": current_health,
 		"current_stamina": current_stamina,
@@ -13837,8 +17197,19 @@ func _save_persistent_state() -> void:
 			"master_volume_value": _master_volume_value,
 			"gamertag": global.gamertag,
 			"skill_xp": skill_xp,
-			"rebirth_count": rebirth_count,
+		"rebirth_count": rebirth_count,
 		"high_level_rebirth_count": high_level_rebirth_count,
+		"lucky_roll_bad_luck_streak": lucky_roll_bad_luck_streak,
+		"fishing_successful_catches": fishing_successful_catches,
+		"fishing_treasure_misses": fishing_treasure_misses,
+		"fishing_legendary_misses": fishing_legendary_misses,
+		"fishing_level": fishing_level,
+		"fishing_xp": fishing_xp,
+		"active_fishing_bait_id": active_fishing_bait_id,
+		"humble_king_unlocked": humble_king_unlocked,
+		"creator_support_bonus_claimed": creator_support_bonus_claimed,
+		"starter_ultra_roll_claimed": starter_ultra_roll_claimed,
+		"unholy_upgrade_levels": unholy_upgrade_levels,
 		"normal_slime_kill_count": normal_slime_kill_count,
 		"slime_army_unlocked": slime_army_unlocked,
 		"slime_army_cutscene_seen": slime_army_cutscene_seen,
@@ -13855,6 +17226,7 @@ func _save_persistent_state() -> void:
 		"regeneration_skill_level": regeneration_skill_level,
 		"sword_rarity_tier": sword_rarity_tier,
 		"coins": coins,
+		"karma": karma,
 		"core_stage": core_stage,
 		"core_skill_unlocked": core_skill_unlocked,
 		"speed_ult_unlocked": speed_ult_unlocked,
@@ -13869,6 +17241,9 @@ func _save_persistent_state() -> void:
 		"slime_slayer_pending_spawn": global.slime_slayer_pending_spawn,
 		"inventory_items": inventory_items,
 		"equipped_items": equipped_items,
+		"dungeon_accessory_run_active": _dungeon_accessory_run_active,
+		"dungeon_pre_run_equipped_items": _dungeon_pre_run_equipped_items,
+		"dungeon_run_earned_accessory_ids": _dungeon_run_earned_accessory_ids,
 		"collected_spirit_ids": _collected_spirit_ids,
 		"pet_collection": _pet_collection,
 		"equipped_pet_id": _equipped_pet_id,
@@ -14033,18 +17408,130 @@ func add_dungeon_xp(amount: float) -> Dictionary:
 		_save_persistent_state()
 	return result
 
+func begin_dungeon_accessory_run() -> void:
+	if _dungeon_accessory_run_active:
+		return
+	_dungeon_accessory_run_active = true
+	_dungeon_pre_run_equipped_items = equipped_items.duplicate(true)
+	_dungeon_run_earned_accessory_ids.clear()
+	_auto_equip_owned_accessories()
+	_apply_inventory_equip_bonuses()
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_save_persistent_state()
+	if _feedback_label != null:
+		_feedback_label.text = "Dungeon run: all accessories equipped"
+
+func end_dungeon_accessory_run() -> void:
+	if not _dungeon_accessory_run_active:
+		return
+	equipped_items = _dungeon_pre_run_equipped_items.duplicate(true)
+	_dungeon_accessory_run_active = false
+	_dungeon_pre_run_equipped_items.clear()
+	_dungeon_run_earned_accessory_ids.clear()
+	_auto_equip_owned_accessories()
+	_apply_inventory_equip_bonuses()
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_save_persistent_state()
+
+func restore_safe_dungeon_entrance_loadout() -> void:
+	# The entrance is a safe equipment area. This also repairs a stale run state
+	# from an interrupted iOS scene change before the inventory is shown.
+	if _dungeon_accessory_run_active:
+		end_dungeon_accessory_run()
+	_grant_named_starter_accessories_if_needed()
+	_auto_equip_owned_accessories()
+	_apply_inventory_equip_bonuses()
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_save_persistent_state()
+
+func _can_use_accessory_in_dungeon_run(item_id: String) -> bool:
+	return not item_id.is_empty()
+
+func _is_dungeon_run_equipment(item_id: String) -> bool:
+	return DUNGEON_RUN_ACCESSORY_IDS.has(item_id) or WITHER_RUNE_IDS.has(item_id)
+
+func _get_dungeon_floor_reward_accessory_id(floor_value: int) -> String:
+	var safe_floor := maxi(1, floor_value)
+	if safe_floor % DUNGEON_UNHOLY_REWARD_INTERVAL == 0:
+		var unclaimed_runes: Array[String] = []
+		for rune_id_variant in WITHER_RUNE_IDS:
+			var rune_id := String(rune_id_variant)
+			if not _has_inventory_item(rune_id):
+				unclaimed_runes.append(rune_id)
+		if not unclaimed_runes.is_empty():
+			return unclaimed_runes[_floor_reward_rng.randi_range(0, unclaimed_runes.size() - 1)]
+	var unearned_accessories: Array[String] = []
+	for accessory_id_variant in DUNGEON_RUN_ACCESSORY_IDS:
+		var accessory_id := String(accessory_id_variant)
+		if not _dungeon_run_earned_accessory_ids.has(accessory_id):
+			unearned_accessories.append(accessory_id)
+	var reward_pool := unearned_accessories if not unearned_accessories.is_empty() else DUNGEON_RUN_ACCESSORY_IDS
+	return String(reward_pool[_floor_reward_rng.randi_range(0, reward_pool.size() - 1)])
+
+func _equip_dungeon_reward_accessory(item_id: String) -> void:
+	var item := _get_inventory_item_template(item_id)
+	if item.is_empty() or not bool(item.get("equippable", false)):
+		return
+	var slot := String(item.get("equip_slot", ""))
+	if slot.is_empty():
+		return
+	equipped_items[slot] = item_id
+	_apply_inventory_equip_bonuses()
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+
+func _get_dungeon_accessory_upgrade_cost(rarity_tier: int) -> int:
+	return DUNGEON_AUTO_ACCESSORY_UPGRADE_BASE_COST * maxi(1, rarity_tier + 1)
+
+func _try_auto_upgrade_owned_accessory_with_coins() -> String:
+	var selected_index := -1
+	var selected_tier := ACCESSORY_RARITY_NAMES.size()
+	for index in range(inventory_items.size()):
+		var item := inventory_items[index]
+		if not _is_accessory_item(item) or int(item.get("count", 0)) <= 0:
+			continue
+		var rarity_tier := int(item.get("accessory_rarity_tier", 0))
+		if rarity_tier >= ACCESSORY_RARITY_NAMES.size() - 1 or rarity_tier >= selected_tier:
+			continue
+		selected_index = index
+		selected_tier = rarity_tier
+	if selected_index < 0:
+		return ""
+	var upgrade_cost := _get_dungeon_accessory_upgrade_cost(selected_tier)
+	if not spend_coins(upgrade_cost):
+		return ""
+	var selected_item := inventory_items[selected_index]
+	selected_item["accessory_rarity_tier"] = selected_tier + 1
+	selected_item = _recalculate_accessory_item_stats(selected_item)
+	inventory_items[selected_index] = selected_item
+	_auto_equip_owned_accessories()
+	_apply_inventory_equip_bonuses()
+	_refresh_skill_derived_stats()
+	_update_hud_stats()
+	_save_persistent_state()
+	return "%s → %s" % [
+		String(selected_item.get("name", "Accessory")),
+		_get_accessory_rarity_name(int(selected_item.get("accessory_rarity_tier", 0)))
+	]
+
 func grant_dungeon_floor_clear_reward(floor_value: int, from_autoclear: bool = false) -> void:
 	_grant_wither_rng_progress(floor_value, 0.01 if from_autoclear else 1.0)
 	var dungeon_xp_gain := _get_dungeon_floor_xp_reward(floor_value, from_autoclear)
 	var dungeon_progress := add_dungeon_xp(dungeon_xp_gain)
+	var coin_reward := DUNGEON_FLOOR_COIN_BASE + (maxi(1, floor_value) * DUNGEON_FLOOR_COIN_PER_FLOOR)
+	if from_autoclear:
+		coin_reward = maxi(1, int(round(float(coin_reward) * 0.5)))
+	add_coins(coin_reward)
+	var automatic_upgrade := _try_auto_upgrade_owned_accessory_with_coins()
 	var reward := _roll_dungeon_floor_clear_reward(floor_value)
 	reward["floor"] = maxi(1, floor_value)
-	var reward_id := String(reward.get("item_id", ""))
-	var reward_amount := int(reward.get("amount", 0))
-	if reward_amount > 0 and not reward_id.is_empty():
-		add_inventory_loot(reward_id, reward_amount, false)
 	if _feedback_label != null:
-		var feedback := "Floor %d reward: %s | DXP +%s" % [floor_value, String(reward.get("text", "Reward")), _format_large_value(dungeon_xp_gain)]
+		var feedback := "Floor %d cleared | +%d Coins | DXP +%s | Game of Mysteries awaits" % [floor_value, coin_reward, _format_large_value(dungeon_xp_gain)]
+		if not automatic_upgrade.is_empty():
+			feedback += " | Auto-upgraded: %s" % automatic_upgrade
 		if int(dungeon_progress.get("levels_gained", 0)) > 0:
 			feedback += " | DLV %d (%s)" % [dungeon_level, _get_dungeon_rank_name(dungeon_level)]
 		if bool(dungeon_progress.get("unlocked_eye", false)):
@@ -14053,31 +17540,197 @@ func grant_dungeon_floor_clear_reward(floor_value: int, from_autoclear: bool = f
 	_play_floor_reward_roll(reward)
 
 func _roll_dungeon_floor_clear_reward(floor_value: int) -> Dictionary:
-	var roll := _floor_reward_rng.randf()
-	var floor_bonus := maxi(0, int(floor(float(maxi(1, floor_value) - 1) / 5.0)))
-	if roll <= 0.08:
+	var outcome := _roll_game_of_mysteries_outcome()
+	if outcome == GameOfMysteriesOutcome.NO_MATCH:
 		return {
-			"item_id": "accessory_upgrader",
-			"amount": 1,
-			"text": "ACCESSORY UPGRADER",
-			"subtitle": "ULTRA RARE",
-			"color": FLOOR_REWARD_UPGRADER_COLOR,
+			"item_id": "",
+			"amount": 0,
+			"text": "NO BONUS DROP",
+			"subtitle": "NO MATCH  •  COINS + DXP COLLECTED",
+			"color": Color(0.62, 0.68, 0.72, 1.0),
+			"outcome": outcome,
 		}
-	if roll <= 0.33:
-		return {
-			"item_id": "dungeon_slime_core",
-			"amount": _floor_reward_rng.randi_range(4 + floor_bonus, 8 + floor_bonus),
-			"text": "SLIME CORE CACHE",
-			"subtitle": "RARE LOOT",
-			"color": FLOOR_REWARD_CORE_COLOR,
-		}
+	var reward_id := BANANA_RANG_ID if outcome == GameOfMysteriesOutcome.ULTRA_RARE else _get_dungeon_floor_reward_accessory_id(floor_value)
+	var reward_item := _get_inventory_item_template(reward_id)
+	var is_unholy := WITHER_RUNE_IDS.has(reward_id)
+	var reward_amount := 1
+	if outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+		reward_amount = 2
+	elif outcome == GameOfMysteriesOutcome.ULTRA_RARE:
+		reward_amount = 3
 	return {
-		"item_id": "dungeon_slime_gel",
-		"amount": _floor_reward_rng.randi_range(18 + (floor_bonus * 2), 34 + (floor_bonus * 3)),
-		"text": "MEGA SLIME GEL",
-		"subtitle": "LUCKY ROLL",
-		"color": FLOOR_REWARD_GEL_COLOR,
+		"item_id": reward_id,
+		"amount": reward_amount,
+		"text": String(reward_item.get("name", "Accessory")),
+		"subtitle": _get_game_of_mysteries_outcome_subtitle(outcome, is_unholy, floor_value),
+		"color": _get_reward_item_accent_color(reward_item),
+		"outcome": outcome,
 	}
+
+func _roll_game_of_mysteries_outcome() -> GameOfMysteriesOutcome:
+	var roll := _floor_reward_rng.randf()
+	if roll < GAME_OF_MYSTERIES_ULTRA_RARE_CHANCE:
+		return GameOfMysteriesOutcome.ULTRA_RARE
+	roll -= GAME_OF_MYSTERIES_ULTRA_RARE_CHANCE
+	if roll < GAME_OF_MYSTERIES_FOUR_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.FOUR_OF_A_KIND
+	roll -= GAME_OF_MYSTERIES_FOUR_OF_A_KIND_CHANCE
+	if roll < GAME_OF_MYSTERIES_THREE_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.THREE_OF_A_KIND
+	roll -= GAME_OF_MYSTERIES_THREE_OF_A_KIND_CHANCE
+	if roll < GAME_OF_MYSTERIES_TWO_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.TWO_OF_A_KIND
+	roll -= GAME_OF_MYSTERIES_TWO_OF_A_KIND_CHANCE
+	if roll < GAME_OF_MYSTERIES_NO_MATCH_CHANCE:
+		return GameOfMysteriesOutcome.NO_MATCH
+	return GameOfMysteriesOutcome.NO_MATCH
+
+func _roll_special_drop_outcome() -> int:
+	var roll := _floor_reward_rng.randf()
+	if roll < SPECIAL_DROP_ULTRA_RARE_CHANCE:
+		return GameOfMysteriesOutcome.ULTRA_RARE
+	roll -= SPECIAL_DROP_ULTRA_RARE_CHANCE
+	if roll < SPECIAL_DROP_FOUR_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.FOUR_OF_A_KIND
+	return GameOfMysteriesOutcome.THREE_OF_A_KIND
+
+func _roll_mystery_loot_outcome() -> GameOfMysteriesOutcome:
+	var roll := _floor_reward_rng.randf()
+	if roll < MYSTERY_LOOT_COIN_SPECIAL_CHANCE:
+		return GameOfMysteriesOutcome.COIN_SPECIAL
+	roll -= MYSTERY_LOOT_COIN_SPECIAL_CHANCE
+	if roll < MYSTERY_LOOT_ULTRA_RARE_CHANCE:
+		return GameOfMysteriesOutcome.ULTRA_RARE
+	roll -= MYSTERY_LOOT_ULTRA_RARE_CHANCE
+	if roll < MYSTERY_LOOT_FOUR_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.FOUR_OF_A_KIND
+	roll -= MYSTERY_LOOT_FOUR_OF_A_KIND_CHANCE
+	if roll < MYSTERY_LOOT_THREE_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.THREE_OF_A_KIND
+	roll -= MYSTERY_LOOT_THREE_OF_A_KIND_CHANCE
+	if roll < MYSTERY_LOOT_TWO_OF_A_KIND_CHANCE:
+		return GameOfMysteriesOutcome.TWO_OF_A_KIND
+	# The public weights total 100%; this only protects against floating-point
+	# edge cases at exactly 1.0.
+	return GameOfMysteriesOutcome.TWO_OF_A_KIND
+
+func _get_mystery_loot_accessory_id() -> String:
+	if DUNGEON_RUN_ACCESSORY_IDS.is_empty():
+		return ""
+	return String(DUNGEON_RUN_ACCESSORY_IDS[_floor_reward_rng.randi_range(0, DUNGEON_RUN_ACCESSORY_IDS.size() - 1)])
+
+func _get_mystery_ultra_loot_id() -> String:
+	var unowned_runes: Array[String] = []
+	for rune_id_variant in WITHER_RUNE_IDS:
+		var rune_id := String(rune_id_variant)
+		if not _has_inventory_item(rune_id):
+			unowned_runes.append(rune_id)
+	var pool := unowned_runes if not unowned_runes.is_empty() else WITHER_RUNE_IDS
+	return String(pool[_floor_reward_rng.randi_range(0, pool.size() - 1)])
+
+func _build_mystery_loot_reward(outcome: GameOfMysteriesOutcome) -> Dictionary:
+	if outcome == GameOfMysteriesOutcome.COIN_SPECIAL:
+		var upgrade_target := _get_unholy_upgrade_target()
+		if not upgrade_target.is_empty():
+			var upgrade_level := _upgrade_unholy_rune_once(upgrade_target)
+			return {
+				"floor": 0,
+				"item_id": upgrade_target,
+				"amount": 0,
+				"text": "COIN SPECIAL",
+				"subtitle": "UNHOLY UPGRADED  •  %s Lv %d  •  +8%% POWER" % [String(_get_inventory_item_template(upgrade_target).get("name", "Unholy")), upgrade_level],
+				"color": Color(1.0, 0.78, 0.24, 1.0),
+				"outcome": outcome,
+				"already_granted": true,
+				"unholy_upgrade": true,
+			}
+		# A new player cannot lose the 0.01% result: their first Coin Special
+		# becomes an Unholy unlock, and later specials upgrade it.
+		var first_unholy_id := _get_mystery_ultra_loot_id()
+		var first_unholy_item := _get_inventory_item_template(first_unholy_id)
+		return {
+			"floor": 0,
+			"item_id": first_unholy_id,
+			"amount": 1,
+			"text": String(first_unholy_item.get("name", "Unholy Rune")),
+			"subtitle": "COIN SPECIAL  •  UNHOLY UNLOCKED",
+			"color": Color(1.0, 0.78, 0.24, 1.0),
+			"outcome": outcome,
+		}
+	var reward_id := BANANA_RANG_ID if outcome == GameOfMysteriesOutcome.ULTRA_RARE else _get_mystery_loot_accessory_id()
+	var reward_item := _get_inventory_item_template(reward_id)
+	var reward_amount := 1
+	if outcome == GameOfMysteriesOutcome.THREE_OF_A_KIND:
+		reward_amount = 2
+	elif outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+		reward_amount = 3
+	return {
+		"floor": 0,
+		"item_id": reward_id,
+		"amount": reward_amount,
+		"text": String(reward_item.get("name", "Mystery Loot")),
+		"subtitle": _get_mystery_loot_subtitle(outcome),
+		"color": _get_reward_item_accent_color(reward_item),
+		"outcome": outcome,
+	}
+
+func _get_mystery_loot_subtitle(outcome: GameOfMysteriesOutcome) -> String:
+	match outcome:
+		GameOfMysteriesOutcome.ULTRA_RARE:
+			return "MYSTERY LOOT  •  ULTRA LOOT  •  5%"
+		GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+			return "MYSTERY LOOT  •  FOUR OF A KIND  •  25%"
+		GameOfMysteriesOutcome.THREE_OF_A_KIND:
+			return "MYSTERY LOOT  •  THREE OF A KIND  •  55%"
+		_:
+			return "MYSTERY LOOT  •  TWO OF A KIND  •  14.99%"
+
+## Call this only from a completed, receipt-verified StoreKit purchase.
+func grant_special_drop_after_verified_purchase() -> Dictionary:
+	var outcome := _roll_special_drop_outcome()
+	var reward_id := BANANA_RANG_ID if outcome == GameOfMysteriesOutcome.ULTRA_RARE else _get_dungeon_floor_reward_accessory_id(1)
+	var reward_item := _get_inventory_item_template(reward_id)
+	var reward_amount := 1
+	if outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+		reward_amount = 2
+	elif outcome == GameOfMysteriesOutcome.ULTRA_RARE:
+		reward_amount = 3
+	var reward := {
+		"floor": 0,
+		"item_id": reward_id,
+		"amount": reward_amount,
+		"text": String(reward_item.get("name", "Special Drop")),
+		"subtitle": _get_special_drop_subtitle(outcome),
+		"color": _get_reward_item_accent_color(reward_item),
+		"outcome": outcome,
+		"already_granted": true,
+	}
+	_grant_lucky_roll_item_reward(reward)
+	_play_floor_reward_roll(reward)
+	return reward
+
+func _get_special_drop_subtitle(outcome: int) -> String:
+	match outcome:
+		GameOfMysteriesOutcome.ULTRA_RARE:
+			return "SPECIAL DROP  •  ULTRA RARE  •  FIFTH CARD  •  TRIPLE DROP"
+		GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+			return "SPECIAL DROP  •  FOUR OF A KIND  •  DOUBLE DROP"
+		_:
+			return "SPECIAL DROP  •  THREE OF A KIND"
+
+func _get_game_of_mysteries_outcome_subtitle(outcome: GameOfMysteriesOutcome, is_unholy: bool, floor_value: int) -> String:
+	var source := "UNHOLY FLOOR %d" % maxi(1, floor_value) if is_unholy else "DUNGEON ACCESSORY"
+	match outcome:
+		GameOfMysteriesOutcome.TWO_OF_A_KIND:
+			return "TWO OF A KIND  •  %s" % source
+		GameOfMysteriesOutcome.THREE_OF_A_KIND:
+			return "THREE OF A KIND  •  %s" % source
+		GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+			return "FOUR OF A KIND  •  DOUBLE DROP"
+		GameOfMysteriesOutcome.ULTRA_RARE:
+			return "ULTRA RARE  •  FIFTH CARD  •  TRIPLE DROP"
+		_:
+			return source
 
 func _play_floor_reward_roll(reward: Dictionary) -> void:
 	_queue_floor_reward_overlay({
@@ -14090,38 +17743,143 @@ func _run_floor_reward_roll(reward: Dictionary) -> void:
 	if _floor_reward_overlay == null or _floor_reward_label == null or _floor_reward_subtitle == null:
 		_floor_reward_roll_active = false
 		return
+	_begin_floor_reward_pause()
 	_floor_reward_overlay.visible = true
-	_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
-	var preview_rewards := _get_floor_reward_preview_rewards(int(reward.get("floor", 1)))
-	preview_rewards.shuffle()
-	for step in range(7):
-		var preview := preview_rewards[step % preview_rewards.size()]
-		var preview_item := preview.get("item", {}) as Dictionary
-		if preview_item.is_empty():
-			_set_floor_reward_visual(
-				String(preview.get("text", "REWARD")),
-				String(preview.get("subtitle", "LUCK")),
-				preview.get("color", Color.WHITE) as Color
-			)
+	_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.20)
+	if _floor_reward_card != null:
+		_floor_reward_card.visible = false
+	if _floor_reward_gambling_panel != null:
+		_floor_reward_gambling_panel.visible = true
+		_floor_reward_gambling_panel.modulate = Color.WHITE
+	if _floor_reward_gambling_machine != null:
+		_floor_reward_gambling_machine.scale = Vector2(0.72, 0.72)
+		_floor_reward_gambling_machine.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		var entrance_tween := _create_floor_reward_tween()
+		entrance_tween.tween_property(_floor_reward_gambling_machine, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		entrance_tween.parallel().tween_property(_floor_reward_gambling_machine, "modulate:a", 1.0, 0.16)
+		await entrance_tween.finished
+	var outcome: int = int(reward.get("outcome", GameOfMysteriesOutcome.NO_MATCH))
+	_set_floor_reward_gambling_card_count(_get_game_of_mysteries_card_count(outcome))
+	var reveal_context := "COIN ROLL  •  GAME OF MYSTERIES" if int(reward.get("floor", 0)) <= 0 else "FLOOR %d  •  GAME OF MYSTERIES" % int(reward.get("floor", 1))
+	if bool(reward.get("starter_ultra", false)):
+		reveal_context = "STARTER GIFT  •  100% ULTRA  •  5 OF A KIND"
+	if _floor_reward_gambling_title != null:
+		_floor_reward_gambling_title.text = reveal_context
+	_show_floor_reward_card_backs()
+	_floor_reward_subtitle.visible = false
+	_floor_reward_subtitle.text = reveal_context
+	var winner_symbol := _get_floor_reward_gambling_winner_symbol(reward)
+	var has_bonus_drop := outcome != GameOfMysteriesOutcome.NO_MATCH
+	var bad_luck := outcome == GameOfMysteriesOutcome.NO_MATCH
+	var card_symbols := _get_floor_reward_card_symbols(winner_symbol, outcome)
+	var has_golden_joker: bool = card_symbols.size() == FLOOR_GAMBLING_MAX_CARD_COUNT and int(card_symbols.back()) == FLOOR_GAMBLING_GOLDEN_JOKER_SYMBOL
+	if _floor_reward_gambling_title != null:
+		_floor_reward_gambling_title.text = "CARDS FROM THE FOG"
+	await _animate_floor_reward_card_deal(has_golden_joker)
+	if _floor_reward_gambling_title != null:
+		_floor_reward_gambling_title.text = "SHUFFLING THE FOG"
+	await _animate_floor_reward_card_shuffle()
+	if _floor_reward_gambling_title != null:
+		_floor_reward_gambling_title.text = "REVEALING CARDS"
+	if _floor_reward_gambling_panel != null:
+		var regular_card_count := FLOOR_GAMBLING_SYMBOL_COUNT if has_golden_joker else _floor_reward_gambling_visible_card_count
+		for slot_index in range(regular_card_count):
+			await _lock_floor_reward_gambling_reel(slot_index, card_symbols[slot_index], has_bonus_drop)
+		if has_golden_joker:
+			if _floor_reward_gambling_title != null:
+				_floor_reward_gambling_title.text = "GOLDEN JOKER DESCENDS"
+			await _animate_golden_joker_drop()
+		_apply_floor_reward_gambling_result_style(outcome)
+		var reveal_pitch := 1.55 if outcome == GameOfMysteriesOutcome.COIN_SPECIAL else (1.48 if outcome == GameOfMysteriesOutcome.ULTRA_RARE else (1.42 if outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND else (1.18 if has_bonus_drop else 0.70)))
+		_play_floor_reward_roll_sound(reveal_pitch, -1.5 if has_bonus_drop else -5.5, true)
+		if has_golden_joker:
+			await _animate_golden_joker_finale()
 		else:
-			_set_floor_reward_item_visual(preview)
-		_play_floor_reward_roll_sound()
-		_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.18 + (0.03 * float(step)))
-		await get_tree().create_timer(0.06 + (float(step) * 0.02)).timeout
-	_set_floor_reward_item_visual(_get_floor_reward_item_showcase_data(reward))
-	_play_floor_reward_roll_sound()
-	_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.36)
-	var show_tween := create_tween()
+			await get_tree().create_timer(0.42, true).timeout
+		_floor_reward_gambling_panel.visible = false
+	if has_bonus_drop and not bool(reward.get("already_granted", false)):
+		_grant_lucky_roll_item_reward(reward)
+	var humble_king_just_unlocked := _register_lucky_roll_result(bad_luck)
+	if _floor_reward_card != null:
+		_floor_reward_card.visible = true
+	_floor_reward_subtitle.visible = true
+	_floor_reward_subtitle.add_theme_font_size_override("font_size", 22)
+	if humble_king_just_unlocked:
+		_set_floor_reward_visual(
+			"HUMBLE KING UNLOCKED",
+			"10 BAD LUCKS IN A ROW  •  ALL COOLDOWNS -10%",
+			Color(0.70, 0.88, 1.0, 1.0)
+		)
+	elif bad_luck:
+		_set_floor_reward_visual(
+			"NO MATCH",
+			"COINS + DXP COLLECTED  •  STREAK %d / 10" % lucky_roll_bad_luck_streak,
+			Color(0.78, 0.58, 0.92, 1.0)
+		)
+	elif has_bonus_drop:
+		var showcase_data := _get_floor_reward_item_showcase_data(reward)
+		showcase_data["upgraded"] = bool(reward.get("unholy_upgrade", false))
+		showcase_data["full_description"] = true
+		_set_floor_reward_item_visual(showcase_data)
+	else:
+		_set_floor_reward_visual(
+			"NO BONUS DROP",
+			"COINS + DXP COLLECTED",
+			Color(0.66, 0.72, 0.78, 1.0)
+		)
+	if _floor_reward_card != null:
+		_floor_reward_card.custom_minimum_size = Vector2(700.0, 250.0) if has_bonus_drop else Vector2(500.0, 0.0)
+	if has_bonus_drop and _floor_reward_fanfare_player != null:
+		_duck_music_for_special_audio(_floor_reward_fanfare_player.stream)
+		_floor_reward_fanfare_player.play()
+	else:
+		_play_floor_reward_roll_sound(1.0, -6.0, true)
+	_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.20)
+	var show_tween := _create_floor_reward_tween()
 	show_tween.tween_property(_floor_reward_card, "scale", Vector2(1.05, 1.05), 0.12).from(Vector2(0.84, 0.84))
 	show_tween.parallel().tween_property(_floor_reward_card, "modulate:a", 1.0, 0.12).from(0.0)
 	await show_tween.finished
-	await get_tree().create_timer(1.05).timeout
-	var hide_tween := create_tween()
+	if has_bonus_drop and _floor_reward_continue_button != null:
+		if _floor_reward_safety_timer != null:
+			_floor_reward_safety_timer.stop()
+		_floor_reward_continue_button.visible = true
+		_floor_reward_continue_button.grab_focus()
+		await _floor_reward_continue_button.pressed
+	else:
+		await get_tree().create_timer(1.05, true).timeout
+	if _floor_reward_continue_button != null:
+		_floor_reward_continue_button.visible = false
+	var hide_tween := _create_floor_reward_tween()
 	hide_tween.tween_property(_floor_reward_overlay, "color:a", 0.0, 0.22)
 	hide_tween.parallel().tween_property(_floor_reward_card, "modulate:a", 0.0, 0.22)
 	hide_tween.parallel().tween_property(_floor_reward_subtitle, "modulate:a", 0.0, 0.22)
 	await hide_tween.finished
 	_reset_floor_reward_visual_state()
+
+func _grant_lucky_roll_item_reward(reward: Dictionary) -> void:
+	var reward_id := String(reward.get("item_id", ""))
+	var reward_amount := int(reward.get("amount", 0))
+	if reward_amount <= 0 or reward_id.is_empty():
+		return
+	add_inventory_loot(reward_id, reward_amount, false)
+	if _is_dungeon_run_equipment(reward_id):
+		if not _dungeon_run_earned_accessory_ids.has(reward_id):
+			_dungeon_run_earned_accessory_ids.append(reward_id)
+		_equip_dungeon_reward_accessory(reward_id)
+
+func _register_lucky_roll_result(bad_luck: bool) -> bool:
+	if not bad_luck:
+		lucky_roll_bad_luck_streak = 0
+		_save_persistent_state()
+		return false
+	lucky_roll_bad_luck_streak = mini(10, lucky_roll_bad_luck_streak + 1)
+	var just_unlocked := lucky_roll_bad_luck_streak >= 10 and not humble_king_unlocked
+	if just_unlocked:
+		humble_king_unlocked = true
+	if _feedback_label != null:
+		_feedback_label.text = "HUMBLE KING: all cooldowns -10%" if just_unlocked else "Bad Luck — perfect line missed (%d/10)" % lucky_roll_bad_luck_streak
+	_save_persistent_state()
+	return just_unlocked
 
 func _get_floor_reward_preview_rewards(floor_value: int) -> Array[Dictionary]:
 	var preview_rewards: Array[Dictionary] = [
@@ -14146,11 +17904,343 @@ func _get_floor_reward_preview_rewards(floor_value: int) -> Array[Dictionary]:
 		})
 	return preview_rewards
 
-func _play_floor_reward_roll_sound() -> void:
+func _set_floor_reward_gambling_symbols(symbol_seed: int, lock_reels: bool = false) -> void:
+	if _floor_reward_gambling_slots.is_empty():
+		return
+	for slot_index in range(_floor_reward_gambling_visible_card_count):
+		var symbol_index := symbol_seed if lock_reels else symbol_seed + slot_index
+		_floor_reward_gambling_slots[slot_index].texture = _get_floor_reward_gambling_symbol_texture(symbol_index)
+
+func _set_floor_reward_gambling_card_count(card_count: int) -> void:
+	_floor_reward_gambling_visible_card_count = clampi(card_count, FLOOR_GAMBLING_SYMBOL_COUNT, FLOOR_GAMBLING_MAX_CARD_COUNT)
+	for slot_index in range(_floor_reward_gambling_slot_panels.size()):
+		_floor_reward_gambling_slot_panels[slot_index].visible = slot_index < _floor_reward_gambling_visible_card_count
+
+func _show_floor_reward_card_backs() -> void:
+	for slot_index in range(_floor_reward_gambling_visible_card_count):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		slot_panel.scale = Vector2.ONE
+		slot_panel.rotation = 0.0
+		var golden_joker_light := slot_panel.get_node_or_null("GoldenJokerLight") as Control
+		if golden_joker_light != null:
+			golden_joker_light.visible = false
+		if slot_index < _floor_reward_gambling_card_backs.size() and not _floor_reward_gambling_card_back_frames.is_empty():
+			var card_back := _floor_reward_gambling_card_backs[slot_index]
+			card_back.texture = _floor_reward_gambling_card_back_frames[wrapi(slot_index, 0, _floor_reward_gambling_card_back_frames.size())]
+			card_back.visible = true
+		if slot_index < _floor_reward_gambling_slots.size():
+			_floor_reward_gambling_slots[slot_index].visible = false
+
+func _animate_floor_reward_card_deal(has_golden_joker: bool) -> void:
+	if _floor_reward_gambling_slot_panels.size() < FLOOR_GAMBLING_SYMBOL_COUNT:
+		return
+	if has_golden_joker and _floor_reward_gambling_slot_panels.size() >= FLOOR_GAMBLING_MAX_CARD_COUNT:
+		_floor_reward_gambling_slot_panels[FLOOR_GAMBLING_MAX_CARD_COUNT - 1].visible = false
+	await get_tree().process_frame
+	for slot_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var landing_position := slot_panel.position
+		var horizontal_offset := -42.0 + (float(slot_index) * 28.0)
+		slot_panel.position = landing_position + Vector2(horizontal_offset, -360.0 - (float(slot_index % 2) * 34.0))
+		slot_panel.scale = Vector2(0.70, 0.70)
+		slot_panel.rotation = -0.20 + (float(slot_index) * 0.13)
+		slot_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		slot_panel.z_index = 30 + slot_index
+		var drop_tween := _create_floor_reward_tween()
+		drop_tween.tween_property(slot_panel, "modulate:a", 1.0, 0.08)
+		drop_tween.parallel().tween_property(slot_panel, "position", landing_position, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		drop_tween.parallel().tween_property(slot_panel, "rotation", 0.0, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		drop_tween.parallel().tween_property(slot_panel, "scale", Vector2(1.07, 1.07), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		drop_tween.tween_property(slot_panel, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_play_floor_reward_roll_sound(0.82 + (float(slot_index) * 0.06), -10.0)
+		await get_tree().create_timer(0.09, true).timeout
+	await get_tree().create_timer(0.56, true).timeout
+
+func _animate_floor_reward_card_shuffle() -> void:
+	if _floor_reward_gambling_slot_panels.size() < FLOOR_GAMBLING_SYMBOL_COUNT:
+		return
+	var landing_positions: Array[Vector2] = []
+	for slot_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		landing_positions.append(_floor_reward_gambling_slot_panels[slot_index].position)
+	var shuffle_order := [2, 0, 3, 1]
+	for slot_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var shuffle_tween := _create_floor_reward_tween()
+		shuffle_tween.tween_property(slot_panel, "position", landing_positions[shuffle_order[slot_index]] + Vector2(0.0, -24.0), 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		shuffle_tween.parallel().tween_property(slot_panel, "rotation", (-0.18 if slot_index % 2 == 0 else 0.18), 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		shuffle_tween.parallel().tween_property(slot_panel, "scale", Vector2(0.91, 0.91), 0.30)
+	_play_floor_reward_roll_sound(1.08, -7.0)
+	await get_tree().create_timer(0.34, true).timeout
+	for slot_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var lift_tween := _create_floor_reward_tween()
+		lift_tween.tween_property(slot_panel, "position", landing_positions[slot_index] + Vector2(0.0, -190.0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		lift_tween.parallel().tween_property(slot_panel, "rotation", -0.28 + (float(slot_index) * 0.18), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		lift_tween.parallel().tween_property(slot_panel, "scale", Vector2(0.78, 0.78), 0.34)
+	_play_floor_reward_roll_sound(1.23, -6.5)
+	await get_tree().create_timer(0.38, true).timeout
+	for slot_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var land_tween := _create_floor_reward_tween()
+		land_tween.tween_property(slot_panel, "position", landing_positions[slot_index], 0.46).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		land_tween.parallel().tween_property(slot_panel, "rotation", 0.0, 0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		land_tween.parallel().tween_property(slot_panel, "scale", Vector2.ONE, 0.46).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		land_tween.tween_callback(func() -> void: slot_panel.z_index = 0)
+	_play_floor_reward_roll_sound(1.34, -5.5)
+	await get_tree().create_timer(0.52, true).timeout
+
+func _animate_golden_joker_drop() -> void:
+	var golden_index := FLOOR_GAMBLING_MAX_CARD_COUNT - 1
+	if golden_index >= _floor_reward_gambling_slot_panels.size() or golden_index >= _floor_reward_gambling_slots.size() or golden_index >= _floor_reward_gambling_card_backs.size():
+		return
+	var slot_panel := _floor_reward_gambling_slot_panels[golden_index]
+	var card_back := _floor_reward_gambling_card_backs[golden_index]
+	var card_face := _floor_reward_gambling_slots[golden_index]
+	slot_panel.visible = true
+	card_back.visible = false
+	card_face.texture = GOLDEN_JOKER_CARD
+	card_face.visible = true
+	await get_tree().process_frame
+	var landing_position := slot_panel.position
+	slot_panel.position = landing_position + Vector2(0.0, -440.0)
+	slot_panel.scale = Vector2(0.66, 0.66)
+	slot_panel.rotation = 0.16
+	slot_panel.modulate = Color(1.0, 0.90, 0.34, 0.0)
+	slot_panel.z_index = 40
+	_play_floor_reward_roll_sound(1.60, -2.5)
+	var drop_tween := _create_floor_reward_tween()
+	drop_tween.tween_property(slot_panel, "modulate:a", 1.0, 0.10)
+	drop_tween.parallel().tween_property(slot_panel, "position", landing_position, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	drop_tween.parallel().tween_property(slot_panel, "rotation", 0.0, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	drop_tween.parallel().tween_property(slot_panel, "scale", Vector2(1.16, 1.16), 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	drop_tween.tween_property(slot_panel, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await drop_tween.finished
+	_play_golden_joker_reveal_light(slot_panel)
+	slot_panel.z_index = 0
+
+func _animate_golden_joker_finale() -> void:
+	var golden_index := FLOOR_GAMBLING_MAX_CARD_COUNT - 1
+	if golden_index >= _floor_reward_gambling_slot_panels.size():
+		return
+	var slot_panel := _floor_reward_gambling_slot_panels[golden_index]
+	var golden_joker_light := slot_panel.get_node_or_null("GoldenJokerLight") as Control
+	await get_tree().create_timer(0.48, true).timeout
+	_play_floor_reward_roll_sound(1.72, -3.0)
+	var finale_tween := _create_floor_reward_tween()
+	finale_tween.tween_property(slot_panel, "scale", Vector2(1.20, 1.20), 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	finale_tween.parallel().tween_property(slot_panel, "modulate", Color(1.55, 1.32, 0.66, 1.0), 0.36)
+	if golden_joker_light != null:
+		finale_tween.parallel().tween_property(golden_joker_light, "scale", Vector2(1.32, 1.32), 0.36)
+	finale_tween.tween_property(slot_panel, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	finale_tween.parallel().tween_property(slot_panel, "modulate", Color(1.38, 1.12, 0.42, 1.0), 0.48)
+	if golden_joker_light != null:
+		finale_tween.parallel().tween_property(golden_joker_light, "scale", Vector2.ONE, 0.48)
+	await finale_tween.finished
+	await get_tree().create_timer(0.55, true).timeout
+
+func _pulse_floor_reward_gambling_slots(step: int) -> void:
+	for slot_index in range(_floor_reward_gambling_visible_card_count):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var is_active := slot_index == wrapi(step, 0, _floor_reward_gambling_slot_panels.size())
+		slot_panel.modulate = Color(0.68, 1.22, 1.30, 1.0) if is_active else Color(0.82, 0.90, 1.0, 1.0)
+		if slot_index < _floor_reward_gambling_card_backs.size() and not _floor_reward_gambling_card_back_frames.is_empty():
+			_floor_reward_gambling_card_backs[slot_index].texture = _floor_reward_gambling_card_back_frames[wrapi(step + slot_index, 0, _floor_reward_gambling_card_back_frames.size())]
+
+func _lock_floor_reward_gambling_reel(slot_index: int, symbol_index: int, has_bonus_drop: bool) -> void:
+	if slot_index < 0 or slot_index >= _floor_reward_gambling_slot_panels.size() or slot_index >= _floor_reward_gambling_slots.size() or slot_index >= _floor_reward_gambling_card_backs.size():
+		return
+	var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+	var card_back := _floor_reward_gambling_card_backs[slot_index]
+	var card_face := _floor_reward_gambling_slots[slot_index]
+	slot_panel.scale = Vector2.ONE
+	var is_golden_joker := symbol_index == FLOOR_GAMBLING_GOLDEN_JOKER_SYMBOL
+	card_face.texture = GOLDEN_JOKER_CARD if is_golden_joker else _get_floor_reward_gambling_symbol_texture(symbol_index)
+	card_face.visible = false
+	card_back.visible = true
+	slot_panel.modulate = Color(1.36, 1.12, 0.40, 1.0) if is_golden_joker else (Color(0.64, 1.30, 1.18, 1.0) if has_bonus_drop else Color(0.76, 0.82, 0.98, 1.0))
+	_play_floor_reward_roll_sound(1.04 + (float(slot_index) * 0.05), -6.0)
+	var lock_tween := _create_floor_reward_tween()
+	lock_tween.tween_property(slot_panel, "scale:x", 0.06, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await lock_tween.finished
+	card_back.visible = false
+	card_face.visible = true
+	if is_golden_joker:
+		_play_golden_joker_reveal_light(slot_panel)
+	var reveal_tween := _create_floor_reward_tween()
+	reveal_tween.tween_property(slot_panel, "scale:x", 1.10, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	reveal_tween.tween_property(slot_panel, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await reveal_tween.finished
+
+func _play_golden_joker_reveal_light(slot_panel: PanelContainer) -> void:
+	var golden_joker_light := slot_panel.get_node_or_null("GoldenJokerLight") as Control
+	if golden_joker_light == null:
+		return
+	golden_joker_light.visible = true
+	golden_joker_light.pivot_offset = golden_joker_light.size * 0.5
+	golden_joker_light.modulate = Color(1.0, 0.92, 0.42, 0.0)
+	golden_joker_light.scale = Vector2(0.48, 0.48)
+	var light_tween := _create_floor_reward_tween()
+	light_tween.tween_property(golden_joker_light, "modulate:a", 1.0, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	light_tween.parallel().tween_property(golden_joker_light, "scale", Vector2(1.24, 1.24), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	light_tween.tween_property(golden_joker_light, "modulate:a", 0.78, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	light_tween.parallel().tween_property(golden_joker_light, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _apply_floor_reward_gambling_result_style(outcome: int) -> void:
+	var has_bonus_drop := outcome != GameOfMysteriesOutcome.NO_MATCH
+	var four_of_a_kind := outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND
+	var ultra_rare := outcome == GameOfMysteriesOutcome.ULTRA_RARE or outcome == GameOfMysteriesOutcome.COIN_SPECIAL
+	for slot_index in range(_floor_reward_gambling_slot_panels.size()):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		var card_face := _floor_reward_gambling_slots[slot_index] if slot_index < _floor_reward_gambling_slots.size() else null
+		var is_golden_joker := card_face != null and card_face.texture == GOLDEN_JOKER_CARD
+		slot_panel.scale = Vector2.ONE
+		slot_panel.modulate = Color(1.38, 1.12, 0.42, 1.0) if is_golden_joker else (Color(1.16, 0.90, 1.42, 1.0) if ultra_rare else (Color(0.94, 1.38, 1.22, 1.0) if four_of_a_kind else (Color(0.66, 1.32, 1.20, 1.0) if has_bonus_drop else Color(0.76, 0.82, 0.98, 1.0))))
+	if _floor_reward_gambling_title != null:
+		match outcome:
+			GameOfMysteriesOutcome.COIN_SPECIAL:
+				_floor_reward_gambling_title.text = "COIN SPECIAL!  •  UNHOLY POWER!"
+			GameOfMysteriesOutcome.ULTRA_RARE:
+				_floor_reward_gambling_title.text = "ULTRA RARE!  •  GOLDEN JOKER!"
+			GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+				_floor_reward_gambling_title.text = "FOUR OF A KIND!"
+			GameOfMysteriesOutcome.THREE_OF_A_KIND:
+				_floor_reward_gambling_title.text = "THREE OF A KIND!"
+			GameOfMysteriesOutcome.TWO_OF_A_KIND:
+				_floor_reward_gambling_title.text = "TWO OF A KIND!"
+			_:
+				_floor_reward_gambling_title.text = "NO MATCH"
+	if _floor_reward_gambling_machine != null:
+		_floor_reward_gambling_machine.modulate = Color.WHITE if has_bonus_drop else Color(0.76, 0.84, 1.0, 1.0)
+		var win_tween := _create_floor_reward_tween()
+		var result_scale := Vector2(1.09, 1.09) if ultra_rare else (Vector2(1.065, 1.065) if has_bonus_drop else Vector2(0.965, 0.965))
+		win_tween.tween_property(_floor_reward_gambling_machine, "scale", result_scale, 0.10).from(Vector2(0.96, 0.96))
+		win_tween.tween_property(_floor_reward_gambling_machine, "scale", Vector2.ONE, 0.16)
+
+func _spin_floor_reward_gambling_symbols(_spin_amount: float, duration: float) -> void:
+	if _floor_reward_gambling_slot_panels.is_empty():
+		return
+	var reel_duration := maxf(0.04, duration * 0.72)
+	for slot_index in range(_floor_reward_gambling_slot_panels.size()):
+		var slot_panel := _floor_reward_gambling_slot_panels[slot_index]
+		slot_panel.scale = Vector2.ONE
+		slot_panel.rotation = 0.0
+		var reel_tween := _create_floor_reward_tween()
+		reel_tween.tween_interval(float(slot_index) * 0.018)
+		reel_tween.tween_property(slot_panel, "rotation", -0.055 if slot_index % 2 == 0 else 0.055, reel_duration * 0.38).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		reel_tween.tween_property(slot_panel, "rotation", 0.0, reel_duration * 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(duration + 0.08, true).timeout
+
+func _begin_floor_reward_pause() -> void:
+	if get_tree().paused:
+		return
+	_floor_reward_paused_game = true
+	get_tree().paused = true
+	_start_floor_reward_safety_timer()
+
+func _start_floor_reward_safety_timer() -> void:
+	if _floor_reward_safety_timer == null:
+		_floor_reward_safety_timer = Timer.new()
+		_floor_reward_safety_timer.one_shot = true
+		_floor_reward_safety_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+		_floor_reward_safety_timer.timeout.connect(_on_floor_reward_safety_timeout)
+		add_child(_floor_reward_safety_timer)
+	_floor_reward_safety_timer.start(FLOOR_REWARD_SAFETY_TIMEOUT_SECONDS)
+
+func _on_floor_reward_safety_timeout() -> void:
+	if not _floor_reward_roll_active:
+		return
+	_reset_floor_reward_visual_state()
+	if _feedback_label != null:
+		_feedback_label.text = "Reward reveal skipped — rewards were kept."
+
+func _resume_after_floor_reward() -> void:
+	if _floor_reward_safety_timer != null:
+		_floor_reward_safety_timer.stop()
+	if not _floor_reward_paused_game:
+		return
+	_floor_reward_paused_game = false
+	get_tree().paused = false
+
+func _create_floor_reward_tween() -> Tween:
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	return tween
+
+func _get_floor_reward_gambling_symbol_texture(symbol_index: int) -> Texture2D:
+	if symbol_index == FLOOR_GAMBLING_GOLDEN_JOKER_SYMBOL:
+		return GOLDEN_JOKER_CARD
+	if _floor_reward_gambling_textures.is_empty():
+		for frame_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+			var symbol_texture := AtlasTexture.new()
+			symbol_texture.atlas = FLOOR_GAMBLING_SYMBOLS
+			symbol_texture.region = Rect2(Vector2(float(frame_index), 0.0) * FLOOR_GAMBLING_SYMBOL_SIZE, FLOOR_GAMBLING_SYMBOL_SIZE)
+			_floor_reward_gambling_textures.append(symbol_texture)
+	return _floor_reward_gambling_textures[wrapi(symbol_index, 0, _floor_reward_gambling_textures.size())]
+
+func _get_floor_reward_gambling_winner_symbol(reward: Dictionary) -> int:
+	var item_id := String(reward.get("item_id", ""))
+	if WITHER_RUNE_IDS.has(item_id):
+		return 3
+	var item := _get_inventory_item_template(item_id)
+	var rarity_tier := int(item.get("accessory_rarity_tier", 0))
+	return clampi(rarity_tier, 0, FLOOR_GAMBLING_SYMBOL_COUNT - 1)
+
+func _get_game_of_mysteries_card_count(outcome: int) -> int:
+	return FLOOR_GAMBLING_MAX_CARD_COUNT if outcome == GameOfMysteriesOutcome.ULTRA_RARE or outcome == GameOfMysteriesOutcome.COIN_SPECIAL else FLOOR_GAMBLING_SYMBOL_COUNT
+
+func _get_floor_reward_card_symbols(winner_symbol: int, outcome: int) -> Array[int]:
+	var symbols: Array[int] = []
+	if outcome == GameOfMysteriesOutcome.ULTRA_RARE or outcome == GameOfMysteriesOutcome.COIN_SPECIAL:
+		# The rare five-card reveal always reserves its last slot for the
+		# supplied golden Joker instead of showing a fifth ordinary copy.
+		for card_index in range(FLOOR_GAMBLING_MAX_CARD_COUNT):
+			symbols.append(FLOOR_GAMBLING_GOLDEN_JOKER_SYMBOL if card_index == FLOOR_GAMBLING_MAX_CARD_COUNT - 1 else winner_symbol)
+		return symbols
+	if outcome == GameOfMysteriesOutcome.FOUR_OF_A_KIND:
+		for _card_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+			symbols.append(winner_symbol)
+		return symbols
+	if outcome == GameOfMysteriesOutcome.THREE_OF_A_KIND:
+		var odd_card_index := _floor_reward_rng.randi_range(0, FLOOR_GAMBLING_SYMBOL_COUNT - 1)
+		var odd_symbol := winner_symbol + _floor_reward_rng.randi_range(1, FLOOR_GAMBLING_SYMBOL_COUNT - 1)
+		for card_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+			symbols.append(odd_symbol if card_index == odd_card_index else winner_symbol)
+		return symbols
+	if outcome == GameOfMysteriesOutcome.TWO_OF_A_KIND:
+		symbols.append(winner_symbol)
+		symbols.append(winner_symbol)
+		for offset in range(1, 3):
+			symbols.append(wrapi(winner_symbol + offset, 0, FLOOR_GAMBLING_SYMBOL_COUNT))
+		symbols.shuffle()
+		return symbols
+	# No match: every base symbol appears exactly once.
+	for symbol_index in range(FLOOR_GAMBLING_SYMBOL_COUNT):
+		symbols.append(symbol_index)
+	symbols.shuffle()
+	return symbols
+
+func _play_floor_reward_roll_sound(pitch: float = 1.0, volume: float = -6.0, duck_music: bool = false) -> void:
 	if _floor_reward_sound_player == null or _floor_reward_sound_player.stream == null:
 		return
 	_floor_reward_sound_player.stop()
+	_floor_reward_sound_player.pitch_scale = pitch
+	_floor_reward_sound_player.volume_db = volume
+	if duck_music:
+		_duck_music_for_special_audio(_floor_reward_sound_player.stream, pitch)
 	_floor_reward_sound_player.play()
+
+func _duck_music_for_special_audio(stream: AudioStream, pitch_scale: float = 1.0) -> void:
+	if stream == null or global == null or not global.has_method("duck_music_for_special_sound"):
+		return
+	var duration := stream.get_length() / maxf(absf(pitch_scale), 0.05) + 0.12
+	global.duck_music_for_special_sound(duration, 10.0)
+
+
+func _play_sword_slash_sound() -> void:
+	if _sword_slash_sound_player == null or _sword_slash_sound_player.stream == null:
+		return
+	_sword_slash_sound_player.pitch_scale = randf_range(0.94, 1.06)
+	_sword_slash_sound_player.play()
 
 func _set_floor_reward_visual(text_value: String, subtitle_value: String, text_color: Color) -> void:
 	if _floor_reward_label == null or _floor_reward_subtitle == null or _floor_reward_card == null:
@@ -14160,7 +18250,8 @@ func _set_floor_reward_visual(text_value: String, subtitle_value: String, text_c
 		_floor_reward_icon_panel.visible = false
 	if _floor_reward_description != null:
 		_floor_reward_description.text = ""
-		_floor_reward_description.visible = false
+	if _floor_reward_description_scroll != null:
+		_floor_reward_description_scroll.visible = false
 	_floor_reward_label.text = text_value
 	_floor_reward_label.modulate = text_color
 	_floor_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -14188,12 +18279,12 @@ func _set_floor_reward_item_visual(data: Dictionary) -> void:
 	if _floor_reward_label == null or _floor_reward_subtitle == null or _floor_reward_card == null:
 		return
 	var item := data.get("item", {}) as Dictionary
-	var amount := maxi(1, int(data.get("amount", 1)))
+	var amount := int(data.get("amount", 1))
 	var accent := data.get("color", _get_reward_item_accent_color(item)) as Color
 	_apply_floor_reward_card_style(accent, true)
 	_floor_reward_subtitle.text = String(data.get("subtitle", "ITEM OBTAINED"))
 	_floor_reward_subtitle.modulate = Color(0.97, 0.92, 0.74, 0.96)
-	_floor_reward_label.text = "%s x%d" % [_get_item_display_name(item), amount]
+	_floor_reward_label.text = "%s  •  UPGRADED" % _get_item_display_name(item) if bool(data.get("upgraded", false)) else "%s x%d" % [_get_item_display_name(item), maxi(1, amount)]
 	_floor_reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_floor_reward_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_floor_reward_label.scale = Vector2.ONE
@@ -14203,8 +18294,12 @@ func _set_floor_reward_item_visual(data: Dictionary) -> void:
 		_floor_reward_icon_label.text = _get_reward_item_symbol(item)
 		_floor_reward_icon_label.modulate = accent.lightened(0.30)
 	if _floor_reward_description != null:
-		_floor_reward_description.text = _get_reward_item_short_description(item)
-		_floor_reward_description.visible = not _floor_reward_description.text.is_empty()
+		_floor_reward_description.text = _get_inventory_item_description(item).strip_edges() if bool(data.get("full_description", false)) else _get_reward_item_short_description(item)
+		if _floor_reward_description.text.is_empty() and bool(data.get("full_description", false)):
+			_floor_reward_description.text = "A rare find from beyond the fog."
+	if _floor_reward_description_scroll != null:
+		_floor_reward_description_scroll.visible = _floor_reward_description != null and not _floor_reward_description.text.is_empty()
+		_floor_reward_description_scroll.scroll_vertical = 0
 
 func _apply_floor_reward_card_style(accent: Color, showcase_mode: bool) -> void:
 	if _floor_reward_card == null:
@@ -14230,6 +18325,8 @@ func _apply_floor_reward_card_style(accent: Color, showcase_mode: bool) -> void:
 		_floor_reward_icon_panel.add_theme_stylebox_override("panel", icon_style)
 
 func _reset_floor_reward_visual_state() -> void:
+	if _floor_reward_fanfare_player != null:
+		_floor_reward_fanfare_player.stop()
 	if _floor_reward_overlay != null:
 		_floor_reward_overlay.visible = false
 		_floor_reward_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -14241,13 +18338,33 @@ func _reset_floor_reward_visual_state() -> void:
 		_floor_reward_label.scale = Vector2.ONE
 	if _floor_reward_subtitle != null:
 		_floor_reward_subtitle.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_floor_reward_subtitle.visible = true
 	if _floor_reward_description != null:
 		_floor_reward_description.text = ""
-		_floor_reward_description.visible = false
+	if _floor_reward_description_scroll != null:
+		_floor_reward_description_scroll.visible = false
+	if _floor_reward_continue_button != null:
+		_floor_reward_continue_button.visible = false
 	if _floor_reward_icon_panel != null:
 		_floor_reward_icon_panel.visible = false
 	if _floor_reward_icon_label != null:
 		_floor_reward_icon_label.text = ""
+	if _floor_reward_gambling_panel != null:
+		_floor_reward_gambling_panel.visible = false
+		_floor_reward_gambling_panel.modulate = Color.WHITE
+	if _floor_reward_gambling_machine != null:
+		_floor_reward_gambling_machine.scale = Vector2.ONE
+		_floor_reward_gambling_machine.modulate = Color.WHITE
+	if _floor_reward_gambling_title != null:
+		_floor_reward_gambling_title.text = "GAME OF MYSTERIES"
+	for slot_panel in _floor_reward_gambling_slot_panels:
+		slot_panel.scale = Vector2.ONE
+		slot_panel.modulate = Color.WHITE
+		slot_panel.rotation = 0.0
+	if _floor_reward_card != null:
+		_floor_reward_card.visible = true
+		_floor_reward_card.custom_minimum_size = Vector2(500.0, 0.0)
+	_resume_after_floor_reward()
 	_floor_reward_roll_active = false
 
 func _get_reward_item_short_description(item: Dictionary) -> String:
@@ -14270,6 +18387,9 @@ func _get_reward_item_symbol(item: Dictionary) -> String:
 		"fox_pelt": "FUR",
 		"turkey_drumstick": "DRUM",
 		"slime_summon_ring": "RING",
+		BANANA_RANG_ID: "BRNG",
+		PHOENIX_WHIP_ID: "PHX",
+		ANCIENT_MONSTER_RING_ID: "MON",
 		"reach_charm": "RCH",
 		"bronze_charm": "BRZ",
 		"guardian_ring": "DEF",
@@ -14330,6 +18450,10 @@ func _get_reward_item_accent_color(item: Dictionary) -> Color:
 			return Color(0.76, 0.24, 0.24, 1.0)
 		"power_tonic":
 			return Color(0.82, 0.50, 0.20, 1.0)
+		BANANA_RANG_ID:
+			return Color(1.0, 0.78, 0.20, 1.0)
+		PHOENIX_WHIP_ID:
+			return Color(1.0, 0.56, 0.12, 1.0)
 		"torch_small_unlock", "torch_medium_unlock", "torch_medium_big_unlock", "torch_big_unlock", "torch_dungeon_unlock":
 			return Color(0.86, 0.58, 0.18, 1.0)
 		_:
@@ -14380,6 +18504,10 @@ func _apply_saved_action_bindings(saved_bindings: Variant) -> void:
 		_enforce_fixed_menu_close_binding()
 		return
 	var bindings := saved_bindings as Dictionary
+	var migrate_legacy_fog_keys := (
+		_saved_action_is_single_key(bindings, "spin_attack", KEY_F)
+		and _saved_action_is_single_key(bindings, "bracelet_power", KEY_B)
+	)
 	for action in REBINDABLE_ACTIONS:
 		if not bindings.has(String(action)):
 			continue
@@ -14396,7 +18524,22 @@ func _apply_saved_action_bindings(saved_bindings: Variant) -> void:
 			var defaults := _get_default_action_events(action)
 			for event in defaults:
 				InputMap.action_add_event(action, event)
+	if migrate_legacy_fog_keys:
+		for action in [&"spin_attack", &"bracelet_power"]:
+			InputMap.action_erase_events(action)
+			for event in _get_default_action_events(action):
+				InputMap.action_add_event(action, event)
 	_enforce_fixed_menu_close_binding()
+
+func _saved_action_is_single_key(bindings: Dictionary, action: String, key: Key) -> bool:
+	var entries: Variant = bindings.get(action, [])
+	if not (entries is Array) or (entries as Array).size() != 1:
+		return false
+	var encoded: Variant = (entries as Array)[0]
+	if not (encoded is Dictionary) or String((encoded as Dictionary).get("type", "")) != "key":
+		return false
+	var data := encoded as Dictionary
+	return int(data.get("physical_keycode", 0)) == int(key) or int(data.get("keycode", 0)) == int(key)
 
 func add_xp(amount: int) -> void:
 	if global.in_rimuru_trial:
@@ -14786,6 +18929,7 @@ func _refresh_skill_derived_stats() -> void:
 		current_defense = mini(TURKEY_PET_CAMOUFLAGE_DEFENSE_CAP, current_defense + _get_active_turkey_pet_camouflage_defense_bonus())
 	current_attack = _clamp_positive_combat_int(float(current_attack) * (1.0 + fox_attack_ratio), 1)
 	current_attack = _clamp_positive_combat_int(float(current_attack) * (1.0 + deer_attack_ratio + deer_last_stand_attack_ratio), 1)
+	current_attack = _clamp_positive_combat_int(float(current_attack) * _get_karma_attack_multiplier(), 1)
 	crit_bonus_multiplier *= (1.0 + fox_crit_damage_ratio)
 	if is_lore_awakening_active():
 		# Every further boss phase strengthens the awakening a little more.
@@ -14806,6 +18950,17 @@ func _refresh_skill_derived_stats() -> void:
 		current_speed = maxf(1.0, current_speed * _great_fog_stat_multiplier)
 		current_crit_chance = clampf(current_crit_chance * _great_fog_stat_multiplier, 0.0, 1.0)
 		current_intelligence = maxi(1, int(round(float(current_intelligence) * _great_fog_stat_multiplier)))
+	if creator_support_bonus_claimed:
+		# This is intentionally applied near the end so the reward truly boosts
+		# the player's complete built stat line, including dungeon and pet bonuses.
+		current_max_health = maxi(1, int(round(float(current_max_health) * CREATOR_SUPPORT_STAT_MULTIPLIER)))
+		current_attack = maxi(1, int(round(float(current_attack) * CREATOR_SUPPORT_STAT_MULTIPLIER)))
+		current_defense = maxi(0, int(round(float(current_defense) * CREATOR_SUPPORT_STAT_MULTIPLIER)))
+		current_true_defense = maxi(0, int(round(float(current_true_defense) * CREATOR_SUPPORT_STAT_MULTIPLIER)))
+		current_speed *= CREATOR_SUPPORT_STAT_MULTIPLIER
+		current_crit_chance = clampf(current_crit_chance * CREATOR_SUPPORT_STAT_MULTIPLIER, 0.0, 1.0)
+		current_intelligence = maxi(1, int(round(float(current_intelligence) * CREATOR_SUPPORT_STAT_MULTIPLIER)))
+		crit_bonus_multiplier *= CREATOR_SUPPORT_STAT_MULTIPLIER
 
 	var hp_ratio := clampf(float(previous_health) / float(previous_max), 0.0, 1.0)
 	current_health = clampi(int(round(float(current_max_health) * hp_ratio)), 1, current_max_health)
@@ -14877,9 +19032,21 @@ func _get_speed_dash_bonus() -> float:
 func _get_crit_dash_bonus() -> float:
 	return min(0.8, float(_crit_dash_buffs_expiry.size()) * 0.25)
 
+func apply_unholy_relic_slow(duration_seconds: float) -> void:
+	if duration_seconds <= 0.0:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var previous_until := float(get_meta("unholy_relic_slow_until", 0.0))
+	if is_dashing and now >= previous_until:
+		dash_velocity *= 0.9
+	set_meta("unholy_relic_slow_until", maxf(previous_until, now + duration_seconds))
+
+func _get_unholy_relic_speed_multiplier() -> float:
+	return 0.9 if Time.get_ticks_msec() / 1000.0 < float(get_meta("unholy_relic_slow_until", 0.0)) else 1.0
+
 func _get_effective_speed() -> float:
 	var skill_bonus := float(speed_skill_level) * 0.01
-	return minf(PLAYER_MAX_SPEED, current_speed * (1.0 + skill_bonus + _get_speed_dash_bonus()))
+	return minf(PLAYER_MAX_SPEED, current_speed * (1.0 + skill_bonus + _get_speed_dash_bonus())) * _get_unholy_relic_speed_multiplier()
 
 func _get_effective_crit_chance() -> float:
 	var skill_bonus := float(crit_skill_level) * 0.01
@@ -14895,7 +19062,7 @@ func _get_effective_attack_speed_multiplier() -> float:
 	return 1.0 + (float(attack_speed_skill_level) * HYBRID_ATTACK_SPEED_BONUS_PER_LEVEL)
 
 func _get_effective_attack_cooldown() -> float:
-	var cooldown := 0.35 / _get_effective_attack_speed_multiplier()
+	var cooldown := (0.35 / _get_effective_attack_speed_multiplier()) * _get_active_ability_cooldown_multiplier()
 	if _is_class("healer"):
 		cooldown *= HEALER_ATTACK_COOLDOWN_MULTIPLIER
 	return maxf(0.08, cooldown)
@@ -14910,10 +19077,14 @@ func _get_effective_crit_bonus_multiplier() -> float:
 	return crit_bonus_multiplier
 
 func _get_effective_stamina_max() -> float:
-	return (STAMINA_MAX + (float(stamina_skill_level) * HYBRID_STAMINA_BONUS_PER_LEVEL)) * pow(1.10, float(high_level_rebirth_count))
+	var stamina_value := (STAMINA_MAX + (float(stamina_skill_level) * HYBRID_STAMINA_BONUS_PER_LEVEL)) * pow(1.10, float(high_level_rebirth_count))
+	return stamina_value * CREATOR_SUPPORT_STAT_MULTIPLIER if creator_support_bonus_claimed else stamina_value
 
 func _get_effective_regen_amount() -> int:
-	return maxi(1, int(round(float(REGEN_AMOUNT + (regeneration_skill_level * HYBRID_REGEN_PER_LEVEL)) * pow(1.10, float(high_level_rebirth_count)))))
+	var regen_value := float(REGEN_AMOUNT + (regeneration_skill_level * HYBRID_REGEN_PER_LEVEL)) * pow(1.10, float(high_level_rebirth_count))
+	if creator_support_bonus_claimed:
+		regen_value *= CREATOR_SUPPORT_STAT_MULTIPLIER
+	return maxi(1, int(round(regen_value)))
 
 func _get_core_intelligence_value() -> int:
 	if MAX_CORE_STAGE <= 0:
@@ -15411,7 +19582,7 @@ func _refresh_game_system_ui() -> void:
 		return
 	_refresh_game_system_tab_visibility()
 	if not _has_system_debug_item():
-		_game_system_coin_status.text = "The Necron Reliquary is sealed."
+		_game_system_coin_status.text = "Dungeon Coins: %d  •  Every cleared floor pays coins." % coins
 		if _game_system_meta_label != null:
 			_game_system_meta_label.text = ""
 		if _game_system_social_label != null:
@@ -15448,7 +19619,7 @@ func _refresh_game_system_ui() -> void:
 		for entry in _get_game_system_inventory_entries():
 			_game_system_inventory_list.add_item(entry)
 	if not global.has_selected_difficulty():
-		_game_system_coin_status.text = "Choose a difficulty to activate timed quests."
+		_game_system_coin_status.text = "Dungeon Coins: %d  •  Every cleared floor pays coins." % coins
 		_apply_active_quest_visuals("")
 		if _game_system_quest_title_label != null:
 			_game_system_quest_title_label.text = "No difficulty selected yet."
@@ -15474,7 +19645,7 @@ func _refresh_game_system_ui() -> void:
 				_game_system_stats_upgrade_button.text = "Better Stats Lv %d (%d SC)" % [_system_better_stats_level + 1, SYSTEM_BETTER_STATS_COST]
 				_game_system_stats_upgrade_button.disabled = _system_coins < SYSTEM_BETTER_STATS_COST
 		return
-	_game_system_coin_status.text = "Necron Seals: %d" % _system_coins
+	_game_system_coin_status.text = "Dungeon Coins: %d  •  Every cleared floor pays coins." % coins
 	if _system_active_quest.is_empty():
 		_apply_active_quest_visuals("")
 		if _game_system_quest_title_label != null:
@@ -15560,6 +19731,29 @@ func _on_system_claim_pressed() -> void:
 func _on_system_reroll_pressed() -> void:
 	if _feedback_label != null:
 		_feedback_label.text = "Speak to a friendly NPC to receive a new Volklore quest."
+
+func _on_premium_shop_offer_pressed(product_id: String) -> void:
+	var product_text := ""
+	match product_id:
+		"special_drop":
+			product_text = "Special Drop (%s) — Ultra 10%%, 4× same 40%%, 3× same 50%%" % SPECIAL_DROP_PRICE_TEXT
+		"auto_dungeon":
+			product_text = "Auto Dungeon (2,99 €)"
+		"double_xp":
+			product_text = "Double XP (1,99 €)"
+		"offline_1h":
+			product_text = "Offline Dungeon (1 hour)"
+		"offline_9h":
+			product_text = "Offline Dungeon 9 hours (0,99 €)"
+		"ad_free":
+			product_text = "Ad-Free (3,99 €)"
+		_:
+			product_text = "This offer"
+	var message := "%s needs its App Store Connect product before Apple checkout can open." % product_text
+	if _premium_shop_notice != null:
+		_premium_shop_notice.text = message
+	if _feedback_label != null:
+		_feedback_label.text = message
 
 func _on_system_buy_xp_pressed() -> void:
 	if _system_xp_overdrive_owned or _system_coins < SYSTEM_XP_OVERDRIVE_COST:
@@ -15696,7 +19890,10 @@ func _get_active_turkey_pet_mana_save_chance_for_level(level_value: int) -> floa
 	return TURKEY_PET_MANA_SAVE_CHANCE_AT_MAX * (float(clampi(level_value, 1, FOX_PET_LEVEL_MAX)) / float(FOX_PET_LEVEL_MAX))
 
 func _get_active_ability_cooldown_multiplier() -> float:
-	return 1.0 - _get_active_turkey_pet_cooldown_reduction()
+	var reduction := _get_active_turkey_pet_cooldown_reduction()
+	if humble_king_unlocked:
+		reduction += HUMBLE_KING_COOLDOWN_REDUCTION
+	return clampf(1.0 - reduction, 0.65, 1.0)
 
 func _trigger_turkey_pet_camouflage() -> void:
 	if _equipped_pet_id != TURKEY_PET_ID:
@@ -16996,4 +21193,9 @@ const INVENTORY_CONSUMABLE_SHOP_IDS := [
 	BIG_HEAL_POTION_ID,
 	WHEAT_ITEM_ID,
 	TURKEY_TAMER_ITEM_ID,
+	"bait_nebelmade",
+	"bait_krabbenstueck",
+	"bait_goldflocke",
+	"bait_seegras",
+	"bait_sternenstaub",
 ]

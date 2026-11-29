@@ -10,8 +10,13 @@ const MAX_RAIN_SPLASHES := 1000
 const RAIN_SPLASH_DURATION := 0.56
 
 const RAIN_INDIVIDUAL_TILESET := preload("res://art/weather/generated/rain_individual_tileset.png")
-const LIGHTNING_TILESET := preload("res://art/weather/generated/lightning_weather_tileset.png")
+const BIG_LIGHTNING_SHEET := preload("res://art/weather/imported/big_lightning.png")
 const FOG_TILESET := preload("res://art/weather/generated/fog_weather_tileset.png")
+const BIG_LIGHTNING_FRAME_REGIONS := [
+	Rect2(32.0, 0.0, 64.0, 110.0),
+	Rect2(150.0, 0.0, 112.0, 128.0),
+	Rect2(294.0, 0.0, 92.0, 128.0),
+]
 
 var _state: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
@@ -54,6 +59,13 @@ func _process(delta: float) -> void:
 
 func trigger_world_lightning_flash() -> void:
 	_world_strike_flash = 1.0
+	if _lightning_age < 0.0:
+		_lightning_position = Vector2(
+			_rng.randf_range(size.x * 0.18, size.x * 0.82),
+			_rng.randf_range(size.y * 0.38, size.y * 0.76)
+		)
+		_lightning_scale = _rng.randf_range(0.62, 0.86)
+		_lightning_age = 0.0
 
 func trigger_major_lightning_visual(screen_position: Vector2) -> void:
 	_lightning_position = screen_position
@@ -205,14 +217,17 @@ func _draw_individual_rain(viewport_size: Vector2, intensity: float, wind: float
 
 func _draw_lightning_tile(viewport_size: Vector2) -> void:
 	var progress := clampf(_lightning_age / LIGHTNING_ANIMATION_SECONDS, 0.0, 0.999)
-	var frame := clampi(floori(progress * float(ATLAS_FRAME_COUNT)), 0, ATLAS_FRAME_COUNT - 1)
-	var peak := 1.0 - clampf(absf(float(frame) - 10.0) / 2.5, 0.0, 1.0)
+	var sequence := [0, 1, 2, 1, 0]
+	var sequence_index := clampi(floori(progress * float(sequence.size())), 0, sequence.size() - 1)
+	var source: Rect2 = BIG_LIGHTNING_FRAME_REGIONS[int(sequence[sequence_index])]
+	var peak := sin(progress * PI)
 	if peak > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.48, 0.76, 1.0, peak * 0.34))
-	var sprite_size := Vector2(455.0, 455.0) * _lightning_scale
-	# The bottom of the atlas bolt lands exactly on the world impact point.
-	var destination := Rect2(_lightning_position - Vector2(sprite_size.x * 0.5, sprite_size.y), sprite_size)
-	_draw_tileset_frame(LIGHTNING_TILESET, frame, destination, Color.WHITE)
+		draw_rect(Rect2(Vector2.ZERO, viewport_size), Color(0.55, 0.80, 1.0, peak * 0.38))
+	var bolt_height := 300.0 * _lightning_scale
+	var bolt_size := Vector2(bolt_height * source.size.x / source.size.y, bolt_height)
+	# The bottom of the supplied bolt lands at the weather impact point.
+	var destination := Rect2(_lightning_position - Vector2(bolt_size.x * 0.5, bolt_size.y), bolt_size)
+	draw_texture_rect_region(BIG_LIGHTNING_SHEET, destination, source, Color(1.0, 1.0, 1.0, 0.70 + peak * 0.30), false, true)
 
 func _looping_frame(frames_per_second: float) -> int:
 	return floori(_time * frames_per_second) % ATLAS_FRAME_COUNT

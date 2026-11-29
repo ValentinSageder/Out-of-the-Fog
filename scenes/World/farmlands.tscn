@@ -21,7 +21,7 @@ y_sort_origin = 10
 position = Vector2(1700, 10)
 
 [node name="farmlands_camera" type="Camera2D" parent="ground/cliff/ysort/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 
 [node name="FromValleySpawn" type="Marker2D" parent="ground/cliff/ysort"]
 position = Vector2(1720, 8)

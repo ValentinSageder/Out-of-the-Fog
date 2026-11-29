@@ -23,8 +23,10 @@ const RIFT_SEA_SHADER_PATH := "res://shaders/rift_sea.gdshader"
 
 const TOWN_ID := "velmare"
 const MUSIC_PATHS: Array[String] = [
-	"res://music/gamble.mp3",
-	"res://music/path_1.mp3",
+	"res://music/song_against_the_fog.wav",
+	"res://music/fern_von_hoffnung_weite.wav",
+	"res://music/fern_von_hoffnung_erinnerung.wav",
+	"res://music/hoffnung_und_freiheit_entfaltung.wav",
 ]
 const MUSIC_VOLUME_DB := -12.0
 

@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/opening_scene.gd" id="1_opening"]
+
+[node name="OpeningScene" type="Node3D"]
+script = ExtResource("1_opening")
+next_scene_path = "res://scenes/start_gate.tscn"
+game_title = "OUT OF THE FOG"
+subtitle = "A PROCEDURAL ODYSSEY"
+intro_duration = 12.0

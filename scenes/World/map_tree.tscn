@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/animated_tree.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://art/MapItems/tree_frames.tres" id="2_back_frames"]
+[ext_resource type="SpriteFrames" path="res://art/MapItems/tree_roots_frames.tres" id="3_roots_frames"]
+
+[sub_resource type="RectangleShape2D" id="TreeCollision"]
+size = Vector2(10, 12)
+
+[node name="MapTree" type="StaticBody2D"]
+scale = Vector2(3, 3)
+y_sort_origin = 0
+script = ExtResource("1_script")
+
+[node name="Canopy" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -32)
+z_index = -1
+texture_filter = 1
+sprite_frames = ExtResource("2_back_frames")
+animation = &"stand"
+autoplay = "stand"
+
+[node name="Roots" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -32)
+z_index = 1
+texture_filter = 1
+sprite_frames = ExtResource("3_roots_frames")
+animation = &"stand"
+autoplay = "stand"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -8)
+shape = SubResource("TreeCollision")

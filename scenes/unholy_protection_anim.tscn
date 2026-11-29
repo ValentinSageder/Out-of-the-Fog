@@ -1,0 +1,45 @@
+[gd_scene load_steps=7 format=3 uid="uid://cttku8bpgwga4"]
+
+[ext_resource type="Texture2D" uid="uid://b44ymlp4bjbvk" path="res://art/unholy protection anim.png" id="1_afq1a"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qrfrs"]
+atlas = ExtResource("1_afq1a")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gycbx"]
+atlas = ExtResource("1_afq1a")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_stsk2"]
+atlas = ExtResource("1_afq1a")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v1248"]
+atlas = ExtResource("1_afq1a")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ryg1l"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qrfrs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gycbx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_stsk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v1248")
+}],
+"loop": true,
+"name": &"default",
+"speed": 9.0
+}]
+
+[node name="unholy_protection_anim" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_ryg1l")
+frame_progress = 0.35379815

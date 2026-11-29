@@ -1,6 +1,6 @@
 [gd_scene load_steps=20 format=4 uid="uid://kmwntnukg651"]
 
-[ext_resource type="Script" uid="uid://csy3kf1w2k0t4" path="res://scripts/path_1.gd" id="1_gy3jp"]
+[ext_resource type="Script" uid="uid://csy3kf1w2k0t4" path="res://scripts/world_transitions.gd" id="1_gy3jp"]
 [ext_resource type="PackedScene" path="res://scenes/World/dungeon_ground.tscn" id="2_o3xwl"]
 [ext_resource type="PackedScene" path="res://scenes/World/dungeon_cliff.tscn" id="3_dmbys"]
 [ext_resource type="PackedScene" path="res://scenes/World/dungeon_ysort.tscn" id="4_4pkos"]
@@ -70,7 +70,7 @@ collision_layer = 4
 
 [node name="Dungeon_1_camera" type="Camera2D" parent="ground/cliff/ysort/player"]
 position = Vector2(0, 1)
-zoom = Vector2(2, 2)
+zoom = Vector2(3, 3)
 limit_left = -253
 limit_top = -252
 limit_right = 469

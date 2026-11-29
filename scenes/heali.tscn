@@ -1,0 +1,87 @@
+[gd_scene load_steps=13 format=3 uid="uid://clhwmvwm231x7"]
+
+[ext_resource type="Texture2D" uid="uid://chvjkshvhneu5" path="res://art/heali.png" id="1_uffei"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yqe7l"]
+atlas = ExtResource("1_uffei")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0o6xo"]
+atlas = ExtResource("1_uffei")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dbww4"]
+atlas = ExtResource("1_uffei")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_27b1p"]
+atlas = ExtResource("1_uffei")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cstst"]
+atlas = ExtResource("1_uffei")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wj87i"]
+atlas = ExtResource("1_uffei")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_82p6a"]
+atlas = ExtResource("1_uffei")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sf0p2"]
+atlas = ExtResource("1_uffei")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kh76g"]
+atlas = ExtResource("1_uffei")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4vydb"]
+atlas = ExtResource("1_uffei")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_jcfgu"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yqe7l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0o6xo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dbww4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_27b1p")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cstst")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wj87i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_82p6a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sf0p2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kh76g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4vydb")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="heali" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_jcfgu")
+frame_progress = 0.2777683

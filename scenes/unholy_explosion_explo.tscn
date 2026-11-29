@@ -1,0 +1,46 @@
+[gd_scene load_steps=7 format=3 uid="uid://qe0c62i5euh5"]
+
+[ext_resource type="Texture2D" uid="uid://d1ojm7kyouil5" path="res://art/unholy explosion practical anim.png" id="1_afjgo"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3et17"]
+atlas = ExtResource("1_afjgo")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_naunk"]
+atlas = ExtResource("1_afjgo")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i65id"]
+atlas = ExtResource("1_afjgo")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iphqv"]
+atlas = ExtResource("1_afjgo")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_xggt0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3et17")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_naunk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i65id")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_iphqv")
+}],
+"loop": true,
+"name": &"explo_anim",
+"speed": 8.0
+}]
+
+[node name="unholy_explosion_explo" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_xggt0")
+animation = &"explo_anim"
+frame_progress = 0.9238457

@@ -25,7 +25,7 @@ func _ready() -> void:
 
 	var camera := Camera2D.new()
 	camera.position = Vector2(400, 280)
-	camera.zoom = Vector2(1.45, 1.45)
+	camera.zoom = Vector2(2.175, 2.175)
 	camera.enabled = true
 	add_child(camera)
 

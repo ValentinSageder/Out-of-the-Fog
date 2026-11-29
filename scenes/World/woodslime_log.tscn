@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/woodslime_log.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/World/permanent_log.tscn" id="2_log"]
+[ext_resource type="PackedScene" path="res://scenes/Enemies/woodslime.tscn" id="3_slime"]
+
+[node name="WoodslimeLog" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_script")
+
+[node name="PermanentLog" parent="." instance=ExtResource("2_log")]
+
+[node name="WoodSlime" parent="." instance=ExtResource("3_slime")]

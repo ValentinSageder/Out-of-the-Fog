@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="TileSet" path="res://art/tilesets/original_water_tileset.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/animated_water_layer.gd" id="2"]
+
+[node name="OriginalWater" type="TileMapLayer"]
+texture_filter = 1
+tile_set = ExtResource("1")
+script = ExtResource("2")

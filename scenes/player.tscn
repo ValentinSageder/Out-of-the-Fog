@@ -1,7 +1,7 @@
 [gd_scene load_steps=132 format=3 uid="uid://clffy0bmpakpl"]
 
 [ext_resource type="Script" uid="uid://dyovkb6c2nfhw" path="res://scripts/player.gd" id="1_onrkg"]
-[ext_resource type="Texture2D" uid="uid://bo73md5ism0m6" path="res://art/mystic_woods_free_2/sprites/characters/player.png" id="2_i3pqv"]
+[ext_resource type="Texture2D" uid="uid://c63oxorrx6hv1" path="res://art/player_redesign.png" id="2_i3pqv"]
 [ext_resource type="Texture2D" uid="uid://ts7b5hg4tj1n" path="res://art/mystic_woods_free_2/sprites/characters/Healer.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://b7j2qnpp01s1" path="res://art/mystic_woods_free_2/sprites/characters/Taro_sword.png" id="3_qlg0r"]
 [ext_resource type="Texture2D" uid="uid://velwt00uw4re" path="res://art/mystic_woods_free_2/sprites/characters/Healer_Produce.png" id="4_dqkch"]

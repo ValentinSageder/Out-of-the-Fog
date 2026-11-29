@@ -28,6 +28,7 @@ const GAME_DAY_SECONDS := 1200.0
 const MERCHANT_MAX_HP := 120
 const STUCK_SKIP_SECONDS := 3.5
 const RESCUE_POLL_INTERVAL := 0.5
+const MONSTER_RING_UNEASE_RADIUS := 170.0
 
 const STOCK_SETS := [
 	{"label": "Potions", "rows": [
@@ -202,7 +203,13 @@ func _physics_process(delta: float) -> void:
 		_poll_rescue()
 
 	var threat := _nearest_barbarian(FLEE_RADIUS)
-	if threat != null:
+	if _is_uneasy_near_ring_bearer():
+		var away_from_player := global_position - _player.global_position
+		if away_from_player.length_squared() < 0.01:
+			away_from_player = Vector2.RIGHT
+		velocity = away_from_player.normalized() * WALK_SPEED * FLEE_SPEED_MULTIPLIER
+		_facing = -away_from_player.normalized()
+	elif threat != null:
 		var away := global_position - threat.global_position
 		if away.length_squared() < 0.01:
 			away = Vector2.RIGHT.rotated(_rng.randf_range(0.0, TAU))
@@ -227,6 +234,11 @@ func _physics_process(delta: float) -> void:
 			_check_stuck(delta)
 	move_and_slide()
 	_update_animation()
+
+func _is_uneasy_near_ring_bearer() -> bool:
+	return _player != null and is_instance_valid(_player) \
+		and _player.has_method("makes_humans_uneasy") and bool(_player.call("makes_humans_uneasy")) \
+		and global_position.distance_to(_player.global_position) <= MONSTER_RING_UNEASE_RADIUS
 
 
 func _anchor_position(index: int) -> Vector2:

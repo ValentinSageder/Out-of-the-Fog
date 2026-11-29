@@ -1,11 +1,11 @@
 extends "res://scripts/enemy.gd"
 
-const BASE_SPECIAL_HEALTH := 480
-const BASE_SPECIAL_ATTACK := 32
+const BASE_SPECIAL_HEALTH := 110
+const BASE_SPECIAL_ATTACK := 13
 const SIZE_MULT_MIN := 1
-const SIZE_MULT_MAX := 4
+const SIZE_MULT_MAX := 2
 const DAMAGE_MULT_MIN := 1.0
-const DAMAGE_MULT_MAX := 3.0
+const DAMAGE_MULT_MAX := 1.25
 const PEACE_DURATION := 10.0
 const ATTACK_WINDOW_DURATION := 10.0
 const SPECIAL_XP_BASE := 20
@@ -16,6 +16,8 @@ var _phase_label: Label
 
 func _ready() -> void:
 	super._ready()
+	if not is_in_group("water_enemy"):
+		add_to_group("water_enemy")
 	var size_mult := _roll_size_multiplier()
 	var damage_mult := _damage_multiplier_from_size(size_mult)
 	base_max_health = int(round(float(BASE_SPECIAL_HEALTH) * size_mult))

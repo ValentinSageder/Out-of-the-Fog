@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const OUTDOOR_SCENE_MARKERS := ["/forrest.tscn", "/path_1.tscn", "/rift_(path_2).tscn"]
+const OUTDOOR_SCENE_MARKERS := ["/world.tscn", "/rift_(path_2).tscn"]
 const PIXEL_WEATHER_CANVAS := preload("res://scripts/pixel_weather_canvas.gd")
 const HEAT_HAZE_SHADER := preload("res://shaders/pixel_heat_haze.gdshader")
 const PIXEL_FOG_SHADER := preload("res://shaders/pixel_fog_atmosphere.gdshader")

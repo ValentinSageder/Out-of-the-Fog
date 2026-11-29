@@ -1,0 +1,39 @@
+{
+  "assets": [
+    {
+      "asset_id": "da5fafb7-c6a6-479c-a292-faf9d9cfc8d7",
+      "sha12": "2d8a11c1ff1a",
+      "label": "Original wheat atlas, 16px tiles",
+      "path": "art/tilesets/wheat_tile.png"
+    },
+    {
+      "asset_id": "339d1e35-9040-4368-b7df-dbec5173e384",
+      "sha12": "c0fa57d98d077",
+      "label": "Rejected atlas edit, retained only as source history",
+      "path": "art/tilesets/wheat_spritecook_source.png"
+    },
+    {
+      "asset_id": "b4c02681-aaab-4c05-9889-a73f139aa7cd",
+      "sha12": "bd1a80d71cb0",
+      "label": "SpriteCook four isolated wheat plants, source for pixel retouch",
+      "path": "art/tilesets/wheat_plants_spritecook_source.png"
+    }
+  ],
+  "derived_files": [
+    {
+      "source_asset_id": "b4c02681-aaab-4c05-9889-a73f139aa7cd",
+      "sha12": "1a6db1f7e9b3",
+      "path": "art/tilesets/wheat_tile_spritecook.png",
+      "label": "Pixel-retouched wheat, complete stems rooted on original soil, 16px tiles",
+      "build_script": "tools/build_wheat_plants.gd"
+    },
+    {
+      "source_asset_id": "b4c02681-aaab-4c05-9889-a73f139aa7cd",
+      "sha12": "17e08051b867",
+      "path": "art/tilesets/wheat_plants_16.png",
+      "label": "Four 16x16 plant sprites redrawn at pixel level from SpriteCook proposal",
+      "build_script": "tools/build_wheat_plants.gd"
+    }
+  ],
+  "pending_jobs": []
+}

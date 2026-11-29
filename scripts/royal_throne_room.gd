@@ -115,6 +115,7 @@ func _on_great_fog_defeated(_victim: Node, _killer: Node) -> void:
 	_player.call("end_great_fog_split", true)
 	global.great_fog_defeated = true
 	global.save_to_disk()
+	global.unlock_achievement("fogbreaker")
 	var final_mist := create_tween()
 	final_mist.tween_property(_fog_overlay, "fog_amount", 1.0, 0.7)
 	await final_mist.finished

@@ -13,11 +13,15 @@ const SCARLET_CLONE_SCRIPT := preload("res://scripts/taro_scarlet_clone.gd")
 const SCARLET_LASER_SCRIPT := preload("res://scripts/taro_scarlet_laser.gd")
 const SCARLET_PORTAL_SCRIPT := preload("res://scripts/taro_scarlet_portal.gd")
 const SCARLET_ATLAS := preload("res://scripts/scarlet_taro_atlas.gd")
+const BOSS_SFX := preload("res://scripts/boss_sfx.gd")
+const TARO_PRIMARY_ATTACK_SFX := preload("res://music/sfx/taro_attack.wav")
+const BOSS_AOE_SFX := preload("res://music/sfx/boss_aoe_cast.wav")
+const TARO_CIRCLE_SPAWN_SFX := preload("res://music/sfx/taro_circle_spawn.wav")
 const TARO_CIRCLE_RUNES_ATLAS: Texture2D = preload("res://art/Taro/generated/taro_circle_runes_atlas.png")
 const TARO_CIRCLE_RUNE_CELL_SIZE := Vector2(724.0, 724.0)
 const SLAYER_MINIBOSS_SCENE := preload("res://scenes/Enemies/slime_slayer_miniboss.tscn")
 const SPECIAL_SLIME_SCENE := preload("res://scenes/Enemies/slime1_craftpix.tscn")
-const TARO_SCENE := preload("res://scenes/World/Taro.tscn")
+const TARO_SCENE_PATH := "res://scenes/World/Taro.tscn"
 const SCARLET_CLONE_COUNT := 20
 const SCARLET_PHASE_THREE_HEALTH_RATIO := 0.33
 
@@ -36,6 +40,13 @@ const SCARLET_PHASE_THREE_HEALTH_RATIO := 0.33
 @export var stuck_frame_threshold: int = 14
 @export_range(0.0, 1.0, 0.01) var combo_stun_chance: float = 0.28
 @export var combo_stun_duration: float = 2.0
+
+@export_group("Grave Pursuit")
+@export var grave_rush_trigger_distance: float = 150.0
+@export var grave_rush_charge_time: float = 1.8
+@export var grave_rush_duration: float = 0.34
+@export var grave_rush_speed: float = 310.0
+@export var blood_pressure_reset_time: float = 3.0
 
 @export_group("Fight Ring")
 @export var ring_radius: float = 44.0
@@ -100,7 +111,15 @@ var _enrage_started: bool = false
 var _enrage_elapsed: float = 0.0
 var _enrage_black_start: int = 10
 var _enrage_red_start: int = 10
+var _grave_rush_charge: float = 0.0
+var _grave_rush_time: float = 0.0
+var _grave_rush_direction: Vector2 = Vector2.ZERO
+var _blood_pressure_stacks: int = 0
+var _blood_pressure_elapsed: float = 0.0
 var _initialized: bool = false
+var dungeon_challenge_floor: int = 0
+var dungeon_challenge_rank: int = 0
+var _dungeon_challenge_scaled: bool = false
 var _eye_light_texture: Texture2D
 var _left_eye_light: PointLight2D
 var _right_eye_light: PointLight2D
@@ -116,6 +135,9 @@ var _scarlet_stun_elapsed := 0.0
 var _scarlet_clones: Array[Node2D] = []
 var _scarlet_summons: Array[Node2D] = []
 var _scarlet_rng := RandomNumberGenerator.new()
+var _boss_primary_sfx_player: AudioStreamPlayer
+var _boss_aoe_sfx_player: AudioStreamPlayer
+var _circle_spawn_sfx_player: AudioStreamPlayer
 
 func _ready() -> void:
 	if not is_in_group("damageable_enemy"):
@@ -134,6 +156,7 @@ func _ready() -> void:
 	xp_reward = 70
 	invulnerability_duration = 0.5
 	super._ready()
+	_setup_boss_sfx()
 	current_health = current_max_health
 	_combo_rng.randomize()
 	_zone_rng.randomize()
@@ -208,6 +231,15 @@ func set_taro_level(new_level: int, quest_summon: bool = false) -> void:
 		_apply_taro_level_scaling()
 		_configure_detection_radius()
 		_refresh_scarlet_endboss_appearance()
+
+
+func configure_dungeon_challenge(floor_value: int, challenge_rank: int) -> void:
+	dungeon_challenge_floor = maxi(0, floor_value)
+	dungeon_challenge_rank = maxi(0, challenge_rank)
+	_dungeon_challenge_scaled = false
+	set_meta("dungeon_taro_trial", dungeon_challenge_rank > 0)
+	if _initialized:
+		_apply_taro_level_scaling()
 
 func set_scarlet_endboss(enabled: bool = true) -> void:
 	is_scarlet_endboss = enabled
@@ -333,6 +365,10 @@ func _physics_process(delta: float) -> void:
 	var distance: float = to_player.length()
 	var direction := _get_world_path_direction(player.global_position, player)
 	var speed: float = (current_speed if phase == 1 else (current_speed + phase2_speed_bonus)) * _get_torch_speed_multiplier()
+	_update_blood_pressure(delta)
+	if _update_grave_rush(delta, direction, distance):
+		_move_npc_and_slide(player)
+		return
 
 	var did_ranged_attack := false
 	if distance <= ranged_attack_range and distance > attack_range * 1.25:
@@ -602,7 +638,10 @@ func _spawn_scarlet_slayer_miniboss() -> void:
 	_scarlet_summons.append(miniboss)
 
 func _spawn_scarlet_taro_slayer() -> void:
-	var slayer := TARO_SCENE.instantiate() as Node2D
+	var taro_scene := load(TARO_SCENE_PATH) as PackedScene
+	if taro_scene == null:
+		return
+	var slayer := taro_scene.instantiate() as Node2D
 	if slayer == null:
 		return
 	slayer.set("allow_scarlet_endboss", false)
@@ -900,14 +939,48 @@ func _try_attack(direction: Vector2) -> void:
 		return
 
 	is_attacking = true
-	var payload := make_damage_payload(player, 8 if phase == 2 else 0, 0.0)
+	var pressure_bonus := _blood_pressure_stacks * maxi(2, int(round(float(current_attack) * 0.08)))
+	var payload := make_damage_payload(player, (8 if phase == 2 else 0) + pressure_bonus, 0.0)
 	payload["base_damage"] = maxi(1, int(round(float(payload.get("base_damage", 1)) * _get_torch_damage_multiplier())))
 	player.take_damage(payload)
+	_blood_pressure_stacks = mini(5, _blood_pressure_stacks + 1)
+	_blood_pressure_elapsed = 0.0
 	_play_attack(direction)
 	_attack_timer.start()
 
 	_retaliation_unlocked = false
 	_safe_hit_consumed = false
+
+func _update_blood_pressure(delta: float) -> void:
+	if _blood_pressure_stacks <= 0:
+		return
+	_blood_pressure_elapsed += delta
+	if _blood_pressure_elapsed >= blood_pressure_reset_time:
+		_blood_pressure_stacks = 0
+		_blood_pressure_elapsed = 0.0
+
+func _update_grave_rush(delta: float, direction: Vector2, distance: float) -> bool:
+	if _grave_rush_time > 0.0:
+		_grave_rush_time = maxf(0.0, _grave_rush_time - delta)
+		velocity = _grave_rush_direction * grave_rush_speed * (1.18 if phase == 2 else 1.0)
+		_play_walk(_grave_rush_direction)
+		return true
+	if distance <= grave_rush_trigger_distance or direction == Vector2.ZERO:
+		_grave_rush_charge = maxf(0.0, _grave_rush_charge - delta * 2.0)
+		return false
+	_grave_rush_charge += delta
+	if _grave_rush_charge < grave_rush_charge_time:
+		return false
+	_grave_rush_charge = 0.0
+	_grave_rush_time = grave_rush_duration
+	_grave_rush_direction = direction.normalized()
+	_retaliation_unlocked = true
+	# The narrow fan warns the player and makes repeatedly kiting Taro costly.
+	for offset in [-0.16, 0.0, 0.16]:
+		_spawn_black_ray(_grave_rush_direction.rotated(offset))
+	velocity = _grave_rush_direction * grave_rush_speed
+	_play_attack(_grave_rush_direction)
+	return true
 
 func _try_ranged_attack(direction: Vector2) -> bool:
 	if player == null or not is_instance_valid(player):
@@ -1100,6 +1173,7 @@ func _try_spawn_black_holes() -> void:
 		return
 	if _black_hole_timer != null and not _black_hole_timer.is_stopped():
 		return
+	_play_circle_spawn_sfx(0.78)
 	if _is_night_mode():
 		_spawn_controlled_night_circle_wave(false)
 		return
@@ -1178,6 +1252,7 @@ func _try_spawn_red_circles() -> void:
 		return
 	if _red_circle_timer != null and not _red_circle_timer.is_stopped():
 		return
+	_play_circle_spawn_sfx(1.10)
 	if _is_night_mode():
 		_spawn_controlled_night_circle_wave(true)
 		return
@@ -1385,8 +1460,27 @@ func _apply_taro_level_scaling() -> void:
 		current_attack = maxi(1, int(round(float(current_attack) * lerpf(1.0, player_multiplier, 0.60))))
 		current_defense = maxi(0, int(round(float(current_defense) * lerpf(1.0, player_multiplier, 0.50))))
 		current_speed = maxf(32.0, current_speed * lerpf(1.0, player_multiplier, 0.18))
+	_dungeon_challenge_scaled = false
+	_apply_dungeon_challenge_scaling()
 	current_health = current_max_health
 	emit_signal("health_changed", current_health, current_max_health)
+
+
+func _apply_dungeon_challenge_scaling() -> void:
+	if _dungeon_challenge_scaled or dungeon_challenge_rank <= 0:
+		return
+	var rank_offset := float(dungeon_challenge_rank - 1)
+	var health_multiplier := 3.0 * pow(1.70, rank_offset)
+	var attack_multiplier := 1.55 * pow(1.32, rank_offset)
+	var defense_multiplier := 1.35 * pow(1.24, rank_offset)
+	var speed_multiplier := minf(1.48, 1.10 + rank_offset * 0.045)
+	current_max_health = _scale_combat_int(current_max_health, health_multiplier, 1)
+	current_attack = _scale_combat_int(current_attack, attack_multiplier, 1)
+	current_defense = _scale_combat_int(current_defense, defense_multiplier, 0)
+	current_speed = minf(185.0, current_speed * speed_multiplier)
+	xp_reward = _scale_combat_int(xp_reward, 1.5 + rank_offset * 0.25, 1)
+	combo_stun_chance = minf(0.82, combo_stun_chance + 0.04 + rank_offset * 0.015)
+	_dungeon_challenge_scaled = true
 
 func _get_player_scaling_source() -> Node:
 	if player != null and is_instance_valid(player):
@@ -1434,6 +1528,7 @@ func _play_walk(direction: Vector2) -> void:
 		_scarlet_armor_sprite.position.y = -9.0 + sin(Time.get_ticks_msec() * 0.018) * 0.7
 
 func _play_attack(direction: Vector2) -> void:
+	_play_boss_primary_sfx(1.02 if _is_scarlet_endboss() else 0.96)
 	if not has_node("AnimatedSprite2D"):
 		return
 	if abs(direction.x) > abs(direction.y):
@@ -1446,6 +1541,20 @@ func _play_attack(direction: Vector2) -> void:
 	_set_scarlet_armor_frame(4, 0, direction.x < 0.0)
 	if _is_scarlet_endboss() and scarlet_eye_attack_enabled and direction.length() > 0.001:
 		_spawn_scarlet_eye_attack(direction.normalized())
+
+func _setup_boss_sfx() -> void:
+	_boss_primary_sfx_player = BOSS_SFX.create_player(self, TARO_PRIMARY_ATTACK_SFX, "TaroPrimaryAttackSFX", -4.5)
+	_boss_aoe_sfx_player = BOSS_SFX.create_player(self, BOSS_AOE_SFX, "TaroAoeSFX", -7.0)
+	_circle_spawn_sfx_player = BOSS_SFX.create_player(self, TARO_CIRCLE_SPAWN_SFX, "TaroCircleSpawnSFX", -6.0)
+
+func _play_boss_primary_sfx(pitch: float = 1.0) -> void:
+	BOSS_SFX.play(_boss_primary_sfx_player, pitch, -4.5)
+
+func _play_boss_aoe_sfx(pitch: float = 1.0) -> void:
+	BOSS_SFX.play(_boss_aoe_sfx_player, pitch, -7.0)
+
+func _play_circle_spawn_sfx(pitch: float = 1.0) -> void:
+	BOSS_SFX.play(_circle_spawn_sfx_player, pitch, -6.0)
 
 func _spawn_scarlet_eye_attack(direction: Vector2) -> void:
 	var eye_attack := Node2D.new()
@@ -1473,12 +1582,15 @@ func _clear_runtime_abilities() -> void:
 	_red_circles.clear()
 
 func _on_died(killer: Node) -> void:
-	var coin_reward := 5 * int(pow(2.0, float(taro_level - 1)))
-	if killer != null and killer.has_method("add_coins"):
-		killer.add_coins(coin_reward)
+	var is_prime_summon := bool(get_meta("prime_taro_summon", false))
+	if not is_prime_summon:
+		var coin_reward := 5 * int(pow(2.0, float(taro_level - 1)))
+		if killer != null and killer.has_method("add_coins"):
+			killer.add_coins(coin_reward)
 	if bool(get_meta("rift_enemy", false)) and killer != null and killer.has_method("register_rift_enemy_kill"):
 		killer.call("register_rift_enemy_kill", self)
-	global.record_taro_defeat(taro_level)
+	if not is_prime_summon:
+		global.record_taro_defeat(taro_level)
 	_clear_runtime_abilities()
 	velocity = Vector2.ZERO
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("death"):

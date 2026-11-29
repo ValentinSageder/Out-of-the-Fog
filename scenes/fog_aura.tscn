@@ -1,0 +1,45 @@
+[gd_scene load_steps=7 format=3 uid="uid://b77l05vpa823e"]
+
+[ext_resource type="Texture2D" uid="uid://c5qe3hb4gwb7w" path="res://art/fog aura.png" id="1_i4khf"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7lcou"]
+atlas = ExtResource("1_i4khf")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h5012"]
+atlas = ExtResource("1_i4khf")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_igeum"]
+atlas = ExtResource("1_i4khf")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v5vmv"]
+atlas = ExtResource("1_i4khf")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_xjcv0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7lcou")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h5012")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_igeum")
+}, {
+	"duration": 1.0,
+	"texture": SubResource("AtlasTexture_v5vmv")
+}],
+"loop": true,
+"name": &"default",
+"speed": 7.0
+}]
+
+[node name="Fog aura" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_xjcv0")
+frame_progress = 0.22659841

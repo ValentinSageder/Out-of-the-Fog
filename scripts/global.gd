@@ -1,16 +1,23 @@
 extends Node
 
+signal achievement_unlocked(achievement_id: String)
+signal achievement_progress_changed
+
+const ACHIEVEMENT_CATALOG := preload("res://scripts/achievement_catalog.gd")
+const MUSHROOM_CATALOG := preload("res://scripts/mushroom_catalog.gd")
+const ACHIEVEMENT_UI_SCRIPT := preload("res://scripts/achievement_ui.gd")
+
 const SAVE_PATH := "user://savegame.json"
 const DEFAULT_CLASS_ID := "berserk"
 const VALID_CLASSES := ["berserk", "healer", "mage", "tank"]
 const PLAYER_DESIGN_CLASSIC := "classic"
 const PLAYER_DESIGN_LORE := "lore"
+const DEFAULT_PLAYER_DESIGN := PLAYER_DESIGN_CLASSIC
 const VALID_PLAYER_DESIGNS := [PLAYER_DESIGN_CLASSIC, PLAYER_DESIGN_LORE]
 const DEFAULT_LOBBY_DIRECTORY_URL := "http://127.0.0.1:8787"
 const LOBBY_DIRECTORY_HEARTBEAT_SECONDS := 15.0
 const DEFAULT_LOCAL_LOBBY_ENTRY := "127.0.0.1:24567"
-const WARP_SCENE_FORREST := "res://scenes/World/forrest.tscn"
-const WARP_SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
+const WARP_SCENE_WORLD := "res://scenes/World/World.tscn"
 const WARP_SCENE_DUNGEON_1 := "res://scenes/dungeon_1.tscn"
 const WARP_SCENE_DUNGEON_1_ETAGE_X := "res://scenes/dungeon_1_etage_x.tscn"
 const WARP_SCENE_RIFT_PATH_2 := "res://scenes/World/rift_(path_2).tscn"
@@ -44,11 +51,16 @@ const RIFT_RUN_DURATION_SECONDS := 10 * 60
 const RIFT_REENTRY_COOLDOWN_SECONDS := 30 * 60
 const RIFT_REENTRY_BUY_COSTS := [50, 500, 5000]
 const RIFT_DEBUG_GAMERTAG := "ValiWahlfish"
+const DUNGEON_REBIRTH_FLOOR := 60
+const FREE_DUNGEON_WARP_STARTING_MAX_FLOOR := 60
 const FOGGY_VALLEY_NAME := "Foggy Valley"
 const FOGGY_COAST_NAME := "Foggy Coast"
 const FOGGY_FARMLANDS_NAME := "Foggy Farmlands"
 const FOGGY_REALM_NAME := "the Foggy"
 const FAST_TRAVEL_FX_SCRIPT := preload("res://scripts/fast_travel_fx.gd")
+const TRANSITION_LOAD_SYMBOLS := preload("res://art/ui/load_symbol.png")
+const TRANSITION_LOAD_SYMBOL_FRAME_SIZE := Vector2(32.0, 32.0)
+const TRANSITION_LOAD_SYMBOL_FRAME_COUNT := 4
 const VALID_DAY_CYCLE_MODES := [
 	DAY_CYCLE_MODE_AUTO,
 	DAY_CYCLE_MODE_DAY,
@@ -74,50 +86,25 @@ const UI_CLICK_SOUND_PATHS: Array[String] = [
 	"res://music/button_click.mp3",
 	"res://music/ButtonClick.mp3"
 ]
+const ACHIEVEMENT_UNLOCK_SOUND := preload("res://music/sfx/achievement_unlocked.wav")
 const WARP_BLOCKED_SCENES := {
 	"res://scenes/World/rimuru_trial.tscn": true,
 	"res://scenes/World/rimuru.tscn": true,
 }
 const WARP_SCENES: Array[Dictionary] = [
 	{
-		"id": "forrest",
-		"name": "Forrest",
-		"path": WARP_SCENE_FORREST,
+		"id": "dungeon_1",
+		"name": "Dungeon 1 Entrance",
+		"path": WARP_SCENE_DUNGEON_1,
 		"min_level": 1,
 		"needs_rimuru_phase3": false,
-	},
-	{
-		"id": "path_1",
-		"name": FOGGY_VALLEY_NAME,
-		"path": WARP_SCENE_PATH_1,
-		"min_level": 4,
-		"needs_rimuru_phase3": true,
-	},
-	{
-		"id": "dungeon_1",
-		"name": "Dungeon 1",
-		"path": WARP_SCENE_DUNGEON_1,
-		"min_level": 4,
-		"needs_rimuru_phase3": true,
-	},
-	{
-		"id": "farmlands",
-		"name": FOGGY_FARMLANDS_NAME,
-		"path": WARP_SCENE_FARMLANDS,
-		"min_level": 4,
-		"needs_rimuru_phase3": true,
-	},
-	{
-		"id": "hohenfels",
-		"name": "Hohenfels",
-		"path": "res://scenes/World/hohenfels.tscn",
-		"min_level": 4,
-		"needs_rimuru_phase3": true,
 	},
 ]
 
 var player_current_attack = false
 var player_state: Dictionary = {}
+var unlocked_achievements: Dictionary = {}
+var achievement_mushroom_counts: Dictionary = {}
 var rimuru_phase3_defeated: bool = false
 var rimuru_trial_completed: bool = false
 var in_rimuru_trial: bool = false
@@ -126,6 +113,16 @@ var tutorial_level4_shown: bool = false
 var tutorial_rimuru_shown: bool = false
 var tutorial_path1_shown: bool = false
 var tutorial_slime_killed: bool = false
+var tutorial_electro_slime_shown: bool = false
+var tutorial_electro_slime_pending: bool = false
+var tutorial_core_mechanics_shown: bool = false
+## Separate migration flag so players who already saw the old one-line intro
+## receive the screenshot walkthrough once after this update.
+var tutorial_screenshot_intro_shown: bool = false
+var tutorial_boss_phases_shown: bool = false
+var tutorial_boss_phases_pending: bool = false
+var environment_tutorial_shown: bool = false
+var tutorial_mobile_controls_shown: bool = false
 var gail_tutorial_stage: int = 0
 var gail_intro_complete: bool = false
 var cave_lantern_lit: bool = false
@@ -145,7 +142,9 @@ var special_gamertag_unlocked: bool = false
 var lore_npc_states: Dictionary = {}
 var town_states: Dictionary = {}
 var class_id: String = DEFAULT_CLASS_ID
-var player_design_mode: String = PLAYER_DESIGN_CLASSIC
+var player_design_mode: String = DEFAULT_PLAYER_DESIGN
+var player_redesign_migration_complete: bool = false
+var player_sprite_sheet_redesign_complete: bool = false
 var day_cycle_mode: String = DAY_CYCLE_MODE_AUTO
 var weather_override: String = ""
 var game_difficulty: String = GAME_DIFFICULTY_EASY
@@ -161,6 +160,9 @@ var lobby_directory_url_override: String = ""
 var visited_scene_paths: Array[String] = []
 var dungeon1_etage_floor: int = 1
 var dungeon1_highest_etage_floor: int = 1
+var dungeon_rebirth_count: int = 0
+var dungeon_rebirth_ready: bool = false
+var floor60_slayer_active: bool = false
 var rift_session_end_unix: int = 0
 var rift_time_remaining_seconds: float = float(RIFT_RUN_DURATION_SECONDS)
 var rift_session_active: bool = false
@@ -175,9 +177,13 @@ var total_play_time_seconds: int = 0
 var _music_player: AudioStreamPlayer
 var _current_music_path: String = ""
 var _music_base_volume_db: float = -12.0
+var _pending_background_music_path: String = ""
+var _pending_background_music_stream: AudioStream
+var _background_music_transition_active: bool = false
 var _ui_click_player: AudioStreamPlayer
 var _ui_click_stream: AudioStream
 var _last_ui_click_time_sec: float = -10.0
+var _achievement_sound_player: AudioStreamPlayer
 var _encounter_music_player: AudioStreamPlayer
 var _encounter_music_path: String = ""
 var _encounter_music_request_key: String = ""
@@ -186,11 +192,24 @@ var _encounter_music_duck_db: float = 7.5
 var _encounter_music_mix_target: float = 0.0
 var _encounter_music_mix_current: float = 0.0
 var _clear_encounter_music_when_silent: bool = false
+var _encounter_music_transition_active: bool = false
+var _menu_music_player: AudioStreamPlayer
+var _menu_music_path: String = ""
+var _menu_music_request_key: String = ""
+var _menu_music_volume_db: float = -20.0
+var _menu_music_duck_db: float = 9.0
+var _pending_menu_music_path: String = ""
+var _pending_menu_music_stream: AudioStream
+var _menu_music_tween: Tween
 var _music_tween: Tween
+var _special_sound_duck_until_sec: float = 0.0
+var _special_sound_duck_db: float = 10.0
 var _transition_layer: CanvasLayer
 var _fast_travel_in_progress := false
 var _transition_rect: ColorRect
 var _transition_label: Label
+var _transition_symbol: TextureRect
+var _transition_symbol_frames: Array[AtlasTexture] = []
 var _transition_timer: Timer
 var _transition_clear_timer: Timer
 var _transition_dots_timer: Timer
@@ -201,11 +220,10 @@ var _transition_dot_count: int = 0
 
 
 enum SceneType {
-	FORREST,
-	PATH_1
+	WORLD
 }
 
-var current_scene = SceneType.FORREST
+var current_scene = SceneType.WORLD
 var transition_scene = false
 var _lobby_directory_request: HTTPRequest
 var _lobby_directory_timer: Timer
@@ -216,23 +234,24 @@ var _advertised_lobby_name := ""
 var _advertised_lobby_join_url := ""
 
 
-var player_exit_path_1_posx = 0
-var player_exit_path_1_posy = 0
-
-var player_start_path_1_posx = 0
-var player_start_path_1_posy = 0
-
 var game_first_loadin = true
 
 func _ready() -> void:
+	_configure_desktop_window()
 	_setup_lobby_directory()
 	_setup_transition_overlay()
 	_setup_ui_audio()
 	load_from_disk()
+	var achievement_ui := ACHIEVEMENT_UI_SCRIPT.new()
+	achievement_ui.name = "AchievementUI"
+	add_child(achievement_ui)
 	_update_world_day_cycle(0.0)
 
 func _process(delta: float) -> void:
 	_update_encounter_music_mix(delta)
+	if _special_sound_duck_until_sec > 0.0 and Time.get_ticks_msec() / 1000.0 >= _special_sound_duck_until_sec:
+		_special_sound_duck_until_sec = 0.0
+		_apply_music_mix_now()
 	_update_world_day_cycle(delta)
 	if rift_session_active and rift_time_remaining_seconds > 0.0 and not is_rift_debug_mode():
 		rift_time_remaining_seconds = maxf(0.0, rift_time_remaining_seconds - delta)
@@ -244,6 +263,16 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event == null:
 		return
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
+		var toggle_fullscreen := key_event.pressed and not key_event.echo and (
+			key_event.keycode == KEY_F11
+			or (key_event.alt_pressed and key_event.keycode in [KEY_ENTER, KEY_KP_ENTER])
+		)
+		if toggle_fullscreen and not OS.has_feature("mobile"):
+			_toggle_desktop_fullscreen()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -251,6 +280,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_accept"):
 		_maybe_play_ui_click_for_accept()
+
+func _configure_desktop_window() -> void:
+	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_min_size(Vector2i(960, 540))
+
+func _toggle_desktop_fullscreen() -> void:
+	var fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
 
 func _setup_lobby_directory() -> void:
 	_lobby_directory_request = HTTPRequest.new()
@@ -293,6 +333,28 @@ func _setup_transition_overlay() -> void:
 	_transition_label.text = "Loading"
 	_transition_rect.add_child(_transition_label)
 
+	_transition_symbol = TextureRect.new()
+	_transition_symbol.anchor_left = 0.5
+	_transition_symbol.anchor_right = 0.5
+	_transition_symbol.anchor_top = 0.5
+	_transition_symbol.anchor_bottom = 0.5
+	_transition_symbol.offset_left = -32.0
+	_transition_symbol.offset_right = 32.0
+	_transition_symbol.offset_top = 34.0
+	_transition_symbol.offset_bottom = 98.0
+	_transition_symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_transition_symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_transition_symbol.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_transition_symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_transition_symbol.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_transition_rect.add_child(_transition_symbol)
+	for frame_index in range(TRANSITION_LOAD_SYMBOL_FRAME_COUNT):
+		var frame := AtlasTexture.new()
+		frame.atlas = TRANSITION_LOAD_SYMBOLS
+		frame.region = Rect2(Vector2(float(frame_index) * TRANSITION_LOAD_SYMBOL_FRAME_SIZE.x, 0.0), TRANSITION_LOAD_SYMBOL_FRAME_SIZE)
+		_transition_symbol_frames.append(frame)
+	_set_transition_symbol_frame(0)
+
 	_transition_timer = Timer.new()
 	_transition_timer.one_shot = true
 	_transition_timer.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -318,8 +380,16 @@ func _setup_ui_audio() -> void:
 	_ui_click_player.name = "UIClickPlayer"
 	_ui_click_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ui_click_player.stream = _ui_click_stream
-	_ui_click_player.volume_db = -10.0
+	# Keep UI feedback clearly audible over dungeon music without overwhelming it.
+	_ui_click_player.volume_db = -5.0
 	add_child(_ui_click_player)
+	_achievement_sound_player = AudioStreamPlayer.new()
+	_achievement_sound_player.name = "AchievementUnlockSound"
+	_achievement_sound_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_achievement_sound_player.stream = ACHIEVEMENT_UNLOCK_SOUND
+	_achievement_sound_player.volume_db = -3.0
+	_achievement_sound_player.max_polyphony = 2
+	add_child(_achievement_sound_player)
 	var tree := get_tree()
 	if tree != null:
 		if not tree.node_added.is_connected(_on_tree_node_added):
@@ -410,6 +480,9 @@ func reset_all_progress() -> void:
 	stop_public_lobby_advertisement()
 	player_current_attack = false
 	player_state = {}
+	unlocked_achievements.clear()
+	achievement_mushroom_counts.clear()
+	achievement_progress_changed.emit()
 	rimuru_phase3_defeated = false
 	rimuru_trial_completed = false
 	in_rimuru_trial = false
@@ -418,6 +491,14 @@ func reset_all_progress() -> void:
 	tutorial_rimuru_shown = false
 	tutorial_path1_shown = false
 	tutorial_slime_killed = false
+	tutorial_electro_slime_shown = false
+	tutorial_electro_slime_pending = false
+	tutorial_core_mechanics_shown = false
+	tutorial_screenshot_intro_shown = false
+	tutorial_boss_phases_shown = false
+	tutorial_boss_phases_pending = false
+	environment_tutorial_shown = false
+	tutorial_mobile_controls_shown = false
 	gail_tutorial_stage = 0
 	gail_intro_complete = false
 	cave_lantern_lit = false
@@ -436,7 +517,9 @@ func reset_all_progress() -> void:
 	lore_npc_states.clear()
 	town_states.clear()
 	class_id = DEFAULT_CLASS_ID
-	player_design_mode = PLAYER_DESIGN_CLASSIC
+	player_design_mode = DEFAULT_PLAYER_DESIGN
+	player_redesign_migration_complete = true
+	player_sprite_sheet_redesign_complete = true
 	weather_override = ""
 	game_difficulty = GAME_DIFFICULTY_EASY
 	social_xp = 0
@@ -447,6 +530,9 @@ func reset_all_progress() -> void:
 	visited_scene_paths.clear()
 	dungeon1_etage_floor = 1
 	dungeon1_highest_etage_floor = 1
+	dungeon_rebirth_count = 0
+	dungeon_rebirth_ready = false
+	floor60_slayer_active = false
 	rift_session_end_unix = 0
 	rift_time_remaining_seconds = float(RIFT_RUN_DURATION_SECONDS)
 	rift_session_active = false
@@ -456,23 +542,15 @@ func reset_all_progress() -> void:
 	rift_weather_rolled = false
 	rift_weather_storm = false
 	total_play_time_seconds = 0
-	current_scene = SceneType.FORREST
+	current_scene = SceneType.WORLD
 	transition_scene = false
-	player_exit_path_1_posx = 0
-	player_exit_path_1_posy = 0
-	player_start_path_1_posx = 0
-	player_start_path_1_posy = 0
 	game_first_loadin = true
 	save_to_disk()
 
 func finish_changescenes() -> void:
 	if transition_scene == true:
 		transition_scene = false
-		match current_scene:
-			SceneType.FORREST:
-				current_scene = SceneType.PATH_1
-			SceneType.PATH_1:
-				current_scene = SceneType.FORREST
+		current_scene = SceneType.WORLD
 
 func save_player_state(state: Dictionary) -> void:
 	player_state = state.duplicate(true)
@@ -515,40 +593,44 @@ func set_game_difficulty(mode: String, should_save: bool = true) -> void:
 		save_to_disk()
 
 func get_enemy_health_multiplier() -> float:
+	var rebirth_multiplier := pow(1.45, float(dungeon_rebirth_count))
 	match game_difficulty:
 		GAME_DIFFICULTY_MEDIUM:
-			return 1.12
+			return 1.12 * rebirth_multiplier
 		GAME_DIFFICULTY_HARD:
-			return 1.42
+			return 1.42 * rebirth_multiplier
 		_:
-			return 1.0
+			return rebirth_multiplier
 
 func get_enemy_attack_multiplier() -> float:
+	var rebirth_multiplier := pow(1.28, float(dungeon_rebirth_count))
 	match game_difficulty:
 		GAME_DIFFICULTY_MEDIUM:
-			return 1.16
+			return 1.16 * rebirth_multiplier
 		GAME_DIFFICULTY_HARD:
-			return 1.58
+			return 1.58 * rebirth_multiplier
 		_:
-			return 1.0
+			return rebirth_multiplier
 
 func get_enemy_defense_multiplier() -> float:
+	var rebirth_multiplier := pow(1.18, float(dungeon_rebirth_count))
 	match game_difficulty:
 		GAME_DIFFICULTY_MEDIUM:
-			return 1.10
+			return 1.10 * rebirth_multiplier
 		GAME_DIFFICULTY_HARD:
-			return 1.32
+			return 1.32 * rebirth_multiplier
 		_:
-			return 1.0
+			return rebirth_multiplier
 
 func get_enemy_speed_multiplier() -> float:
+	var rebirth_multiplier := pow(1.035, float(dungeon_rebirth_count))
 	match game_difficulty:
 		GAME_DIFFICULTY_MEDIUM:
-			return 1.04
+			return 1.04 * rebirth_multiplier
 		GAME_DIFFICULTY_HARD:
-			return 1.10
+			return 1.10 * rebirth_multiplier
 		_:
-			return 1.0
+			return rebirth_multiplier
 
 func get_social_rank_index() -> int:
 	var best_index := 0
@@ -616,6 +698,8 @@ func set_world_night_factor(value: float) -> void:
 	world_night_factor = clampf(value, 0.0, 1.0)
 
 func get_active_night_factor() -> float:
+	if not is_environment_cycle_unlocked():
+		return 0.0
 	match day_cycle_mode:
 		DAY_CYCLE_MODE_DAY:
 			return 0.0
@@ -625,6 +709,12 @@ func get_active_night_factor() -> float:
 			return clampf(world_night_factor, 0.0, 1.0)
 
 func _update_world_day_cycle(delta: float) -> void:
+	if not is_environment_cycle_unlocked():
+		world_daylight_factor = 1.0
+		world_night_factor = 0.0
+		world_dawn_factor = 0.0
+		world_dusk_factor = 0.0
+		return
 	if day_cycle_mode == DAY_CYCLE_MODE_AUTO:
 		world_day_cycle_elapsed_seconds = fposmod(
 			world_day_cycle_elapsed_seconds + maxf(delta, 0.0),
@@ -637,6 +727,8 @@ func _update_world_day_cycle(delta: float) -> void:
 	world_dusk_factor = float(state.get("dusk", 0.0))
 
 func get_current_world_day_cycle_state() -> Dictionary:
+	if not is_environment_cycle_unlocked():
+		return {"daylight": 1.0, "night": 0.0, "dawn": 0.0, "dusk": 0.0}
 	match day_cycle_mode:
 		DAY_CYCLE_MODE_DAY:
 			return {"daylight": 1.0, "night": 0.0, "dawn": 0.0, "dusk": 0.0}
@@ -646,6 +738,8 @@ func get_current_world_day_cycle_state() -> Dictionary:
 			return get_world_day_cycle_state(world_day_cycle_elapsed_seconds)
 
 func get_world_clock_hour() -> float:
+	if not is_environment_cycle_unlocked():
+		return 12.0
 	match day_cycle_mode:
 		DAY_CYCLE_MODE_DAY:
 			return 12.0
@@ -656,6 +750,8 @@ func get_world_clock_hour() -> float:
 			return fposmod(10.0 + phase * 24.0, 24.0)
 
 func get_current_world_weather_state() -> Dictionary:
+	if not is_environment_cycle_unlocked():
+		return _get_weather_override_state(WEATHER_CLEAR)
 	if not weather_override.is_empty():
 		return _get_weather_override_state(weather_override)
 	var phase := fposmod(world_day_cycle_elapsed_seconds, WORLD_DAY_CYCLE_DURATION_SECONDS) / WORLD_DAY_CYCLE_DURATION_SECONDS
@@ -701,6 +797,9 @@ func get_current_world_weather_state() -> Dictionary:
 		"heat": heatwave,
 		"windy": windy,
 	}
+
+func is_environment_cycle_unlocked() -> bool:
+	return dungeon_rebirth_count >= 1
 
 func _get_weather_override_state(weather_type: String) -> Dictionary:
 	match weather_type:
@@ -774,6 +873,8 @@ func get_world_day_cycle_state(elapsed_seconds: float, cycle_duration: float = W
 func _serialize_state() -> Dictionary:
 	return {
 		"player_state": player_state,
+		"unlocked_achievements": unlocked_achievements,
+		"achievement_mushroom_counts": achievement_mushroom_counts,
 		"rimuru_phase3_defeated": rimuru_phase3_defeated,
 		"rimuru_trial_completed": rimuru_trial_completed,
 		"in_rimuru_trial": in_rimuru_trial,
@@ -782,6 +883,12 @@ func _serialize_state() -> Dictionary:
 		"tutorial_rimuru_shown": tutorial_rimuru_shown,
 		"tutorial_path1_shown": tutorial_path1_shown,
 		"tutorial_slime_killed": tutorial_slime_killed,
+		"tutorial_electro_slime_shown": tutorial_electro_slime_shown,
+		"tutorial_core_mechanics_shown": tutorial_core_mechanics_shown,
+		"tutorial_screenshot_intro_shown": tutorial_screenshot_intro_shown,
+		"tutorial_boss_phases_shown": tutorial_boss_phases_shown,
+		"environment_tutorial_shown": environment_tutorial_shown,
+		"tutorial_mobile_controls_shown": tutorial_mobile_controls_shown,
 		"gail_tutorial_stage": gail_tutorial_stage,
 		"gail_intro_complete": gail_intro_complete,
 		"cave_lantern_lit": cave_lantern_lit,
@@ -801,6 +908,8 @@ func _serialize_state() -> Dictionary:
 		"town_states": town_states,
 		"class_id": class_id,
 		"player_design_mode": player_design_mode,
+		"player_redesign_migration_complete": player_redesign_migration_complete,
+		"player_sprite_sheet_redesign_complete": player_sprite_sheet_redesign_complete,
 		"day_cycle_mode": day_cycle_mode,
 		"weather_override": weather_override,
 		"game_difficulty": game_difficulty,
@@ -811,6 +920,9 @@ func _serialize_state() -> Dictionary:
 		"visited_scene_paths": visited_scene_paths,
 		"dungeon1_etage_floor": dungeon1_etage_floor,
 		"dungeon1_highest_etage_floor": dungeon1_highest_etage_floor,
+		"dungeon_rebirth_count": dungeon_rebirth_count,
+		"dungeon_rebirth_ready": dungeon_rebirth_ready,
+		"floor60_slayer_active": floor60_slayer_active,
 		"rift_session_end_unix": rift_session_end_unix,
 		"rift_time_remaining_seconds": rift_time_remaining_seconds,
 		"rift_reentry_cooldown_end_unix": rift_reentry_cooldown_end_unix,
@@ -841,6 +953,21 @@ func load_from_disk() -> void:
 		player_state = (loaded_player_state as Dictionary).duplicate(true)
 	else:
 		player_state = {}
+	unlocked_achievements.clear()
+	var saved_achievements: Variant = state.get("unlocked_achievements", {})
+	if saved_achievements is Dictionary:
+		for achievement_id in (saved_achievements as Dictionary).keys():
+			var key := String(achievement_id)
+			if not ACHIEVEMENT_CATALOG.get_entry(key).is_empty() and bool(saved_achievements[achievement_id]):
+				unlocked_achievements[key] = true
+	achievement_mushroom_counts.clear()
+	var saved_mushrooms: Variant = state.get("achievement_mushroom_counts", {})
+	if saved_mushrooms is Dictionary:
+		for species in MUSHROOM_CATALOG.SPECIES:
+			var species_id := String(species.get("id", ""))
+			achievement_mushroom_counts[species_id] = clampi(int(saved_mushrooms.get(species_id, 0)), 0, 2)
+	if not state.has("achievement_mushroom_counts"):
+		_seed_mushroom_achievement_from_legacy_inventory()
 	rimuru_phase3_defeated = bool(state.get("rimuru_phase3_defeated", false))
 	rimuru_trial_completed = bool(state.get("rimuru_trial_completed", false))
 	in_rimuru_trial = bool(state.get("in_rimuru_trial", false))
@@ -849,6 +976,14 @@ func load_from_disk() -> void:
 	tutorial_rimuru_shown = bool(state.get("tutorial_rimuru_shown", false))
 	tutorial_path1_shown = bool(state.get("tutorial_path1_shown", false))
 	tutorial_slime_killed = bool(state.get("tutorial_slime_killed", false))
+	tutorial_electro_slime_shown = bool(state.get("tutorial_electro_slime_shown", false))
+	tutorial_electro_slime_pending = false
+	tutorial_core_mechanics_shown = bool(state.get("tutorial_core_mechanics_shown", false))
+	tutorial_screenshot_intro_shown = bool(state.get("tutorial_screenshot_intro_shown", false))
+	tutorial_boss_phases_shown = bool(state.get("tutorial_boss_phases_shown", false))
+	tutorial_boss_phases_pending = false
+	environment_tutorial_shown = bool(state.get("environment_tutorial_shown", false))
+	tutorial_mobile_controls_shown = bool(state.get("tutorial_mobile_controls_shown", false))
 	gail_tutorial_stage = clampi(int(state.get("gail_tutorial_stage", 0)), 0, 5)
 	gail_intro_complete = bool(state.get("gail_intro_complete", false))
 	cave_lantern_lit = bool(state.get("cave_lantern_lit", false))
@@ -879,7 +1014,19 @@ func load_from_disk() -> void:
 			if town_state is Dictionary:
 				town_states[String(town_id)] = (town_state as Dictionary).duplicate(true)
 	class_id = _sanitize_class(String(state.get("class_id", DEFAULT_CLASS_ID)))
-	player_design_mode = sanitize_player_design_mode(String(state.get("player_design_mode", PLAYER_DESIGN_CLASSIC)))
+	player_design_mode = sanitize_player_design_mode(String(state.get("player_design_mode", DEFAULT_PLAYER_DESIGN)))
+	player_redesign_migration_complete = bool(state.get("player_redesign_migration_complete", false))
+	player_sprite_sheet_redesign_complete = bool(state.get("player_sprite_sheet_redesign_complete", false))
+	# Existing saves used the old sprites by default. Switch them once to the
+	# supplied player sheet while preserving the class-design toggle for later choices.
+	if not player_redesign_migration_complete:
+		player_design_mode = PLAYER_DESIGN_CLASSIC
+		player_redesign_migration_complete = true
+		call_deferred("save_to_disk")
+	if not player_sprite_sheet_redesign_complete:
+		player_design_mode = PLAYER_DESIGN_CLASSIC
+		player_sprite_sheet_redesign_complete = true
+		call_deferred("save_to_disk")
 	day_cycle_mode = sanitize_day_cycle_mode(String(state.get("day_cycle_mode", DAY_CYCLE_MODE_AUTO)))
 	weather_override = sanitize_weather_override(String(state.get("weather_override", "")))
 	game_difficulty = sanitize_game_difficulty(String(state.get("game_difficulty", GAME_DIFFICULTY_EASY)))
@@ -908,6 +1055,10 @@ func load_from_disk() -> void:
 				visited_scene_paths.append(scene_path)
 	dungeon1_etage_floor = maxi(1, int(state.get("dungeon1_etage_floor", 1)))
 	dungeon1_highest_etage_floor = maxi(dungeon1_etage_floor, int(state.get("dungeon1_highest_etage_floor", dungeon1_etage_floor)))
+	dungeon_rebirth_count = maxi(0, int(state.get("dungeon_rebirth_count", 0)))
+	_backfill_achievements_from_progress()
+	dungeon_rebirth_ready = bool(state.get("dungeon_rebirth_ready", false))
+	floor60_slayer_active = bool(state.get("floor60_slayer_active", false))
 	var saved_rift_end := maxi(0, int(state.get("rift_session_end_unix", 0)))
 	if state.has("rift_time_remaining_seconds"):
 		rift_time_remaining_seconds = clampf(float(state.get("rift_time_remaining_seconds", RIFT_RUN_DURATION_SECONDS)), 0.0, float(RIFT_RUN_DURATION_SECONDS))
@@ -930,6 +1081,88 @@ func save_to_disk() -> void:
 	if file == null:
 		return
 	file.store_string(JSON.stringify(_serialize_state(), "\t"))
+
+func is_achievement_unlocked(achievement_id: String) -> bool:
+	return bool(unlocked_achievements.get(achievement_id, false))
+
+func get_mushroom_achievement_progress() -> int:
+	var total := 0
+	for species in MUSHROOM_CATALOG.SPECIES:
+		total += clampi(int(achievement_mushroom_counts.get(String(species.get("id", "")), 0)), 0, 2)
+	return total
+
+func unlock_achievement(achievement_id: String) -> void:
+	if ACHIEVEMENT_CATALOG.get_entry(achievement_id).is_empty() or is_achievement_unlocked(achievement_id):
+		return
+	unlocked_achievements[achievement_id] = true
+	save_to_disk()
+	achievement_progress_changed.emit()
+	_play_achievement_sound()
+	achievement_unlocked.emit(achievement_id)
+
+func _play_achievement_sound() -> void:
+	if _achievement_sound_player == null or not is_instance_valid(_achievement_sound_player) or _achievement_sound_player.stream == null:
+		return
+	_achievement_sound_player.stop()
+	_achievement_sound_player.pitch_scale = 1.0
+	_achievement_sound_player.play()
+	duck_music_for_special_sound(_achievement_sound_player.stream.get_length() + 0.12, 10.0)
+
+func duck_music_for_special_sound(duration_sec: float, duck_db: float = 10.0) -> void:
+	if duration_sec <= 0.0:
+		return
+	var now_sec := Time.get_ticks_msec() / 1000.0
+	_special_sound_duck_until_sec = maxf(_special_sound_duck_until_sec, now_sec + duration_sec)
+	_special_sound_duck_db = maxf(_special_sound_duck_db, duck_db)
+	_apply_music_mix_now()
+
+func record_mushroom_acquired(item_id: String, amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	var species_index := MUSHROOM_CATALOG.get_species_index(item_id)
+	if species_index < 0 or String(MUSHROOM_CATALOG.SPECIES[species_index].get("id", "")) != item_id:
+		return
+	var previous := clampi(int(achievement_mushroom_counts.get(item_id, 0)), 0, 2)
+	var current := mini(2, previous + amount)
+	if current == previous:
+		return
+	achievement_mushroom_counts[item_id] = current
+	if get_mushroom_achievement_progress() >= MUSHROOM_CATALOG.SPECIES.size() * 2:
+		unlock_achievement("surgical_precision")
+	else:
+		save_to_disk()
+		achievement_progress_changed.emit()
+
+func show_achievement_panel() -> void:
+	var achievement_ui := get_node_or_null("AchievementUI")
+	if achievement_ui != null and achievement_ui.has_method("show_panel"):
+		achievement_ui.call("show_panel")
+
+func _backfill_achievements_from_progress() -> void:
+	if slime_slayer_highest_defeated_tier > 0:
+		unlocked_achievements["dungeon_master"] = true
+	if great_fog_defeated:
+		unlocked_achievements["fogbreaker"] = true
+	if dungeon_rebirth_count > 0:
+		unlocked_achievements["reborn"] = true
+	if taro_highest_defeated_level >= 5:
+		unlocked_achievements["taro_conqueror"] = true
+	if get_mushroom_achievement_progress() >= MUSHROOM_CATALOG.SPECIES.size() * 2:
+		unlocked_achievements["surgical_precision"] = true
+
+func _seed_mushroom_achievement_from_legacy_inventory() -> void:
+	var inventory: Variant = player_state.get("inventory_items", [])
+	if not (inventory is Array):
+		return
+	for item_variant in (inventory as Array):
+		if not (item_variant is Dictionary):
+			continue
+		var item: Dictionary = item_variant
+		var item_id := String(item.get("id", ""))
+		var species_index := MUSHROOM_CATALOG.get_species_index(item_id)
+		if species_index < 0 or String(MUSHROOM_CATALOG.SPECIES[species_index].get("id", "")) != item_id:
+			continue
+		achievement_mushroom_counts[item_id] = mini(2, maxi(0, int(item.get("count", 0))))
 
 func add_play_time_seconds(seconds: int) -> void:
 	if seconds <= 0:
@@ -1060,7 +1293,7 @@ func set_profile(new_gamertag: String, new_class_id: String) -> void:
 
 func sanitize_player_design_mode(input_mode: String) -> String:
 	var normalized := input_mode.to_lower().strip_edges()
-	return normalized if VALID_PLAYER_DESIGNS.has(normalized) else PLAYER_DESIGN_CLASSIC
+	return normalized if VALID_PLAYER_DESIGNS.has(normalized) else DEFAULT_PLAYER_DESIGN
 
 func set_player_design_mode(new_mode: String) -> void:
 	player_design_mode = sanitize_player_design_mode(new_mode)
@@ -1229,24 +1462,48 @@ func play_background_music_candidates(paths: Array[String], volume_db: float = -
 		stop_background_music()
 		return
 	_ensure_music_player()
-	_stop_encounter_music_immediately()
-	_kill_music_tween()
+	clear_encounter_music()
 	_music_base_volume_db = volume_db
-	if _current_music_path == resolved_path and _music_player.playing and is_equal_approx(_music_player.volume_db, volume_db):
+	if _current_music_path == resolved_path and _music_player.playing:
 		_apply_music_mix_now()
 		return
-	_music_player.stop()
-	_music_player.stream = stream
-	if _pending_music_fade_in:
-		_music_player.volume_db = -36.0
+	_pending_background_music_path = resolved_path
+	_pending_background_music_stream = stream
+	if _pending_music_fade_in or _music_player.stream == null or not _music_player.playing:
+		_start_pending_background_music()
 	else:
-		_music_player.volume_db = volume_db
+		_fade_to_pending_background_music()
+
+func _fade_to_pending_background_music() -> void:
+	if _music_player == null or not is_instance_valid(_music_player):
+		return
+	_kill_music_tween()
+	_background_music_transition_active = true
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music_player, "volume_db", -40.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_music_tween.tween_callback(Callable(self, "_start_pending_background_music"))
+
+func _start_pending_background_music() -> void:
+	if _music_player == null or not is_instance_valid(_music_player) or _pending_background_music_stream == null:
+		_background_music_transition_active = false
+		return
+	_kill_music_tween()
+	_background_music_transition_active = true
+	_music_player.stop()
+	_music_player.stream = _pending_background_music_stream
+	_music_player.volume_db = -40.0
 	_music_player.play()
-	_current_music_path = resolved_path
-	if _pending_music_fade_in:
-		_music_tween = create_tween()
-		_music_tween.tween_property(_music_player, "volume_db", volume_db, 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_pending_music_fade_in = false
+	_current_music_path = _pending_background_music_path
+	_pending_background_music_path = ""
+	_pending_background_music_stream = null
+	_pending_music_fade_in = false
+	_music_tween = create_tween()
+	_music_tween.tween_property(_music_player, "volume_db", _get_background_music_target_volume(), 1.60).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_music_tween.finished.connect(_finish_background_music_transition, CONNECT_ONE_SHOT)
+
+func _finish_background_music_transition() -> void:
+	_background_music_transition_active = false
+	_music_tween = null
 	_apply_music_mix_now()
 
 func set_encounter_music_candidates(paths: Array[String], blend: float, volume_db: float = -7.0, duck_db: float = 7.5) -> void:
@@ -1271,7 +1528,6 @@ func set_encounter_music_candidates(paths: Array[String], blend: float, volume_d
 	_encounter_music_duck_db = duck_db
 	_encounter_music_mix_target = clampf(blend, 0.0, 1.0)
 	_clear_encounter_music_when_silent = false
-
 func clear_encounter_music(immediate: bool = false) -> void:
 	if immediate:
 		_stop_encounter_music_immediately()
@@ -1279,16 +1535,93 @@ func clear_encounter_music(immediate: bool = false) -> void:
 	_encounter_music_mix_target = 0.0
 	_clear_encounter_music_when_silent = true
 
+func set_menu_music_candidates(paths: Array[String], volume_db: float = -20.0, duck_db: float = 9.0) -> void:
+	if paths.is_empty():
+		clear_menu_music()
+		return
+	var request_key := "|".join(paths)
+	_ensure_menu_music_player()
+	if request_key != _menu_music_request_key or _menu_music_player.stream == null:
+		var resolved_path := _resolve_audio_stream_path(paths)
+		var stream := load(resolved_path) as AudioStream if not resolved_path.is_empty() else null
+		if stream == null:
+			clear_menu_music()
+			return
+		_pending_menu_music_path = resolved_path
+		_pending_menu_music_stream = stream
+		_menu_music_request_key = request_key
+	_menu_music_volume_db = volume_db
+	_menu_music_duck_db = duck_db
+	if _pending_menu_music_stream != null:
+		if _menu_music_player.playing and _menu_music_player.stream != null:
+			_fade_to_pending_menu_music()
+		else:
+			_start_pending_menu_music()
+	_apply_music_mix_now()
+
+func _fade_to_pending_menu_music() -> void:
+	_kill_menu_music_tween()
+	_menu_music_tween = create_tween()
+	_menu_music_tween.tween_property(_menu_music_player, "volume_db", -40.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_menu_music_tween.tween_callback(Callable(self, "_start_pending_menu_music"))
+
+func _start_pending_menu_music() -> void:
+	if _menu_music_player == null or not is_instance_valid(_menu_music_player) or _pending_menu_music_stream == null:
+		return
+	_kill_menu_music_tween()
+	_menu_music_player.stop()
+	_menu_music_player.stream = _pending_menu_music_stream
+	_menu_music_player.volume_db = -40.0
+	_menu_music_player.play()
+	_menu_music_path = _pending_menu_music_path
+	_pending_menu_music_path = ""
+	_pending_menu_music_stream = null
+	_menu_music_tween = create_tween()
+	_menu_music_tween.tween_property(_menu_music_player, "volume_db", _menu_music_volume_db, 1.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func clear_menu_music(immediate: bool = false) -> void:
+	_menu_music_request_key = ""
+	_menu_music_path = ""
+	_pending_menu_music_path = ""
+	_pending_menu_music_stream = null
+	if _menu_music_player != null and is_instance_valid(_menu_music_player) and _menu_music_player.playing and not immediate:
+		_kill_menu_music_tween()
+		_menu_music_tween = create_tween()
+		_menu_music_tween.tween_property(_menu_music_player, "volume_db", -40.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_menu_music_tween.tween_callback(Callable(self, "_stop_menu_music"))
+	elif _menu_music_player != null and is_instance_valid(_menu_music_player):
+		_stop_menu_music()
+	_apply_music_mix_now()
+
+func _stop_menu_music() -> void:
+	_kill_menu_music_tween()
+	if _menu_music_player != null and is_instance_valid(_menu_music_player):
+		_menu_music_player.stop()
+		_menu_music_player.stream = null
+	_apply_music_mix_now()
+
+func _kill_menu_music_tween() -> void:
+	if _menu_music_tween != null and is_instance_valid(_menu_music_tween):
+		_menu_music_tween.kill()
+	_menu_music_tween = null
+
 func _resolve_audio_stream_path(paths: Array[String]) -> String:
+	var available: Array[String] = []
 	for candidate in paths:
+		if not ResourceLoader.exists(candidate):
+			continue
 		var loaded := load(candidate)
 		if loaded is AudioStream:
-			return candidate
-	return ""
+			available.append(candidate)
+	return available.pick_random() if not available.is_empty() else ""
 
 func stop_background_music() -> void:
 	_kill_music_tween()
 	_stop_encounter_music_immediately()
+	clear_menu_music(true)
+	_background_music_transition_active = false
+	_pending_background_music_path = ""
+	_pending_background_music_stream = null
 	if _music_player != null and is_instance_valid(_music_player):
 		_music_player.stop()
 		_music_player.stream = null
@@ -1312,6 +1645,15 @@ func _ensure_encounter_music_player() -> void:
 	add_child(_encounter_music_player)
 	_encounter_music_player.finished.connect(_on_encounter_music_finished)
 
+func _ensure_menu_music_player() -> void:
+	if _menu_music_player != null and is_instance_valid(_menu_music_player):
+		return
+	_menu_music_player = AudioStreamPlayer.new()
+	_menu_music_player.name = "MenuMusic"
+	_menu_music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_menu_music_player)
+	_menu_music_player.finished.connect(_on_menu_music_finished)
+
 func _on_music_finished() -> void:
 	if _music_player == null or not is_instance_valid(_music_player):
 		return
@@ -1326,9 +1668,20 @@ func _on_encounter_music_finished() -> void:
 		return
 	_encounter_music_player.play()
 
-func transition_with_loading(target_scene_path: String, loading_text: String = "Loading", fade_out_sec: float = 0.65, hold_sec: float = 0.55) -> void:
-	if _transition_in_progress:
+func _on_menu_music_finished() -> void:
+	if _menu_music_player == null or not is_instance_valid(_menu_music_player):
 		return
+	if _menu_music_player.stream == null:
+		return
+	_menu_music_player.play()
+
+func transition_with_loading(target_scene_path: String, loading_text: String = "Loading", fade_out_sec: float = 1.25, hold_sec: float = 0.65) -> bool:
+	# Callers use this result to avoid marking the player as transitioning when
+	# a previous scene fade is still completing.
+	if _transition_in_progress:
+		return false
+	if target_scene_path.strip_edges().is_empty() or not ResourceLoader.exists(target_scene_path):
+		return false
 	_transition_in_progress = true
 	_pending_music_fade_in = true
 	_show_transition_overlay(loading_text)
@@ -1336,10 +1689,36 @@ func transition_with_loading(target_scene_path: String, loading_text: String = "
 	_transition_timer.stop()
 	_transition_timer.wait_time = maxf(0.05, fade_out_sec + hold_sec)
 	_transition_timer.timeout.connect(func() -> void:
-		get_tree().change_scene_to_file(target_scene_path)
+		var change_error := get_tree().change_scene_to_file(target_scene_path)
+		if change_error != OK:
+			_transition_in_progress = false
+			_transition_dots_timer.stop()
+			if _transition_rect != null:
+				_transition_rect.visible = false
+			return
 		_transition_clear_timer.start(0.82)
 	, CONNECT_ONE_SHOT)
 	_transition_timer.start()
+	return true
+
+func begin_threaded_loading(loading_text: String = "Loading") -> bool:
+	if _transition_in_progress:
+		return false
+	_transition_in_progress = true
+	_pending_music_fade_in = true
+	_transition_timer.stop()
+	_transition_clear_timer.stop()
+	_show_transition_overlay(loading_text)
+	_fade_out_music(0.25)
+	return true
+
+func finish_threaded_loading() -> void:
+	if _transition_in_progress:
+		_transition_clear_timer.start(0.55)
+
+func cancel_threaded_loading() -> void:
+	if _transition_in_progress:
+		_clear_transition_overlay()
 
 func start_fast_travel(target_scene_path: String) -> void:
 	if _fast_travel_in_progress or target_scene_path.strip_edges().is_empty():
@@ -1417,8 +1796,10 @@ func _fade_out_music(duration: float) -> void:
 	_music_tween = create_tween()
 	var tween_duration := maxf(0.05, duration)
 	if fade_background:
+		_background_music_transition_active = true
 		_music_tween.parallel().tween_property(_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	if fade_encounter:
+		_encounter_music_transition_active = true
 		_music_tween.parallel().tween_property(_encounter_music_player, "volume_db", -40.0, tween_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 
 func _kill_music_tween() -> void:
@@ -1436,9 +1817,11 @@ func _show_transition_overlay(text: String) -> void:
 	_transition_rect.visible = true
 	_transition_rect.color = Color(0.02, 0.03, 0.05, 0.0)
 	_transition_label.text = _transition_base_text
+	_set_transition_symbol_frame(0)
 	_transition_label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84, 0.0))
 	_transition_dots_timer.start()
 	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.parallel().tween_property(_transition_rect, "color:a", 0.92, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_method(_set_transition_text_alpha, 0.0, 1.0, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
@@ -1448,6 +1831,7 @@ func _clear_transition_overlay() -> void:
 		return
 	_transition_dots_timer.stop()
 	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.parallel().tween_property(_transition_rect, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_method(_set_transition_text_alpha, 1.0, 0.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.finished.connect(func() -> void:
@@ -1459,21 +1843,27 @@ func _clear_transition_overlay() -> void:
 	)
 
 func _advance_transition_dots() -> void:
-	if _transition_label == null:
-		return
 	_transition_dot_count = (_transition_dot_count + 1) % 4
-	_transition_label.text = _transition_base_text + ".".repeat(_transition_dot_count)
+	_set_transition_symbol_frame(_transition_dot_count)
+
+func _set_transition_symbol_frame(frame_index: int) -> void:
+	if _transition_symbol == null or _transition_symbol_frames.is_empty():
+		return
+	_transition_symbol.texture = _transition_symbol_frames[wrapi(frame_index, 0, _transition_symbol_frames.size())]
 
 func _set_transition_text_alpha(alpha: float) -> void:
 	if _transition_label == null:
 		return
-	_transition_label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84, clampf(alpha, 0.0, 1.0)))
+	var fade_alpha := clampf(alpha, 0.0, 1.0)
+	_transition_label.add_theme_color_override("font_color", Color(0.96, 0.94, 0.84, fade_alpha))
+	if _transition_symbol != null:
+		_transition_symbol.modulate = Color(1.0, 1.0, 1.0, fade_alpha)
 
 func _update_encounter_music_mix(delta: float) -> void:
 	if delta <= 0.0:
 		_apply_music_mix_now()
 		return
-	var mix_speed := clampf(delta * 4.8, 0.0, 1.0)
+	var mix_speed := clampf(delta * 1.25, 0.0, 1.0)
 	_encounter_music_mix_current = lerpf(_encounter_music_mix_current, _encounter_music_mix_target, mix_speed)
 	if absf(_encounter_music_mix_current - _encounter_music_mix_target) <= 0.01:
 		_encounter_music_mix_current = _encounter_music_mix_target
@@ -1483,13 +1873,18 @@ func _update_encounter_music_mix(delta: float) -> void:
 
 func _apply_music_mix_now() -> void:
 	var clamped_mix := clampf(_encounter_music_mix_current, 0.0, 1.0)
-	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null:
-		_music_player.volume_db = lerpf(_music_base_volume_db, _music_base_volume_db - _encounter_music_duck_db, clamped_mix)
+	var menu_duck := _menu_music_duck_db if _menu_music_player != null and is_instance_valid(_menu_music_player) and _menu_music_player.stream != null and _menu_music_player.playing else 0.0
+	var special_sound_duck := _get_special_sound_duck_db()
+	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null and not _background_music_transition_active:
+		_music_player.volume_db = _get_background_music_target_volume()
+	if _menu_music_player != null and is_instance_valid(_menu_music_player) and _menu_music_player.stream != null and not _menu_music_tween:
+		_menu_music_player.volume_db = _menu_music_volume_db - special_sound_duck
 	if _encounter_music_player == null or not is_instance_valid(_encounter_music_player):
 		return
 	if _encounter_music_player.stream == null:
 		return
-	_encounter_music_player.volume_db = lerpf(-40.0, _encounter_music_target_volume_db, clamped_mix)
+	if not _encounter_music_transition_active:
+		_encounter_music_player.volume_db = lerpf(-40.0, _encounter_music_target_volume_db, clamped_mix) - menu_duck - special_sound_duck
 	if clamped_mix > 0.01 and not _encounter_music_player.playing:
 		_encounter_music_player.play()
 
@@ -1497,13 +1892,25 @@ func _stop_encounter_music_immediately() -> void:
 	_encounter_music_mix_target = 0.0
 	_encounter_music_mix_current = 0.0
 	_clear_encounter_music_when_silent = false
+	_encounter_music_transition_active = false
 	_encounter_music_request_key = ""
 	_encounter_music_path = ""
 	if _encounter_music_player != null and is_instance_valid(_encounter_music_player):
 		_encounter_music_player.stop()
 		_encounter_music_player.stream = null
-	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null:
-		_music_player.volume_db = _music_base_volume_db
+	if _music_player != null and is_instance_valid(_music_player) and _music_player.stream != null and not _background_music_transition_active:
+		var menu_duck := _menu_music_duck_db if _menu_music_player != null and is_instance_valid(_menu_music_player) and _menu_music_player.stream != null and _menu_music_player.playing else 0.0
+		_music_player.volume_db = _music_base_volume_db - menu_duck - _get_special_sound_duck_db()
+
+func _get_background_music_target_volume() -> float:
+	var clamped_mix := clampf(_encounter_music_mix_current, 0.0, 1.0)
+	var menu_duck := _menu_music_duck_db if _menu_music_player != null and is_instance_valid(_menu_music_player) and _menu_music_player.stream != null and _menu_music_player.playing else 0.0
+	return lerpf(_music_base_volume_db, _music_base_volume_db - _encounter_music_duck_db, clamped_mix) - menu_duck - _get_special_sound_duck_db()
+
+func _get_special_sound_duck_db() -> float:
+	if _special_sound_duck_until_sec <= Time.get_ticks_msec() / 1000.0:
+		return 0.0
+	return _special_sound_duck_db
 
 func get_taro_slayer_xp_cost(level_value: int) -> int:
 	match level_value:
@@ -1549,6 +1956,8 @@ func can_unlock_slime_slayer_tier(tier_value: int) -> bool:
 
 func record_taro_defeat(level_value: int) -> void:
 	taro_highest_defeated_level = maxi(taro_highest_defeated_level, clampi(level_value, 1, 5))
+	if taro_highest_defeated_level >= 5:
+		unlock_achievement("taro_conqueror")
 
 func activate_taro_quest(level_value: int) -> void:
 	taro_active_quest_level = clampi(level_value, 1, 5)
@@ -1576,12 +1985,17 @@ func start_slime_slayer_run() -> int:
 func complete_slime_slayer_run(tier_value: int) -> void:
 	var clamped_tier := clampi(tier_value, 1, 6)
 	slime_slayer_highest_defeated_tier = maxi(slime_slayer_highest_defeated_tier, clamped_tier)
+	if floor60_slayer_active:
+		dungeon_rebirth_ready = true
+		floor60_slayer_active = false
 	slime_slayer_active_tier = 0
 	slime_slayer_in_progress = false
 	slime_slayer_pending_spawn = false
 	save_to_disk()
+	unlock_achievement("dungeon_master")
 
 func fail_slime_slayer_run() -> void:
+	floor60_slayer_active = false
 	slime_slayer_active_tier = 0
 	slime_slayer_in_progress = false
 	slime_slayer_pending_spawn = false
@@ -1605,7 +2019,7 @@ func mark_scene_visited(scene_path: String) -> void:
 
 func reset_warp_progress_after_rebirth() -> void:
 	visited_scene_paths.clear()
-	visited_scene_paths.append(WARP_SCENE_FORREST)
+	visited_scene_paths.append(WARP_SCENE_WORLD)
 	dungeon1_etage_floor = 1
 	dungeon1_highest_etage_floor = 1
 	rift_session_end_unix = 0
@@ -1617,6 +2031,41 @@ func reset_warp_progress_after_rebirth() -> void:
 	rift_weather_rolled = false
 	rift_weather_storm = false
 	save_to_disk()
+
+
+func is_floor60_rebirth_slayer_needed(floor_value: int) -> bool:
+	return floor_value == DUNGEON_REBIRTH_FLOOR and not dungeon_rebirth_ready and not floor60_slayer_active
+
+
+func arm_floor60_rebirth_slayer() -> bool:
+	if not is_floor60_rebirth_slayer_needed(dungeon1_etage_floor):
+		return false
+	floor60_slayer_active = true
+	slime_slayer_active_tier = 6
+	slime_slayer_pending_spawn = true
+	slime_slayer_in_progress = false
+	save_to_disk()
+	return true
+
+
+func can_perform_dungeon_rebirth() -> bool:
+	return dungeon_rebirth_ready and not floor60_slayer_active
+
+
+func complete_dungeon_rebirth() -> int:
+	if not can_perform_dungeon_rebirth():
+		return dungeon_rebirth_count
+	dungeon_rebirth_count += 1
+	dungeon_rebirth_ready = false
+	floor60_slayer_active = false
+	reset_warp_progress_after_rebirth()
+	save_to_disk()
+	unlock_achievement("reborn")
+	return dungeon_rebirth_count
+
+
+func get_boss_extra_phase_count() -> int:
+	return clampi(dungeon_rebirth_count, 0, 3)
 
 func has_visited_scene(scene_path: String) -> bool:
 	var cleaned := scene_path.strip_edges()
@@ -1643,25 +2092,16 @@ func get_warp_scene_entries() -> Array[Dictionary]:
 		if not ResourceLoader.exists(scene_path):
 			continue
 		result.append(entry.duplicate(true))
-	if ResourceLoader.exists(WARP_SCENE_DUNGEON_1_ETAGE_X):
-		var highest_floor: int = get_highest_cleared_dungeon1_floor()
+	var max_floor := maxi(FREE_DUNGEON_WARP_STARTING_MAX_FLOOR, dungeon1_highest_etage_floor)
+	for floor_value in range(1, max_floor + 1):
 		result.append({
-			"id": "dungeon_1_floor_highest",
-			"name": "Dungeon 1 - Highest Cleared (F%d)" % highest_floor,
+			"id": "dungeon_floor_%d" % floor_value,
+			"name": "Dungeon 1 — F%d" % floor_value,
 			"path": WARP_SCENE_DUNGEON_1_ETAGE_X,
-			"target_floor": highest_floor,
-			"min_level": 4,
-			"needs_rimuru_phase3": true,
+			"min_level": 1,
+			"needs_rimuru_phase3": false,
+			"target_floor": floor_value,
 		})
-		for floor_value in range(1, highest_floor + 1):
-			result.append({
-				"id": "dungeon_1_floor_%d" % floor_value,
-				"name": "Dungeon 1 - F%d" % floor_value,
-				"path": WARP_SCENE_DUNGEON_1_ETAGE_X,
-				"target_floor": floor_value,
-				"min_level": 4,
-				"needs_rimuru_phase3": true,
-			})
 	return result
 
 func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int = 0) -> Dictionary:
@@ -1679,8 +2119,8 @@ func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int 
 	var needs_rimuru := false
 	if cleaned == WARP_SCENE_DUNGEON_1_ETAGE_X:
 		entry_found = true
-		min_level = 4
-		needs_rimuru = true
+		min_level = 1
+		needs_rimuru = false
 	for entry in WARP_SCENES:
 		var entry_path := String(entry.get("path", ""))
 		if entry_path != cleaned:
@@ -1696,8 +2136,8 @@ func can_warp_to_scene(scene_path: String, player_level: int, target_floor: int 
 	if needs_rimuru and not rimuru_phase3_defeated:
 		return {"ok": false, "reason": "Defeat the Slime King (Phase 3/3) first."}
 	if cleaned == WARP_SCENE_DUNGEON_1_ETAGE_X and target_floor > 0:
-		if target_floor > get_highest_cleared_dungeon1_floor():
-			return {"ok": false, "reason": "This floor has not been unlocked yet."}
+		if target_floor > maxi(FREE_DUNGEON_WARP_STARTING_MAX_FLOOR, dungeon1_highest_etage_floor):
+			return {"ok": false, "reason": "This floor is outside the current dungeon warp range."}
 		if is_dungeon1_floor_progress_locked(target_floor):
 			return {"ok": false, "reason": "Defeat the Slime Slayer on this floor first."}
 	return {"ok": true, "reason": ""}
@@ -1710,7 +2150,7 @@ func record_dungeon1_floor_reached(floor_value: int) -> void:
 	save_to_disk()
 
 func set_dungeon1_active_floor(floor_value: int) -> void:
-	var max_floor: int = maxi(1, dungeon1_highest_etage_floor)
+	var max_floor: int = maxi(FREE_DUNGEON_WARP_STARTING_MAX_FLOOR, dungeon1_highest_etage_floor)
 	var target_floor := clampi(floor_value, 1, max_floor)
 	if is_dungeon1_floor_progress_locked(target_floor):
 		target_floor = dungeon1_etage_floor

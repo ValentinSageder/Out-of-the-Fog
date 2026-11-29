@@ -4,6 +4,9 @@ const BLUE_CORE_SCRIPT := preload("res://scripts/rimuru_blue_core.gd")
 const SCENE_TRANSITION_SCRIPT := preload("res://scripts/scene_transition.gd")
 const BOSS_ROOM_CIRCLE_VFX_SCRIPT := preload("res://scripts/boss_room_circle_vfx.gd")
 const DEVASTATION_BRACELET_TEXTURE := preload("res://art/Accessories/generated/bracelet_of_devastation_atlas.png")
+const BOSS_SFX := preload("res://scripts/boss_sfx.gd")
+const BOSS_PRIMARY_ATTACK_SFX := preload("res://music/sfx/boss_primary_attack.wav")
+const BOSS_AOE_SFX := preload("res://music/sfx/boss_aoe_cast.wav")
 
 @export_group("Phases")
 @export var phase2_attack_bonus: int = 10
@@ -85,6 +88,8 @@ var _minimap_blue_dot: ColorRect
 var _minimap_hazard_dots: Array[ColorRect] = []
 var _danger_arrow_holder: Node2D
 var _danger_arrow_poly: Polygon2D
+var _boss_primary_sfx_player: AudioStreamPlayer
+var _boss_aoe_sfx_player: AudioStreamPlayer
 
 func _ready() -> void:
 	if not is_in_group("damageable_enemy"):
@@ -113,6 +118,7 @@ func _ready() -> void:
 	ring_green_color = Color(0.12, 0.95, 0.18, 0.52)
 
 	super._ready()
+	_setup_boss_sfx()
 	_hazard_rng.randomize()
 	_setup_hazard_system()
 	_setup_boss_bar()
@@ -224,14 +230,14 @@ func _spawn_bracelet_reward_visual() -> void:
 
 func _run_transition_to_path_1() -> void:
 	if get_tree() == null or get_tree().root == null:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/World/World.tscn")
 		return
 	var transition := SCENE_TRANSITION_SCRIPT.new()
 	get_tree().root.add_child(transition)
 	if transition.has_method("start"):
-		transition.start("res://scenes/World/path_1.tscn")
+		transition.start("res://scenes/World/World.tscn")
 	else:
-		get_tree().change_scene_to_file.call_deferred("res://scenes/World/path_1.tscn")
+		get_tree().change_scene_to_file.call_deferred("res://scenes/World/World.tscn")
 
 func _fully_heal_player() -> void:
 	if player == null or not is_instance_valid(player):
@@ -381,6 +387,7 @@ func _spawn_hazard_wave() -> void:
 	_resolve_player_reference()
 	if player == null or not is_instance_valid(player):
 		return
+	_play_boss_aoe_sfx()
 	var player_center := player.global_position
 
 	for _i in range(maxi(0, hazard_player_spawn_count)):
@@ -523,6 +530,7 @@ func _try_attack() -> void:
 		return
 	if not player.has_method("take_damage"):
 		return
+	_play_boss_primary_sfx()
 
 	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.sprite_frames.has_animation("attack"):
 		$AnimatedSprite2D.play("attack")
@@ -540,6 +548,16 @@ func _try_attack() -> void:
 	else:
 		player.take_damage(make_damage_payload(player, 0, 0.0))
 	_attack_timer.start()
+
+func _setup_boss_sfx() -> void:
+	_boss_primary_sfx_player = BOSS_SFX.create_player(self, BOSS_PRIMARY_ATTACK_SFX, "RimuruPrimaryAttackSFX", -5.0)
+	_boss_aoe_sfx_player = BOSS_SFX.create_player(self, BOSS_AOE_SFX, "RimuruAoeSFX", -7.0)
+
+func _play_boss_primary_sfx() -> void:
+	BOSS_SFX.play(_boss_primary_sfx_player, 0.96 + float(_phase) * 0.03, -5.0)
+
+func _play_boss_aoe_sfx() -> void:
+	BOSS_SFX.play(_boss_aoe_sfx_player, 0.88 + float(_phase) * 0.05, -7.0)
 
 func _update_phase3_blue_goal(delta: float) -> void:
 	if _phase < 3 or not alive or _is_respawning:

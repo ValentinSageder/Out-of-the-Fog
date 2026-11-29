@@ -21,7 +21,7 @@ y_sort_origin = 10
 position = Vector2(0, 846)
 
 [node name="hohenfels_camera" type="Camera2D" parent="ground/cliff/ysort/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 
 [node name="SouthGateSpawn" type="Marker2D" parent="ground/cliff/ysort"]
 position = Vector2(0, 846)

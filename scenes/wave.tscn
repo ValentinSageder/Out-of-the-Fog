@@ -1,0 +1,52 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Texture2D" path="res://art/effects/wave.png" id="1_wave"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wave_1"]
+atlas = ExtResource("1_wave")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wave_2"]
+atlas = ExtResource("1_wave")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wave_3"]
+atlas = ExtResource("1_wave")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wave_4"]
+atlas = ExtResource("1_wave")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_wave"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wave_2")
+}],
+"loop": true,
+"name": &"default",
+"speed": 10.0
+}]
+
+[node name="Wave" type="Node2D"]
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+sprite_frames = SubResource("SpriteFrames_wave")
+autoplay = "default"

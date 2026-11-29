@@ -47,7 +47,7 @@ position = Vector2(132, 24)
 profile_id = "sadan"
 
 [node name="path1_camera2" type="Camera2D" parent="water/ground/cliff/ysort/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 
 [node name="forrest_transition_point" type="Area2D" parent="water/ground/cliff/ysort"]
 collision_mask = 4

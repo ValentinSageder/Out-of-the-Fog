@@ -1,0 +1,35 @@
+[gd_resource type="SpriteFrames" load_steps=11 format=3]
+
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_01.png" id="1_fallen"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_02.png" id="2_stand"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_03.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_04.png" id="4"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_05.png" id="5"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_06.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_07.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_08.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_09.png" id="9"]
+[ext_resource type="Texture2D" path="res://art/MapItems/tree_back_10.png" id="10"]
+
+[resource]
+animations = [{
+"frames": [{"duration": 1.0, "texture": ExtResource("2_stand")}],
+"loop": true,
+"name": &"stand",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("2_stand")}, {"duration": 1.0, "texture": ExtResource("3")}, {"duration": 1.0, "texture": ExtResource("4")}, {"duration": 1.0, "texture": ExtResource("5")}, {"duration": 1.0, "texture": ExtResource("6")}, {"duration": 1.0, "texture": ExtResource("7")}, {"duration": 1.0, "texture": ExtResource("8")}, {"duration": 1.0, "texture": ExtResource("9")}, {"duration": 1.0, "texture": ExtResource("10")}],
+"loop": false,
+"name": &"fall",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("1_fallen")}],
+"loop": true,
+"name": &"fallen",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": ExtResource("10")}, {"duration": 1.0, "texture": ExtResource("9")}, {"duration": 1.0, "texture": ExtResource("8")}, {"duration": 1.0, "texture": ExtResource("7")}, {"duration": 1.0, "texture": ExtResource("6")}, {"duration": 1.0, "texture": ExtResource("5")}, {"duration": 1.0, "texture": ExtResource("4")}, {"duration": 1.0, "texture": ExtResource("3")}, {"duration": 1.0, "texture": ExtResource("2_stand")}],
+"loop": false,
+"name": &"regrow",
+"speed": 10.0
+}]

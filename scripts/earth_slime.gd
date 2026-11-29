@@ -1,11 +1,11 @@
 extends "res://scripts/enemy.gd"
 
-const BASE_SPECIAL_HEALTH := 520
-const BASE_SPECIAL_ATTACK := 34
+const BASE_SPECIAL_HEALTH := 120
+const BASE_SPECIAL_ATTACK := 14
 const SIZE_MULT_MIN := 1
-const SIZE_MULT_MAX := 4
+const SIZE_MULT_MAX := 2
 const DAMAGE_MULT_MIN := 1.0
-const DAMAGE_MULT_MAX := 3.0
+const DAMAGE_MULT_MAX := 1.25
 const PEACE_DURATION := 10.0
 const ATTACK_WINDOW_DURATION := 10.0
 const SPECIAL_XP_BASE := 20

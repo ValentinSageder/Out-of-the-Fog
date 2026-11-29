@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/stone_obstacle.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/MapItems/stones_atlas.png" id="2_texture"]
+
+[sub_resource type="RectangleShape2D" id="StoneCollision"]
+size = Vector2(12, 8)
+
+[node name="StoneObstacle" type="StaticBody2D"]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_texture")
+hframes = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 3)
+shape = SubResource("StoneCollision")

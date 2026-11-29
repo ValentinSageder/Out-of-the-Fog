@@ -1,0 +1,68 @@
+[gd_resource type="SpriteFrames" load_steps=16 format=3]
+
+[ext_resource type="Texture2D" path="res://art/Enemies/woodslime_strip.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="Frame00"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame01"]
+atlas = ExtResource("1_sheet")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame02"]
+atlas = ExtResource("1_sheet")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame03"]
+atlas = ExtResource("1_sheet")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame04"]
+atlas = ExtResource("1_sheet")
+region = Rect2(128, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame05"]
+atlas = ExtResource("1_sheet")
+region = Rect2(160, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame06"]
+atlas = ExtResource("1_sheet")
+region = Rect2(192, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame07"]
+atlas = ExtResource("1_sheet")
+region = Rect2(224, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame08"]
+atlas = ExtResource("1_sheet")
+region = Rect2(256, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame09"]
+atlas = ExtResource("1_sheet")
+region = Rect2(288, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame10"]
+atlas = ExtResource("1_sheet")
+region = Rect2(320, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame11"]
+atlas = ExtResource("1_sheet")
+region = Rect2(352, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame12"]
+atlas = ExtResource("1_sheet")
+region = Rect2(384, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="Frame13"]
+atlas = ExtResource("1_sheet")
+region = Rect2(416, 0, 32, 32)
+
+[resource]
+animations = [
+{"frames": [{"duration": 1.0, "texture": SubResource("Frame00")}, {"duration": 1.0, "texture": SubResource("Frame01")}, {"duration": 1.0, "texture": SubResource("Frame02")}, {"duration": 1.0, "texture": SubResource("Frame03")}, {"duration": 1.0, "texture": SubResource("Frame04")}], "loop": true, "name": &"Idle", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("Frame00")}, {"duration": 1.0, "texture": SubResource("Frame01")}, {"duration": 1.0, "texture": SubResource("Frame02")}, {"duration": 1.0, "texture": SubResource("Frame03")}, {"duration": 1.0, "texture": SubResource("Frame04")}], "loop": true, "name": &"walk_front", "speed": 8.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("Frame09")}, {"duration": 1.0, "texture": SubResource("Frame10")}, {"duration": 1.0, "texture": SubResource("Frame11")}, {"duration": 1.0, "texture": SubResource("Frame12")}, {"duration": 1.0, "texture": SubResource("Frame13")}], "loop": true, "name": &"walk_back", "speed": 8.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("Frame05")}, {"duration": 1.0, "texture": SubResource("Frame06")}, {"duration": 1.0, "texture": SubResource("Frame07")}, {"duration": 1.0, "texture": SubResource("Frame08")}], "loop": true, "name": &"walk_side", "speed": 8.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("Frame00")}, {"duration": 1.0, "texture": SubResource("Frame01")}, {"duration": 1.0, "texture": SubResource("Frame02")}, {"duration": 1.0, "texture": SubResource("Frame03")}, {"duration": 1.0, "texture": SubResource("Frame04")}], "loop": true, "name": &"death", "speed": 6.0}
+]

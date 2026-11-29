@@ -2,7 +2,7 @@ extends Node2D
 
 const PHYSICS_LAYERS := preload("res://scripts/collision_layers.gd")
 
-const SCENE_FORREST := "res://scenes/World/forrest.tscn"
+const SCENE_WORLD := "res://scenes/World/World.tscn"
 const RIFT_ATMO_SHADER_PATH := "res://shaders/rift_atmosphere.gdshader"
 const RIFT_WATER_SHADER_PATH := "res://shaders/rift_water_reflection.gdshader"
 const RIFT_SEA_SHADER := preload("res://shaders/rift_sea.gdshader")
@@ -185,11 +185,11 @@ func _return_to_forrest(start_cooldown: bool) -> void:
 	if _returning_to_forrest:
 		return
 	_returning_to_forrest = true
-	global.queue_scene_spawn_marker(SCENE_FORREST, "kickback_point")
-	global.current_scene = global.SceneType.FORREST
+	global.queue_scene_spawn_marker(SCENE_WORLD, "LakeValley")
+	global.current_scene = global.SceneType.WORLD
 	global.end_rift_session(start_cooldown)
 	global.transition_scene = true
-	global.transition_with_loading(SCENE_FORREST)
+	global.transition_with_loading(SCENE_WORLD)
 
 func _has_invalid_rift_cooldown() -> bool:
 	return global.get_rift_cooldown_remaining_seconds() > 0 and global.get_rift_remaining_seconds() <= 0

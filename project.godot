@@ -10,11 +10,11 @@ config_version=5
 
 [application]
 
-config/name="Out of the Fog"
+config/name="Aus dem nebel heraus IOs"
 config/tags=PackedStringArray("2d", "erstobjekt", "pixelart")
-run/main_scene="res://scenes/start_gate.tscn"
+run/main_scene="res://scenes/opening_scene.tscn"
 config/features=PackedStringArray("4.5", "Forward Plus")
-config/icon="res://art/icon.svg"
+config/icon="res://art/fog_sword_app_icon.png"
 
 [autoload]
 
@@ -27,6 +27,8 @@ towns="*res://scripts/town/town_manager.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=2
 
 [file_customization]
 
@@ -55,6 +57,11 @@ attack={
 2d_physics/layer_2="Actors"
 2d_physics/layer_3="Player"
 2d_physics/layer_4="PlayerAttack"
+2d_physics/layer_5="Water"
+
+[mobile_controls]
+
+force_show=false
 
 [rendering]
 

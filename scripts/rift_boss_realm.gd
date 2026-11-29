@@ -3,7 +3,7 @@ extends Node2D
 const PHYSICS_LAYERS := preload("res://scripts/collision_layers.gd")
 
 const RIFT_SCENE := "res://scenes/World/rift_(path_2).tscn"
-const FORREST_SCENE := "res://scenes/World/forrest.tscn"
+const WORLD_SCENE := "res://scenes/World/World.tscn"
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const LUMI_SCENE := preload("res://scenes/World/Lumi.tscn")
 const VAMPIRE_BOSS_SCENE := preload("res://scenes/Enemies/vampire_rift_boss.tscn")
@@ -222,7 +222,7 @@ func _spawn_player() -> void:
 	add_child(_player)
 	var camera := Camera2D.new()
 	camera.name = "RiftRealmCamera"
-	camera.zoom = Vector2(1.45, 1.45)
+	camera.zoom = Vector2(2.175, 2.175)
 	camera.limit_left = -470
 	camera.limit_right = 470
 	camera.limit_top = -330
@@ -494,8 +494,8 @@ func _return_to_forrest_after_timeout() -> void:
 	if _returning:
 		return
 	_returning = true
-	global.queue_scene_spawn_marker(FORREST_SCENE, "kickback_point")
-	global.current_scene = global.SceneType.FORREST
+	global.queue_scene_spawn_marker(WORLD_SCENE, "LakeValley")
+	global.current_scene = global.SceneType.WORLD
 	global.end_rift_session(true)
 	global.transition_scene = true
-	global.transition_with_loading(FORREST_SCENE, "The Foggy recedes", 0.48, 0.34)
+	global.transition_with_loading(WORLD_SCENE, "The Foggy recedes", 0.48, 0.34)

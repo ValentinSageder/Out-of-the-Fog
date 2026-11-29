@@ -13,7 +13,7 @@ y_sort_enabled = true
 position = Vector2(0, 352)
 
 [node name="velmare_camera" type="Camera2D" parent="actors/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 
 [node name="DockSpawn" type="Marker2D" parent="actors"]
 position = Vector2(0, 352)

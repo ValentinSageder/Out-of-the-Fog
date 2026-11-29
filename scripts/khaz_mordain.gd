@@ -17,7 +17,7 @@ const TownSprites := preload("res://scripts/town/town_sprites.gd")
 
 const SCENE_PATH := "res://scenes/World/khaz_mordain.tscn"
 const FARMLANDS_SCENE := "res://scenes/World/farmlands.tscn"
-const PATH_1_SCENE := "res://scenes/World/path_1.tscn"
+const WORLD_SCENE := "res://scenes/World/World.tscn"
 const FARMLANDS_GATE_MARKER := "KhazGateSpawn"
 
 const TOWN_ID := "khaz_mordain"
@@ -28,9 +28,9 @@ const VILLAGER_SCENE_PATH := "res://scenes/Town/villager_npc.tscn"
 const CHIEF_SCENE_PATH := "res://scenes/Town/barbarian_chief.tscn"
 
 const MUSIC_CANDIDATES: Array[String] = [
-	"res://music/Dungeon_entrance.mp3",
-	"res://music/Dungeon_floor_x.mp3",
+	"res://music/schmiede_nagel_und_glut.wav",
 ]
+const MUSIC_VOLUME_DB := -15.0
 
 const FIRE_SHEET_PATH := "res://art/Dungeon 1/PNG/fire_animation.png"
 const FIRE_CELL := Vector2i(44, 48)
@@ -313,7 +313,7 @@ var _valve_lights: Dictionary = {}     # "b"/"c"/"d" -> PointLight2D
 
 func _ready() -> void:
 	global.transition_scene = false
-	global.play_background_music_candidates(MUSIC_CANDIDATES, -12.0)
+	global.play_background_music_candidates(MUSIC_CANDIDATES, MUSIC_VOLUME_DB)
 	_ground_layer = get_node_or_null("ground") as TileMapLayer
 	_cliff_layer = get_node_or_null("cliff") as TileMapLayer
 	_ysort_layer = get_node_or_null("ysort") as TileMapLayer
@@ -802,7 +802,7 @@ func _on_farmlands_gate_entered(body: Node2D) -> void:
 		global.queue_scene_spawn_marker(FARMLANDS_SCENE, FARMLANDS_GATE_MARKER)
 		global.transition_with_loading(FARMLANDS_SCENE, "Leaving the Mountain Hold")
 	else:
-		global.transition_with_loading(PATH_1_SCENE, "Leaving the Mountain Hold")
+		global.transition_with_loading(WORLD_SCENE, "Leaving the Mountain Hold")
 
 
 # ---------------------------------------------------------------------------

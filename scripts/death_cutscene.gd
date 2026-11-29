@@ -8,6 +8,7 @@ var _time: float = 0.0
 var _backdrop: ColorRect
 var _title: Label
 var _subtitle: Label
+var death_message := "You died, but if your dead, how can you read this!?"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -41,9 +42,10 @@ func _build_ui() -> void:
 	add_child(_title)
 
 	_subtitle = Label.new()
-	_subtitle.text = "You died, but the legend isn't over"
+	_subtitle.text = death_message
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle.add_theme_font_size_override("font_size", 30)
 	_subtitle.modulate = Color(0.82, 0.86, 0.95, 0.0)
 	add_child(_subtitle)
@@ -66,10 +68,10 @@ func _layout_ui() -> void:
 	_subtitle.anchor_right = 1.0
 	_subtitle.anchor_top = 0.0
 	_subtitle.anchor_bottom = 0.0
-	_subtitle.offset_left = 0
-	_subtitle.offset_right = 0
+	_subtitle.offset_left = 16
+	_subtitle.offset_right = -16
 	_subtitle.offset_top = (size.y * 0.5) + 12
-	_subtitle.offset_bottom = (size.y * 0.5) + 56
+	_subtitle.offset_bottom = (size.y * 0.5) + 100
 
 func _animate_ui(t: float) -> void:
 	# Fast fade-in, slight fade-out at the very end.

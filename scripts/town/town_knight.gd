@@ -221,6 +221,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _process_stand_post() -> void:
+	if _player != null and is_instance_valid(_player) and _player.has_method("makes_humans_uneasy") \
+			and bool(_player.call("makes_humans_uneasy")) and global_position.distance_to(_player.global_position) < 92.0:
+		var away := global_position - _player.global_position
+		if away.length_squared() < 0.01:
+			away = Vector2.RIGHT
+		velocity = away.normalized() * current_speed * 0.45
+		_facing = -away.normalized()
+		return
 	var to_post := post_position - global_position
 	if to_post.length() > 8.0:
 		velocity = _get_world_path_direction(post_position) * current_speed * 0.6

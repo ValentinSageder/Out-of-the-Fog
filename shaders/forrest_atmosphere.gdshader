@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform sampler2D SCREEN_TEXTURE : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D cliff_mask : repeat_disable, filter_linear;
 
 uniform vec3 evening_tint : source_color = vec3(1.0, 1.0, 1.0);
 uniform float evening_strength : hint_range(0.0, 1.0) = 0.0;
@@ -29,6 +30,11 @@ uniform float rain_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float rain_speed : hint_range(0.0, 4.0) = 0.0;
 uniform float mist_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float lightning_flash : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 cliff_mask_origin = vec2(0.0, 0.0);
+uniform vec2 cliff_mask_world_size = vec2(1.0, 1.0);
+uniform vec2 screen_world_origin = vec2(0.0, 0.0);
+uniform vec2 screen_world_size = vec2(1.0, 1.0);
+uniform float terrain_edge_shadow_strength : hint_range(0.0, 0.6) = 0.28;
 
 uniform vec2 player_screen_uv = vec2(0.5, 0.5);
 uniform float player_light_radius : hint_range(0.02, 0.7) = 0.16;
@@ -67,6 +73,15 @@ float forest_noise(vec2 p) {
 	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
 }
 
+float terrain_edge_mask(vec2 screen_uv) {
+	vec2 world_position = screen_world_origin + screen_uv * screen_world_size;
+	vec2 mask_uv = (world_position - cliff_mask_origin) / max(cliff_mask_world_size, vec2(0.001));
+	if (mask_uv.x < 0.0 || mask_uv.x > 1.0 || mask_uv.y < 0.0 || mask_uv.y > 1.0) {
+		return 0.0;
+	}
+	return texture(cliff_mask, mask_uv).r;
+}
+
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float heat_ground = smoothstep(0.32, 1.0, uv.y);
@@ -80,6 +95,8 @@ void fragment() {
 	float forest_mix = forest_strength * mix(0.42, 1.0, green_mask);
 	col = mix(col, col * forest_tint, forest_mix);
 	col = mix(col, col * evening_tint, evening_strength);
+	float terrain_edge = terrain_edge_mask(uv);
+	col *= 1.0 - terrain_edge * terrain_edge_shadow_strength;
 
 	vec2 forest_uv = uv + world_offset;
 	vec2 drifting_uv = forest_uv + flow_offset * 0.018;

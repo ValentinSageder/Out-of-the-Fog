@@ -1,12 +1,17 @@
-[gd_scene load_steps=11 format=4 uid="uid://s21ndcw8imax"]
+[gd_scene load_steps=14 format=4 uid="uid://b2gyf3fat5at"]
 
-[ext_resource type="Script" uid="uid://csy3kf1w2k0t4" path="res://scripts/path_1.gd" id="1_nj6he"]
+[ext_resource type="Script" path="res://scripts/path_1.gd" id="1_nj6he"]
 [ext_resource type="PackedScene" path="res://scenes/World/ground.tscn" id="1_yisy8"]
 [ext_resource type="PackedScene" path="res://scenes/World/cliff.tscn" id="2_nj6he"]
 [ext_resource type="PackedScene" path="res://scenes/World/ysort.tscn" id="3_kq443"]
 [ext_resource type="PackedScene" uid="uid://clffy0bmpakpl" path="res://scenes/player.tscn" id="5_gtu8l"]
 [ext_resource type="PackedScene" uid="uid://dr5vuj4ntji48" path="res://scenes/World/Taro.tscn" id="5_nj6he"]
-[ext_resource type="PackedScene" path="res://scenes/World/Gail.tscn" id="6_gail"]
+[ext_resource type="Script" path="res://scripts/forgotten_valley_house.gd" id="7_house_script"]
+[ext_resource type="Texture2D" uid="uid://24at28mi04xx" path="res://art/House in the forgotten Valley.png" id="8_house_texture"]
+[ext_resource type="PackedScene" path="res://scenes/Enemies/forgotten_valley_warden.tscn" id="9_warden"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_house"]
+size = Vector2(112, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nj6he"]
 size = Vector2(108, 20)
@@ -37,15 +42,39 @@ y_sort_origin = 10
 [node name="Taro" parent="ground/cliff/ysort" instance=ExtResource("5_nj6he")]
 position = Vector2(-206, -75)
 
-[node name="Gail" parent="ground/cliff/ysort" instance=ExtResource("6_gail")]
-position = Vector2(116, 50)
-fog_valley_encounter = true
+[node name="ForgottenValleyHouse" type="Node2D" parent="ground/cliff/ysort"]
+z_index = 2
+position = Vector2(300, 30)
+script = ExtResource("7_house_script")
+
+[node name="DayHouse" type="Sprite2D" parent="ground/cliff/ysort/ForgottenValleyHouse"]
+position = Vector2(0, -70)
+texture = ExtResource("8_house_texture")
+region_enabled = true
+region_rect = Rect2(0, 0, 200, 180)
+
+[node name="NightHouse" type="Sprite2D" parent="ground/cliff/ysort/ForgottenValleyHouse"]
+modulate = Color(1, 1, 1, 0)
+position = Vector2(0, -90)
+texture = ExtResource("8_house_texture")
+region_enabled = true
+region_rect = Rect2(0, 192, 200, 208)
+
+[node name="HouseCollision" type="StaticBody2D" parent="ground/cliff/ysort/ForgottenValleyHouse"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ground/cliff/ysort/ForgottenValleyHouse/HouseCollision"]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_house")
+
+[node name="CinderWarden" parent="ground/cliff/ysort" instance=ExtResource("9_warden")]
+position = Vector2(80, 45)
+boss_tier = 1
 
 [node name="player" parent="ground/cliff/ysort" instance=ExtResource("5_gtu8l")]
 position = Vector2(14, 45)
 
 [node name="path1_camera2" type="Camera2D" parent="ground/cliff/ysort/player"]
-zoom = Vector2(1.5, 1.5)
+zoom = Vector2(2.25, 2.25)
 
 [node name="forrest_transition_point" type="Area2D" parent="ground/cliff/ysort"]
 collision_mask = 4

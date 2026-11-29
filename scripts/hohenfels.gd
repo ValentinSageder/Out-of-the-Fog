@@ -20,8 +20,13 @@ const TOWN_UI_SCRIPT_PATH := "res://scripts/town/town_ui.gd"
 const TOWN_ID := "hohenfels"
 const TILE := 16
 
-const CITY_MUSIC: Array[String] = ["res://music/Taro_Boss.mp3", "res://music/path_1.mp3"]
-const COUP_MUSIC: Array[String] = ["res://music/Dungeon_Boss.mp3"]
+const CITY_MUSIC: Array[String] = [
+	"res://music/song_against_the_fog.wav",
+	"res://music/fern_von_hoffnung_weite.wav",
+	"res://music/fern_von_hoffnung_erinnerung.wav",
+	"res://music/hoffnung_und_freiheit_entfaltung.wav",
+]
+const COUP_MUSIC: Array[String] = ["res://music/nebelthron_bosskampf.wav"]
 
 # Map extent in tile cells (~140 x 120 tiles).
 const MAP_CELL_LEFT := -70

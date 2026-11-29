@@ -12,9 +12,10 @@ const TownBuilderLib := preload("res://scripts/town/town_builder.gd")
 const RIFT_SEA_SHADER := preload("res://shaders/rift_sea.gdshader")
 const SLIME_SCENE := preload("res://scenes/enemy.tscn")
 const WILDLIFE_SCENE := preload("res://scenes/Wildlife/wildlife_animal.tscn")
+const MUSHROOM_FIELD_SCRIPT := preload("res://scripts/mushroom_field.gd")
 
 const SCENE_SELF := "res://scenes/World/farmlands.tscn"
-const SCENE_PATH_1 := "res://scenes/World/path_1.tscn"
+const SCENE_WORLD := "res://scenes/World/World.tscn"
 const SCENE_VELMARE := "res://scenes/World/velmare.tscn"
 const SCENE_KHAZ_MORDAIN := "res://scenes/World/khaz_mordain.tscn"
 const SCENE_HOHENFELS := "res://scenes/World/hohenfels.tscn"
@@ -26,9 +27,10 @@ const ART_DIR := "res://art/Towns/generated/"
 const FIRST_ACT_STORY := preload("res://scripts/farmlands_intro_story.gd")
 
 const MUSIC_PATHS: Array[String] = [
-	"res://music/path_1.mp3",
-	"res://music/Path_1.mp3",
-	"res://music/Forrest.mp3",
+	"res://music/song_against_the_fog.wav",
+	"res://music/fern_von_hoffnung_weite.wav",
+	"res://music/fern_von_hoffnung_erinnerung.wav",
+	"res://music/hoffnung_und_freiheit_entfaltung.wav",
 ]
 const MUSIC_VOLUME_DB := -12.0
 
@@ -142,10 +144,18 @@ func _ready() -> void:
 	_setup_transitions()
 	_setup_ferry()
 	_ensure_spawn_root()
+	_spawn_mushrooms()
 	call_deferred("_spawn_initial_wildlife")
 	_setup_slime_timer()
 	_handle_first_visit()
 	call_deferred("_apply_pending_spawn_marker")
+
+func _spawn_mushrooms() -> void:
+	if _ground_layer == null or _ysort_layer == null:
+		return
+	var field := MUSHROOM_FIELD_SCRIPT.new()
+	field.configure(_ground_layer, _cliff_layer, _player)
+	_ysort_layer.add_child(field)
 
 func _setup_first_act_story() -> void:
 	var story := FIRST_ACT_STORY.new()
@@ -669,8 +679,8 @@ func _on_east_gate_body_entered(body: Node2D) -> void:
 		return
 	_transition_started = true
 	global.transition_scene = true
-	global.queue_scene_spawn_marker(SCENE_PATH_1, "farmlands_kickback_point")
-	global.transition_with_loading(SCENE_PATH_1)
+	global.queue_scene_spawn_marker(SCENE_WORLD, "LakeValley")
+	global.transition_with_loading(SCENE_WORLD)
 
 
 func _on_north_gate_body_entered(body: Node2D) -> void:
